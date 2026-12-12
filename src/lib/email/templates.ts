@@ -1,0 +1,104 @@
+import "server-only";
+import type { Order, OrderItem } from "@/lib/db/schema";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { fmt, money } from "@/lib/i18n/format";
+import { lp } from "@/lib/i18n/paths";
+import { site } from "@/config/site";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function layout(body: string, d: ReturnType<typeof getDictionary>) {
+  return `<!doctype html><html><body style="margin:0;background:#f6f5ee;font-family:Helvetica,Arial,sans-serif;color:#16291f">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5ee;padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fbfaf5;border:1px solid #e3e0d4;border-radius:10px;overflow:hidden">
+<tr><td style="background:#1a3125;padding:22px 28px;color:#f6f5ee;font-size:20px;font-weight:700;letter-spacing:4px">VAMOS<span style="display:inline-block;width:9px;height:9px;border-radius:9px;background:#c2d14b;margin-left:8px"></span></td></tr>
+<tr><td style="padding:28px">${body}</td></tr>
+<tr><td style="padding:18px 28px;border-top:1px solid #ebe8dc;font-size:12px;color:#6b7d72">${esc(d.email.footer)}${site.demoMode ? `<br>${esc(d.email.demoNote)}` : ""}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function itemsTable(items: OrderItem[], order: Order, locale: Locale, d: ReturnType<typeof getDictionary>) {
+  const rows = items
+    .map(
+      (i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px">${i.quantity} × ${esc(i.name)}${i.optionLabel ? ` <span style="color:#6b7d72">(${esc(i.optionLabel)})</span>` : ""}</td>
+<td align="right" style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px;white-space:nowrap">${money(i.unitPrice * i.quantity, locale)}</td></tr>`,
+    )
+    .join("");
+  const line = (label: string, v: number, bold = false) =>
+    `<tr><td style="padding:6px 0;font-size:14px;${bold ? "font-weight:700" : "color:#3f5449"}">${esc(label)}</td><td align="right" style="padding:6px 0;font-size:14px;${bold ? "font-weight:700" : ""}">${v === 0 && !bold ? esc(d.cart.free) : money(v, locale)}</td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}${line(d.cart.subtotal, order.subtotal)}${line(d.cart.shipping, order.shippingTotal)}${line(d.cart.total, order.total, true)}</table>`;
+}
+
+const button = (href: string, label: string) =>
+  `<a href="${href}" style="display:inline-block;background:#1a3125;color:#f6f5ee;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:600">${esc(label)}</a>`;
+
+export function orderUrl(order: Order) {
+  const locale = isLocale(order.locale) ? order.locale : "en";
+  return `${site.url}${lp(locale, `/order/${order.number}`)}?t=${order.accessToken}`;
+}
+
+export function orderConfirmationEmail(order: Order, items: OrderItem[]) {
+  const locale = (isLocale(order.locale) ? order.locale : "en") as Locale;
+  const d = getDictionary(locale);
+  const first = order.customerName.split(" ")[0];
+  const a = order.shippingAddress;
+  const where = order.pickupPoint ? `${order.pickupPoint.name}<br>${esc(order.pickupPoint.address)}` : `${esc(a.fullName)}<br>${esc(a.line1)}${a.line2 ? `<br>${esc(a.line2)}` : ""}<br>${esc(a.postalCode)} ${esc(a.city)}<br>${esc(a.country)}`;
+  const body = `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;color:#35664c;text-transform:uppercase">${esc(d.order.number)} ${esc(order.number)}</p>
+<h1 style="margin:0 0 14px;font-size:24px">${esc(d.email.orderTitle)}</h1>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.email.orderIntro, { name: first }))}</p>
+${itemsTable(items, order, locale, d)}
+<p style="margin:22px 0 6px;font-size:12px;letter-spacing:2px;color:#6b7d72;text-transform:uppercase">${esc(order.pickupPoint ? d.order.pickupPoint : d.email.shipTo)}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5">${where}</p>
+${button(orderUrl(order), d.email.viewOrder)}`;
+  const text = `${d.email.orderTitle}\n${fmt(d.email.orderIntro, { name: first })}\n\n${items.map((i) => `${i.quantity} x ${i.name}${i.optionLabel ? ` (${i.optionLabel})` : ""} — ${money(i.unitPrice * i.quantity, locale)}`).join("\n")}\n${d.cart.total}: ${money(order.total, locale)}\n\n${orderUrl(order)}`;
+  return { subject: fmt(d.email.orderSubject, { number: order.number }), html: layout(body, d), text };
+}
+
+export function statusEmail(order: Order) {
+  const locale = (isLocale(order.locale) ? order.locale : "en") as Locale;
+  const d = getDictionary(locale);
+  const status = d.order.statuses[order.status];
+  const first = order.customerName.split(" ")[0];
+  const tracking = order.trackingNumber ? `<p style="margin:0 0 22px;font-size:15px"><strong>${esc(fmt(d.email.trackingLine, { tracking: order.trackingNumber }))}</strong> · ${esc(order.shippingCarrier)}</p>` : "";
+  const body = `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;color:#35664c;text-transform:uppercase">${esc(d.order.number)} ${esc(order.number)}</p>
+<h1 style="margin:0 0 14px;font-size:24px">${esc(status)}</h1>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.email.statusIntro, { name: first, status }))}</p>${tracking}${button(orderUrl(order), d.email.viewOrder)}`;
+  const text = `${fmt(d.email.statusIntro, { name: first, status })}${order.trackingNumber ? `\n${fmt(d.email.trackingLine, { tracking: order.trackingNumber })}` : ""}\n${orderUrl(order)}`;
+  return { subject: fmt(d.email.statusSubject, { number: order.number }), html: layout(body, d), text };
+}
+
+export function staffOrderEmail(order: Order, items: OrderItem[]) {
+  const d = getDictionary("en");
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">${esc(fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }))}</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(d.email.staffIntro)}<br>${esc(order.customerName)} · ${esc(order.email)} · ${esc(order.phone)}<br>${esc(order.shippingMethod)}${order.pickupPoint ? ` → ${esc(order.pickupPoint.name)}` : ""}</p>
+${itemsTable(items, order, "en", d)}
+<p style="margin-top:22px">${button(`${site.url}/admin/orders/${order.id}`, "Open in admin")}</p>`;
+  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }), html: layout(body, d), text: `${order.number} — ${money(order.total, "en")} — ${site.url}/admin/orders/${order.id}` };
+}
+
+export function passwordResetEmail(locale: Locale, name: string, url: string) {
+  const d = getDictionary(locale);
+  const body = `<h1 style="margin:0 0 14px;font-size:24px">${esc(d.account.resetNewTitle)}</h1>
+<p style="margin:0 0 8px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.account.hello, { name: name.split(" ")[0] }))}</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#3f5449">${esc(d.email.resetIntro)}</p>
+${button(url, d.email.resetButton)}
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#6b7d72">${esc(d.email.resetIgnore)}</p>`;
+  return { subject: d.email.resetSubject, html: layout(body, d), text: `${d.email.resetIntro}\n\n${url}\n\n${d.email.resetIgnore}` };
+}
+
+export function contactStaffEmail(m: { name: string; email: string; topic: string | null; orderNumber: string | null; message: string; locale: string }) {
+  const d = getDictionary("en");
+  const rows = [
+    ["Name", m.name],
+    ["Email", m.email],
+    ["Topic", m.topic ?? "—"],
+    ["Order", m.orderNumber ?? "—"],
+    ["Language", m.locale.toUpperCase()],
+  ]
+    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;font-size:13px;color:#6b7d72">${k}</td><td style="padding:4px 0;font-size:14px">${esc(v)}</td></tr>`)
+    .join("");
+  const body = `<h1 style="margin:0 0 14px;font-size:22px">${esc(d.email.contactSubject)}</h1><table role="presentation" cellpadding="0" cellspacing="0">${rows}</table>
+<p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(m.message)}</p>`;
+  return { subject: `${d.email.contactSubject} — ${m.name}`, html: layout(body, d), text: `${m.name} <${m.email}>\n${m.topic ?? ""} ${m.orderNumber ?? ""}\n\n${m.message}` };
+}

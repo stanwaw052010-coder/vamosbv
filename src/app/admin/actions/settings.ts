@@ -1,0 +1,115 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { count, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema as s } from "@/lib/db";
+import { requireAdminRole, requireStaff } from "@/lib/auth/session";
+import { hashPassword } from "@/lib/auth/password";
+import { getSettings, saveSetting } from "@/lib/settings";
+import { readLocalized, toCents } from "@/lib/admin/forms";
+import { shippingCountries } from "@/config/site";
+
+const done = (path: string, msg: string, error = false) => redirect(`${path}?${error ? "error" : "saved"}=${encodeURIComponent(msg)}`);
+const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
+
+export async function saveStoreInfo(form: FormData) {
+  await requireAdminRole();
+  const email = str(form, "email", 200);
+  if (email && !z.string().email().safeParse(email).success) done("/admin/settings", "The store email address is not valid.", true);
+  saveSetting("store", {
+    legalName: str(form, "legalName", 120),
+    email,
+    phone: str(form, "phone", 40),
+    address: str(form, "address", 400),
+    vatNumber: str(form, "vatNumber", 40),
+    openingHours: str(form, "openingHours", 400),
+    instagramHandle: str(form, "instagramHandle", 60).replace(/^@/, ""),
+    facebookUrl: /^https:\/\//.test(str(form, "facebookUrl")) ? str(form, "facebookUrl") : "",
+    about: readLocalized(form, "about"),
+  });
+  revalidatePath("/", "layout");
+  done("/admin/settings", "Store details saved.");
+}
+
+export async function saveShipping(form: FormData) {
+  await requireAdminRole();
+  const cfg = getSettings().shipping;
+  const threshold = str(form, "threshold");
+  const freeShippingThreshold = threshold ? toCents(threshold) : null;
+  if (threshold && freeShippingThreshold == null) done("/admin/settings", "Free-delivery threshold: enter an amount like 100 or leave empty.", true);
+  const valid = new Set<string>(shippingCountries);
+  const zones = cfg.zones.map((z) => ({
+    ...z,
+    name: str(form, `zone:${z.id}:name`, 60) || z.name,
+    countries: str(form, `zone:${z.id}:countries`, 400).toUpperCase().split(/[\s,]+/).filter((c) => valid.has(c)),
+  }));
+  const seen = new Set<string>();
+  for (const z of zones) for (const c of z.countries) {
+    if (seen.has(c)) done("/admin/settings", `${c} is listed in more than one zone.`, true);
+    seen.add(c);
+  }
+  const methods = cfg.methods.map((m) => {
+    const rates: Record<string, number | null> = {};
+    for (const z of zones) {
+      const v = str(form, `rate:${m.id}:${z.id}`);
+      const c = v ? toCents(v) : null;
+      if (v && c == null) done("/admin/settings", `Check the rate for ${m.label.en} / ${z.name}.`, true);
+      rates[z.id] = c;
+    }
+    return {
+      ...m,
+      rates,
+      enabled: form.get(`enabled:${m.id}`) === "on",
+      freeEligible: form.get(`free:${m.id}`) === "on",
+      label: readLocalized(form, `label:${m.id}`, 80) ?? m.label,
+      eta: readLocalized(form, `eta:${m.id}`, 80) ?? m.eta,
+    };
+  });
+  saveSetting("shipping", { ...cfg, freeShippingThreshold, zones, methods, confirmed: form.get("confirmed") === "on" });
+  revalidatePath("/", "layout");
+  done("/admin/settings", "Shipping saved.");
+}
+
+export async function savePolicies(form: FormData) {
+  await requireAdminRole();
+  saveSetting("policies", { returns: readLocalized(form, "returns"), privacy: readLocalized(form, "privacy", 60000), terms: readLocalized(form, "terms", 60000) });
+  revalidatePath("/", "layout");
+  done("/admin/settings", "Policies saved.");
+}
+
+export async function setUserRole(form: FormData) {
+  const me = await requireAdminRole();
+  const id = Number(form.get("id"));
+  const role = z.enum(["customer", "staff", "admin"]).parse(form.get("role"));
+  if (id === me.id) done("/admin/users", "You cannot change your own role.", true);
+  const admins = db.select({ n: count() }).from(s.users).where(eq(s.users.role, "admin")).get()!.n;
+  const target = db.select({ role: s.users.role }).from(s.users).where(eq(s.users.id, id)).get();
+  if (target?.role === "admin" && role !== "admin" && admins <= 1) done("/admin/users", "At least one admin must remain.", true);
+  db.update(s.users).set({ role, updatedAt: new Date() }).where(eq(s.users.id, id)).run();
+  if (role === "customer") db.delete(s.sessions).where(eq(s.sessions.userId, id)).run();
+  done("/admin/users", `Role changed to ${role}.`);
+}
+
+export async function createStaff(form: FormData) {
+  await requireAdminRole();
+  const parsed = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().toLowerCase().email(), password: z.string().min(10).max(200), role: z.enum(["staff", "admin"]) }).safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    password: form.get("password"),
+    role: form.get("role"),
+  });
+  if (!parsed.success) done("/admin/users", "Enter a name, a valid email and a password of at least 10 characters.", true);
+  const p = parsed.data!;
+  if (db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "An account with this email already exists — change its role instead.", true);
+  db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role }).run();
+  done("/admin/users", `${p.role === "admin" ? "Admin" : "Staff"} account created. Share the password securely and ask them to change it.`);
+}
+
+export async function changeOwnPassword(form: FormData) {
+  const me = await requireStaff();
+  const pw = String(form.get("password") ?? "");
+  if (pw.length < 10) done("/admin/account", "Use at least 10 characters.", true);
+  db.update(s.users).set({ passwordHash: hashPassword(pw), updatedAt: new Date() }).where(eq(s.users.id, me.id)).run();
+  done("/admin/account", "Your password was changed.");
+}

@@ -1,0 +1,31 @@
+import type { MetadataRoute } from "next";
+import { and, eq, lte } from "drizzle-orm";
+import { db, schema as s } from "@/lib/db";
+import { locales, intlLocale } from "@/lib/i18n/config";
+import { lp } from "@/lib/i18n/paths";
+import { absolute } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
+
+function entry(path: string, lastModified?: Date, priority = 0.6): MetadataRoute.Sitemap {
+  const languages = Object.fromEntries(locales.map((l) => [intlLocale[l], absolute(lp(l, path))]));
+  return locales.map((l) => ({ url: absolute(lp(l, path)), lastModified, priority, alternates: { languages } }));
+}
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const statics = ["/", "/shop", "/sale", "/journal", "/about", "/contact", "/delivery", "/legal/privacy", "/legal/terms"];
+  const cats = db.select({ id: s.categories.id, slug: s.categories.slug, parentId: s.categories.parentId, updatedAt: s.categories.updatedAt }).from(s.categories).where(eq(s.categories.visible, true)).all();
+  const bySlug = new Map(cats.map((c) => [c.id, c]));
+  const catPaths = cats.map((c) => {
+    const parent = c.parentId ? bySlug.get(c.parentId) : null;
+    return { path: `/shop/${parent ? `${parent.slug}/` : ""}${c.slug}`, updatedAt: c.updatedAt };
+  });
+  const products = db.select({ slug: s.products.slug, updatedAt: s.products.updatedAt }).from(s.products).where(eq(s.products.status, "active")).all();
+  const posts = db.select({ slug: s.posts.slug, updatedAt: s.posts.updatedAt }).from(s.posts).where(and(eq(s.posts.status, "published"), lte(s.posts.publishedAt, new Date()))).all();
+  return [
+    ...statics.flatMap((p) => entry(p, undefined, p === "/" ? 1 : 0.7)),
+    ...catPaths.flatMap((c) => entry(c.path, c.updatedAt, 0.8)),
+    ...products.flatMap((p) => entry(`/product/${p.slug}`, p.updatedAt, 0.9)),
+    ...posts.flatMap((p) => entry(`/journal/${p.slug}`, p.updatedAt, 0.5)),
+  ];
+}

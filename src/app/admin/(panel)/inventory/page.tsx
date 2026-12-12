@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { and, asc, eq, like, lte, or, sql, type SQL } from "drizzle-orm";
+import { db, schema as s } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/session";
+import { formatOptionValue } from "@/lib/catalog/attributes";
+import { LOW_STOCK } from "@/lib/admin/guard";
+import { AdminPage, Empty, Flash, Pager, Pill, Table } from "@/components/admin/ui";
+import { Submit } from "@/components/admin/client";
+import { saveStock } from "@/app/admin/actions/catalog";
+
+export const metadata: Metadata = { title: "Inventory" };
+const PER = 60;
+
+export default async function Inventory({ searchParams }: PageProps<"/admin/inventory">) {
+  await requireStaff();
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const low = sp.low === "1";
+  const page = Math.max(1, Number(sp.p) || 1);
+  const where: SQL[] = [eq(s.products.status, "active")];
+  if (sp.all === "1") where.length = 0;
+  if (q) where.push(or(like(s.products.name, `%${q}%`), like(s.productVariants.sku, `%${q}%`))!);
+  if (low) where.push(lte(s.productVariants.stock, LOW_STOCK));
+  const cond = where.length ? and(...where) : undefined;
+  const total = db.select({ n: sql<number>`count(*)` }).from(s.productVariants).innerJoin(s.products, eq(s.products.id, s.productVariants.productId)).where(cond).get()!.n;
+  const rows = db
+    .select({ id: s.productVariants.id, sku: s.productVariants.sku, value: s.productVariants.optionValue, stock: s.productVariants.stock, productId: s.products.id, name: s.products.name, optionKey: s.products.optionKey, status: s.products.status, demo: s.products.isDemo })
+    .from(s.productVariants)
+    .innerJoin(s.products, eq(s.products.id, s.productVariants.productId))
+    .where(cond)
+    .orderBy(asc(s.products.name), asc(s.productVariants.position))
+    .limit(PER)
+    .offset((page - 1) * PER)
+    .all();
+  const url = (o: Record<string, string | number>) => {
+    const u = new URLSearchParams();
+    for (const [k, v] of Object.entries({ q, low: low ? "1" : "", all: sp.all === "1" ? "1" : "", ...o })) if (v !== "" && !(k === "p" && Number(v) === 1)) u.set(k, String(v));
+    return `/admin/inventory${u.size ? `?${u}` : ""}`;
+  };
+  return (
+    <AdminPage title="Inventory" description="Stock per variant. Paid orders decrease stock automatically; cancelled or refunded orders can return it.">
+      <Flash sp={sp} />
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <form action="/admin/inventory" className="flex gap-2">
+          {low && <input type="hidden" name="low" value="1" />}
+          <input name="q" defaultValue={q} placeholder="Product or SKU" className="field !w-60 !py-2 text-sm" aria-label="Search" />
+        </form>
+        <Link href={url({ low: low ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${low ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Low stock (≤ {LOW_STOCK})</Link>
+        <Link href={url({ all: sp.all === "1" ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${sp.all === "1" ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Include drafts &amp; archived</Link>
+      </div>
+      {rows.length ? (
+        <form action={saveStock}>
+          <input type="hidden" name="back" value={url({ p: page })} />
+          <Table>
+            <thead><tr><th>Product</th><th>Variant</th><th>SKU</th><th>Status</th><th className="!text-right">Stock</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td><Link href={`/admin/products/${r.productId}`} className="hover:underline">{r.name}</Link>{r.demo && <Pill className="ml-2">demo</Pill>}</td>
+                  <td className="text-ink-soft">{r.value ? formatOptionValue(r.optionKey, r.value, "en") : "—"}</td>
+                  <td className="font-mono text-xs text-ink-mute">{r.sku}</td>
+                  <td>{r.stock === 0 ? <Pill tone="clay">sold out</Pill> : r.stock <= LOW_STOCK ? <Pill tone="optic">low</Pill> : <Pill tone="green">in stock</Pill>}{r.status !== "active" && <Pill className="ml-1.5">{r.status}</Pill>}</td>
+                  <td className="text-right">
+                    <input type="hidden" name={`prev:${r.id}`} value={r.stock} />
+                    <input name={`stock:${r.id}`} defaultValue={r.stock} inputMode="numeric" className="field !w-24 !py-1.5 text-right tabular" aria-label={`Stock for ${r.sku}`} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          <div className="sticky bottom-4 mt-4 flex justify-end"><Submit>Save stock</Submit></div>
+        </form>
+      ) : (
+        <Empty>No variants match.</Empty>
+      )}
+      <Pager page={page} pages={Math.ceil(total / PER)} href={(p) => url({ p })} />
+    </AdminPage>
+  );
+}
