@@ -37,6 +37,12 @@ export default async function Emails() {
             <dt className="text-xs text-ink-mute">Sends as</dt>
             <dd className="mt-0.5 break-words">{mail.from ?? "SMTP_USER missing"}{mail.user && !mail.hasPassword && <span className="block text-xs text-clay">SMTP_PASSWORD missing</span>}</dd>
           </div>
+          {mail.passwordCheck && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="text-xs text-ink-mute">Password (SMTP_PASSWORD)</dt>
+              <dd className={mail.passwordCheck.ok ? "mt-0.5" : "mt-0.5 text-clay"}>{mail.passwordCheck.note}</dd>
+            </div>
+          )}
           <div className="sm:col-span-2 lg:col-span-3">
             <dt className="text-xs text-ink-mute">New orders, bookings and contact messages are announced to</dt>
             <dd className="mt-0.5 break-words">

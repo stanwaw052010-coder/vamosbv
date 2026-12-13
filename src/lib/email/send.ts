@@ -6,20 +6,39 @@ import { getSettings } from "@/lib/settings";
 
 let transport: ReturnType<typeof nodemailer.createTransport> | null | undefined;
 
+/** A value pasted into the hosting settings, without surrounding spaces or quotes. */
+const clean = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+
+/** The SMTP settings as used: cleaned up, with a Gmail app password's display spaces removed. */
+function smtpEnv() {
+  const host = clean(process.env.SMTP_HOST);
+  const gmail = /(^|\.)(gmail|googlemail)\.com$/i.test(host);
+  const password = clean(process.env.SMTP_PASSWORD);
+  return {
+    host,
+    port: clean(process.env.SMTP_PORT),
+    user: clean(process.env.SMTP_USER),
+    // Google shows app passwords in groups of four ("abcd efgh ijkl mnop"); the spaces are not part of it.
+    pass: gmail ? password.replace(/\s+/g, "") : password,
+    gmail,
+  };
+}
+
 /** SMTP is used when a host is set and, if a user is given, its password too (a half-filled config only logs). */
-export const smtpConfigured = () => !!process.env.SMTP_HOST && (!process.env.SMTP_USER || !!process.env.SMTP_PASSWORD);
+export const smtpConfigured = () => {
+  const e = smtpEnv();
+  return !!e.host && (!e.user || !!e.pass);
+};
 
 function getTransport() {
   if (transport !== undefined) return transport;
-  const host = process.env.SMTP_HOST;
-  // Google shows app passwords in groups of four ("abcd efgh ijkl mnop"); the spaces are not part of it.
-  const pass = host === "smtp.gmail.com" ? process.env.SMTP_PASSWORD?.replace(/\s+/g, "") : process.env.SMTP_PASSWORD;
+  const { host, port, user, pass } = smtpEnv();
   transport = smtpConfigured()
     ? nodemailer.createTransport({
         host,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: Number(process.env.SMTP_PORT) === 465,
-        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass } : undefined,
+        port: Number(port || 587),
+        secure: Number(port) === 465,
+        auth: user ? { user, pass } : undefined,
         // Fail fast instead of holding a checkout or booking request open when the mail server does not answer.
         connectionTimeout: 10_000,
         greetingTimeout: 10_000,
@@ -47,7 +66,8 @@ export async function deliverEmail(msg: OutgoingEmail): Promise<{ status: "sent"
   if (t) {
     try {
       // Gmail and most providers only send "from" the signed-in mailbox, so default to it with the store's name.
-      const from = process.env.MAIL_FROM || (process.env.SMTP_USER ? { name: site.name, address: process.env.SMTP_USER } : undefined);
+      const user = smtpEnv().user;
+      const from = clean(process.env.MAIL_FROM) || (user ? { name: site.name, address: user } : undefined);
       // Customers' replies go to the store's public address (staff emails set their own, e.g. the customer's).
       const replyTo = msg.replyTo || (await getSettings()).store.email || undefined;
       await t.sendMail({ from, replyTo, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
@@ -66,13 +86,20 @@ export async function deliverEmail(msg: OutgoingEmail): Promise<{ status: "sent"
 
 /** Which mail settings this server has (names and non-secret values only, never the password). */
 export async function emailSetup() {
+  const e = smtpEnv();
+  // For Gmail, say whether the password has the shape of an app password (16 letters): the usual
+  // mistake is the account's normal password. Only its length is shown, never the value.
+  const passwordCheck = !e.gmail || !e.pass ? null
+    : /^[a-z]{16}$/i.test(e.pass) ? { ok: true, note: "16 letters: the shape of a Gmail app password" }
+    : { ok: false, note: `${e.pass.length} characters: a Gmail app password is exactly 16 letters, so this is probably the normal account password or a mistyped one` };
   return {
     configured: smtpConfigured(),
-    host: process.env.SMTP_HOST || null,
-    port: process.env.SMTP_PORT || null,
-    user: process.env.SMTP_USER || null,
-    hasPassword: !!process.env.SMTP_PASSWORD,
-    from: process.env.MAIL_FROM || process.env.SMTP_USER || null,
+    host: e.host || null,
+    port: e.port || null,
+    user: e.user || null,
+    hasPassword: !!e.pass,
+    passwordCheck,
+    from: clean(process.env.MAIL_FROM) || e.user || null,
     notifyTo: process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email || null,
     notifyFromEnv: !!process.env.STORE_NOTIFICATIONS_EMAIL,
   };
