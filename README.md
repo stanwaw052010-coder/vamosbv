@@ -56,7 +56,7 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `DATABASE_PATH` | no | SQLite file. Default `./data/store.db`. Not used with Turso. |
 | `UPLOADS_DIR` | no | Folder for uploaded photos. Default `./storage/uploads`. Not used with Vercel Blob. |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | on Vercel | Hosted Turso (libSQL) database, e.g. `libsql://vamos-<org>.turso.io`. Added by Vercel → Storage → Turso. Without it, Vercel runs the self-resetting preview. |
-| `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store (public access) for photos uploaded in the admin. Added by Vercel → Storage → Blob. |
+| `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store (public or private) for photos uploaded in the admin. Added when the store is connected to the project with *Add a read-write token env var* ticked. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account, created once while the store has no admin. Set before `npm run setup` or the first Turso deployment. With Turso or demo mode off, the password must be your own, 12+ characters (the default is public). |
 | `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
@@ -159,7 +159,7 @@ Roles: **customer** (storefront only), **staff** (everything except settings and
 | Settings *(admin)* | Store details (legal name, VAT, address…), shipping zones and rates, free-shipping threshold, returns/terms/privacy texts |
 | Users *(admin)* | Roles, create staff accounts |
 
-Uploaded images are converted to WebP and stored in Vercel Blob when it is connected (`BLOB_READ_WRITE_TOKEN`), otherwise in `storage/uploads/` and served at `/uploads/…`.
+Uploaded images are converted to WebP and stored in Vercel Blob when it is connected (`BLOB_READ_WRITE_TOKEN`), otherwise in `storage/uploads/`. Photos in a public Blob store are served by the Blob CDN; files on disk and photos in a private Blob store are served by the store at `/uploads/…` (cached for a year: every upload gets a new name).
 
 ---
 
@@ -171,11 +171,11 @@ The store keeps its data either in hosted services (Vercel) or on a server's own
 
 Vercel has no persistent disk, so the data lives in hosted services:
 - **Database: [Turso](https://turso.tech)** (libSQL, SQLite-compatible): `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`.
-- **Photos uploaded in the admin: Vercel Blob** (a store with public access): `BLOB_READ_WRITE_TOKEN`.
+- **Photos uploaded in the admin: Vercel Blob** (public or private store; the store detects which on the first upload): `BLOB_READ_WRITE_TOKEN`.
 
 Setup:
 1. Vercel → project → **Storage** → create a **Turso** database in a European location and connect it to the project. It adds `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (check Settings → Environment Variables; if the integration used other names, add these two by hand).
-2. **Storage** → create a **Blob** store with **public** access and connect it. It adds `BLOB_READ_WRITE_TOKEN`.
+2. **Storage** → create a **Blob** store in the same region and connect it to the project with **Add a read-write token env var** ticked and the default prefix `BLOB`. That adds `BLOB_READ_WRITE_TOKEN` (without it the admin explains how to add it).
 3. Settings → Environment Variables: `ADMIN_EMAIL` and `ADMIN_PASSWORD` (your own, 12+ characters, not the default). Without them the build stops before creating the first admin and the previous deployment stays live.
 4. Settings → Functions → **Function Region**: the Vercel region in the same city as the Turso database (Frankfurt → `fra1`, Dublin/Ireland → `dub1`, …). A page makes several database queries one after another, so server and database must be close.
 5. Redeploy. The build log shows the `prepare-db` lines: migrations applied, admin created, catalogue seeded.

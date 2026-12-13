@@ -26,6 +26,8 @@ export const ephemeralStorage = serverless && !remoteDatabase;
 export const blobStorage = !!process.env.BLOB_READ_WRITE_TOKEN;
 /** Uploaded images are lost when the server instance stops (serverless host without Blob). */
 export const ephemeralUploads = serverless && !blobStorage;
+/** A Blob store is connected to the project, but without the read-write token the store uses. */
+export const blobStoreWithoutToken = !blobStorage && !!process.env.BLOB_STORE_ID;
 
 // Runtime configuration, not build inputs: keep these paths out of output file tracing.
 export const databaseFile = path.resolve(

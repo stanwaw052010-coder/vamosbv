@@ -2,7 +2,7 @@ import { requireStaff } from "@/lib/auth/session";
 import { sidebarCounts } from "@/lib/admin/guard";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { site } from "@/config/site";
-import { ephemeralStorage, ephemeralUploads } from "@/lib/storage";
+import { blobStoreWithoutToken, ephemeralStorage, ephemeralUploads } from "@/lib/storage";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
@@ -17,7 +17,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ) : (
           ephemeralUploads && (
             <div className="bg-clay px-5 py-2 text-center text-xs text-chalk sm:px-8">
-              Photos uploaded in the admin are not kept on this host: connect Vercel Blob (BLOB_READ_WRITE_TOKEN) before uploading product photos.
+              {blobStoreWithoutToken
+                ? "Photos uploaded in the admin are not kept yet: the Blob store is connected without a read-write token. In Vercel → Storage → the Blob store → Projects, connect the project again with “Add a read-write token env var” ticked (BLOB_READ_WRITE_TOKEN), then redeploy."
+                : "Photos uploaded in the admin are not kept on this host: connect Vercel Blob (BLOB_READ_WRITE_TOKEN) before uploading product photos."}
             </div>
           )
         )}
