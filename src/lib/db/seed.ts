@@ -3,7 +3,7 @@
  * Idempotent: existing settings, the admin and an existing catalogue are left untouched.
  * Used by `npm run db:seed` and by the self-resetting preview on serverless hosts (see lib/storage).
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as s from "./schema";
 import { demoBrands, demoCategories, demoProducts } from "../demo/catalog";
@@ -37,7 +37,14 @@ function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: st
       return tx.insert(s.brands).values({ slug, name: b.name, position: 100 + storeBrands.indexOf(b) }).returning({ id: s.brands.id }).get().id;
     };
     storeProducts.forEach((p, i) => {
-      if (tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.slug, p.slug)).get()) return;
+      const existing = tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.slug, p.slug)).get();
+      if (existing) {
+        // The photos were re-cut and renamed (<slug>-1.webp -> <slug>.webp): point old rows at the new files.
+        p.images.forEach((url) =>
+          tx.update(s.productImages).set({ url }).where(and(eq(s.productImages.productId, existing.id), eq(s.productImages.url, url.replace(/\.webp$/, "-1.webp")))).run(),
+        );
+        return;
+      }
       const categoryId = catId(p.category);
       if (!categoryId) return;
       const row = tx
@@ -50,7 +57,7 @@ function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: st
           categoryId,
           tagline: storeTagline(p),
           description: storeDescription(p),
-          // No price was supplied: 0 + draft keeps it out of the shop until an admin prices it.
+          // No price was supplied: 0 shows "price on request" until an admin enters one.
           price: 0,
           specs: p.specs,
           optionKey: "length",

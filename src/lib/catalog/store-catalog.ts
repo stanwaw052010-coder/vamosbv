@@ -37,7 +37,7 @@ export const storeBrands: StoreBrand[] = [
   { slug: "signum-pro", name: "Signum Pro" },
 ];
 
-const img = (slug: string) => [`/products/strings/${slug}-1.webp`];
+const img = (slug: string) => [`/products/strings/${slug}.webp`];
 
 export const storeProducts: StoreProduct[] = [
   {
