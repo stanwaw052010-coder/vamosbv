@@ -10,13 +10,21 @@ import { getSettings } from "@/lib/settings";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function layout(body: string, d: ReturnType<typeof getDictionary>) {
+function contactLine(d: ReturnType<typeof getDictionary>) {
+  const email = getSettings().store.email;
+  if (!email) return "";
+  const [before, after = ""] = d.email.contactLine.split("{email}");
+  return `${esc(before)}<a href="mailto:${esc(email)}" style="color:#35664c">${esc(email)}</a>${esc(after)}<br>`;
+}
+
+/** `toStaff`: internal notifications skip the "write to us" line. */
+function layout(body: string, d: ReturnType<typeof getDictionary>, toStaff = false) {
   return `<!doctype html><html><body style="margin:0;background:#f6f5ee;font-family:Helvetica,Arial,sans-serif;color:#16291f">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5ee;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fbfaf5;border:1px solid #e3e0d4;border-radius:10px;overflow:hidden">
 <tr><td style="background:#1a3125;padding:22px 28px;color:#f6f5ee;font-size:20px;font-weight:700;letter-spacing:4px">VAMOS<span style="display:inline-block;width:9px;height:9px;border-radius:9px;background:#c2d14b;margin-left:8px"></span></td></tr>
 <tr><td style="padding:28px">${body}</td></tr>
-<tr><td style="padding:18px 28px;border-top:1px solid #ebe8dc;font-size:12px;color:#6b7d72">${esc(d.email.footer)}${site.demoMode ? `<br>${esc(d.email.demoNote)}` : ""}</td></tr>
+<tr><td style="padding:18px 28px;border-top:1px solid #ebe8dc;font-size:12px;line-height:1.6;color:#6b7d72">${toStaff ? "" : contactLine(d)}${esc(d.email.footer)}${site.demoMode ? `<br>${esc(d.email.demoNote)}` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -76,7 +84,7 @@ export function staffOrderEmail(order: Order, items: OrderItem[]) {
 <p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(d.email.staffIntro)}<br>${esc(order.customerName)} · ${esc(order.email)} · ${esc(order.phone)}<br>${esc(order.shippingMethod)}${order.pickupPoint ? ` → ${esc(order.pickupPoint.name)}` : ""}</p>
 ${itemsTable(items, order, "en", d)}
 <p style="margin-top:22px">${button(`${site.url}/admin/orders/${order.id}`, "Open in admin")}</p>`;
-  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }), html: layout(body, d), text: `${order.number} — ${money(order.total, "en")} — ${site.url}/admin/orders/${order.id}` };
+  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }), html: layout(body, d, true), text: `${order.number} — ${money(order.total, "en")} — ${site.url}/admin/orders/${order.id}` };
 }
 
 export function passwordResetEmail(locale: Locale, name: string, url: string) {
@@ -87,6 +95,16 @@ export function passwordResetEmail(locale: Locale, name: string, url: string) {
 ${button(url, d.email.resetButton)}
 <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#6b7d72">${esc(d.email.resetIgnore)}</p>`;
   return { subject: d.email.resetSubject, html: layout(body, d), text: `${d.email.resetIntro}\n\n${url}\n\n${d.email.resetIgnore}` };
+}
+
+export function verifyEmailEmail(locale: Locale, name: string, url: string) {
+  const d = getDictionary(locale);
+  const intro = fmt(d.email.verifyIntro, { name: name.split(" ")[0] });
+  const body = `<h1 style="margin:0 0 14px;font-size:24px">${esc(d.email.verifyTitle)}</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#3f5449">${esc(intro)}</p>
+${button(url, d.email.verifyButton)}
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#6b7d72">${esc(d.email.verifyIgnore)}</p>`;
+  return { subject: d.email.verifySubject, html: layout(body, d), text: `${d.email.verifyTitle}\n\n${intro}\n\n${url}\n\n${d.email.verifyIgnore}` };
 }
 
 export function contactStaffEmail(m: { name: string; email: string; topic: string | null; orderNumber: string | null; message: string; locale: string }) {
@@ -102,7 +120,7 @@ export function contactStaffEmail(m: { name: string; email: string; topic: strin
     .join("");
   const body = `<h1 style="margin:0 0 14px;font-size:22px">${esc(d.email.contactSubject)}</h1><table role="presentation" cellpadding="0" cellspacing="0">${rows}</table>
 <p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(m.message)}</p>`;
-  return { subject: `${d.email.contactSubject} — ${m.name}`, html: layout(body, d), text: `${m.name} <${m.email}>\n${m.topic ?? ""} ${m.orderNumber ?? ""}\n\n${m.message}` };
+  return { subject: `${d.email.contactSubject} — ${m.name}`, html: layout(body, d, true), text: `${m.name} <${m.email}>\n${m.topic ?? ""} ${m.orderNumber ?? ""}\n\n${m.message}` };
 }
 
 // ─── Stringing ────────────────────────────────────────────────────────────────
@@ -159,7 +177,7 @@ export function stringingStaffEmail(j: StringingJob) {
 ${jobTable(j, "en", d)}
 ${j.notes ? `<p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(j.notes)}</p>` : ""}
 <p style="margin-top:22px">${button(`${site.url}/admin/stringing/${j.id}`, "Open in admin")}</p>`;
-  return { subject: `Stringing ${j.number} — ${j.rackets} racket${j.rackets === 1 ? "" : "s"}${j.express ? " (express)" : ""}`, html: layout(body, d), text: `${j.number} — ${j.customerName} — ${site.url}/admin/stringing/${j.id}` };
+  return { subject: `Stringing ${j.number} — ${j.rackets} racket${j.rackets === 1 ? "" : "s"}${j.express ? " (express)" : ""}`, html: layout(body, d, true), text: `${j.number} — ${j.customerName} — ${site.url}/admin/stringing/${j.id}` };
 }
 
 export function stringingStatusEmail(j: StringingJob) {

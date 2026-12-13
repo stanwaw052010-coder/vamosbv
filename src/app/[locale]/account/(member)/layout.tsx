@@ -4,6 +4,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { AccountNav } from "@/components/account/AccountNav";
+import { VerifyBanner } from "@/components/account/forms";
+import { smtpConfigured } from "@/lib/email/send";
+import { site } from "@/config/site";
 
 export default async function AccountLayout({ params, children }: LayoutProps<"/[locale]/account">) {
   const locale = await resolveLocale(params as Promise<{ locale: string }>);
@@ -25,13 +28,17 @@ export default async function AccountLayout({ params, children }: LayoutProps<"/
           </div>
         </div>
       </header>
-      <div className="container-x grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-3">
+      {/* grid-cols-1 (minmax(0,1fr)): the scrollable tab row must not widen the page on phones. */}
+      <div className="container-x grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="min-w-0 lg:col-span-3">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
             <AccountNav />
           </div>
         </div>
-        <div className="min-w-0 lg:col-span-9">{children}</div>
+        <div className="min-w-0 space-y-8 lg:col-span-9">
+          {!user.emailVerifiedAt && <VerifyBanner email={user.email} noMail={site.demoMode && !smtpConfigured()} />}
+          <div>{children}</div>
+        </div>
       </div>
     </div>
   );

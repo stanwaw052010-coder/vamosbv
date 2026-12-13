@@ -95,7 +95,7 @@ export function seedDatabase(db: BetterSQLite3Database<typeof s>, opts: { demo: 
     if (process.env.NEXT_PUBLIC_DEMO_MODE === "false" && (adminPassword === DEFAULT_ADMIN_PASSWORD || adminPassword.length < 12)) {
       throw new Error("Set ADMIN_PASSWORD (12+ characters, not the default) before seeding a live store.");
     }
-    db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin" }).run();
+    db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
     log(`✓ Admin account created: ${adminEmail}`);
   }
 

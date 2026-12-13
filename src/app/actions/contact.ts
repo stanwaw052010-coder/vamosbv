@@ -32,6 +32,6 @@ export async function sendContact(_: FormState, form: FormData): Promise<FormSta
   const m = { ...parsed.data, topic: parsed.data.topic ?? null, orderNumber: parsed.data.orderNumber ?? null, locale };
   db.insert(s.contactMessages).values(m).run();
   const staff = process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email;
-  if (staff) await sendEmail({ to: staff, ...contactStaffEmail(m), kind: "contact" });
+  if (staff) await sendEmail({ to: staff, ...contactStaffEmail(m), kind: "contact", replyTo: m.email });
   return { ok: true };
 }

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, Eye, EyeOff, MailCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { intlLocale } from "@/lib/i18n/config";
 import { shippingCountries } from "@/config/site";
@@ -9,9 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/checkout/Field";
 import {
   changePassword,
+  deleteAccount,
   login,
   register,
   requestPasswordReset,
+  resendVerification,
   resetPassword,
   saveAddress,
   updateProfile,
@@ -197,7 +200,7 @@ function Card({ title, text, children }: { title: string; text?: string; childre
   );
 }
 
-export function ProfileForm({ user }: { user: { name: string; email: string; phone: string | null } }) {
+export function ProfileForm({ user }: { user: { name: string; email: string; phone: string | null; verified: boolean } }) {
   const { d, locale } = useI18n();
   const [state, action, pending] = useActionState(updateProfile, null);
   return (
@@ -205,7 +208,7 @@ export function ProfileForm({ user }: { user: { name: string; email: string; pho
       <form action={action} className="grid gap-5 sm:grid-cols-2" noValidate>
         <input type="hidden" name="locale" value={locale} />
         <Input name="name" label={d.account.name} state={state} defaultValue={user.name} autoComplete="name" className="sm:col-span-2" />
-        <Field label={d.account.email} hint={d.account.emailFixed} htmlFor="f-email-ro">
+        <Field label={d.account.email} hint={`${user.verified ? `✓ ${d.account.emailConfirmed}` : d.account.emailNotConfirmed}. ${d.account.emailFixed}`} htmlFor="f-email-ro">
           <input id="f-email-ro" value={user.email} readOnly className="field cursor-not-allowed bg-sand/50 text-ink-soft" />
         </Field>
         <Input name="phone" type="tel" label={d.account.phone} state={state} defaultValue={user.phone ?? ""} autoComplete="tel" optional />
@@ -264,6 +267,65 @@ export function AddressForm({ address, name }: { address: Address; name: string 
         <div className="flex flex-wrap items-center gap-4 sm:col-span-6">
           <Button type="submit" disabled={pending}>{pending ? d.common.loading : d.common.save}</Button>
           {state?.ok && <span role="status" className="flex items-center gap-1.5 text-sm text-court-700"><CheckCircle2 className="h-4 w-4" />{d.account.addressSaved}</span>}
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/** Shown on every account page until the customer opens the confirmation link. */
+export function VerifyBanner({ email, noMail }: { email: string; noMail: boolean }) {
+  const { d, locale, fmt } = useI18n();
+  const [state, action, pending] = useActionState(resendVerification, null);
+  // Registration redirects here with ?welcome=1.
+  const welcome = useSearchParams().get("welcome") === "1";
+  return (
+    <section aria-labelledby="verify-title" className="flex flex-col gap-4 rounded-[10px] border border-optic-deep/40 bg-optic/15 p-5 sm:flex-row sm:items-start sm:gap-5 sm:p-6">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-court-900 text-optic" aria-hidden>
+        <MailCheck className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0 flex-1">
+        {welcome && (
+          <p role="status" className="mb-2 flex items-center gap-1.5 text-sm font-medium text-court-700">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {d.account.created}
+          </p>
+        )}
+        <h2 id="verify-title" className="font-medium">{d.account.verifyTitle}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{fmt(d.account.verifyText, { email })}</p>
+        {noMail && <p className="mt-2 text-sm text-ink-mute">{d.account.verifyNoMail}</p>}
+        <form action={action} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <input type="hidden" name="locale" value={locale} />
+          <Button type="submit" size="sm" variant="outline" disabled={pending || !!state?.ok}>{pending ? d.common.loading : d.account.verifyResend}</Button>
+          {state?.ok && <span role="status" className="flex items-center gap-1.5 text-sm text-court-700"><CheckCircle2 className="h-4 w-4 shrink-0" />{d.account.verifyResent}</span>}
+          {state?.error && <span role="alert" className="text-sm text-clay-deep">{state.error}</span>}
+        </form>
+      </div>
+    </section>
+  );
+}
+
+export function DeleteAccountForm() {
+  const { d, locale } = useI18n();
+  const [state, action, pending] = useActionState(deleteAccount, null);
+  const confirmError = state?.fields?.confirm;
+  return (
+    <Card title={d.account.deleteTitle} text={d.account.deleteText}>
+      <form action={action} className="grid gap-5 sm:grid-cols-2" noValidate>
+        <input type="hidden" name="locale" value={locale} />
+        <div className="sm:col-span-2"><FormError state={state} /></div>
+        <Input name="password" type="password" label={d.account.currentPassword} state={state} autoComplete="current-password" />
+        <div className="sm:col-span-2">
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="confirm" className="mt-0.5 h-4 w-4 shrink-0 accent-clay" aria-invalid={confirmError ? true : undefined} aria-describedby={confirmError ? "f-confirm-error" : undefined} />
+            <span>{d.account.deleteConfirm}</span>
+          </label>
+          {confirmError && <p id="f-confirm-error" className="mt-2 text-sm text-clay-deep">{confirmError}</p>}
+        </div>
+        <div className="sm:col-span-2">
+          <Button type="submit" variant="outline" disabled={pending} className="border-clay/50 text-clay-deep hover:border-clay hover:bg-clay-soft">
+            {pending ? d.common.loading : d.account.deleteButton}
+          </Button>
         </div>
       </form>
     </Card>

@@ -22,6 +22,13 @@
       "when": 1797155784641,
       "tag": "0002_stringing",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797162658093,
+      "tag": "0003_email_verification",
+      "breakpoints": true
     }
   ]
 }

@@ -155,7 +155,7 @@ export async function createStringingJob(input: BookingInput, userId: number | n
 
   await sendEmail({ to: job.email, ...stringingBookedEmail(job), kind: "stringing_booked" });
   const staff = process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email;
-  if (staff) await sendEmail({ to: staff, ...stringingStaffEmail(job), kind: "staff_stringing" });
+  if (staff) await sendEmail({ to: staff, ...stringingStaffEmail(job), kind: "staff_stringing", replyTo: job.email });
   return { ok: true, job };
 }
 

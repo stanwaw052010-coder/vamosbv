@@ -1,35 +1,45 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { db, schema as s } from "@/lib/db";
+import { site } from "@/config/site";
+import { getSettings } from "@/lib/settings";
 
 let transport: ReturnType<typeof nodemailer.createTransport> | null | undefined;
+
+/** SMTP is used when a host is set and, if a user is given, its password too (a half-filled config only logs). */
+export const smtpConfigured = () => !!process.env.SMTP_HOST && (!process.env.SMTP_USER || !!process.env.SMTP_PASSWORD);
+
 function getTransport() {
   if (transport !== undefined) return transport;
   const host = process.env.SMTP_HOST;
-  transport = host
+  // Google shows app passwords in groups of four ("abcd efgh ijkl mnop"); the spaces are not part of it.
+  const pass = host === "smtp.gmail.com" ? process.env.SMTP_PASSWORD?.replace(/\s+/g, "") : process.env.SMTP_PASSWORD;
+  transport = smtpConfigured()
     ? nodemailer.createTransport({
         host,
         port: Number(process.env.SMTP_PORT || 587),
         secure: Number(process.env.SMTP_PORT) === 465,
-        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } : undefined,
+        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass } : undefined,
       })
     : null;
   return transport;
 }
 
-export const smtpConfigured = () => !!process.env.SMTP_HOST;
-
 /**
  * Send a transactional email. Every message is recorded in the outbox (visible in Admin → Emails);
  * without SMTP settings it is stored with status "logged" instead of being delivered.
  */
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string; kind: string; orderId?: number | null; secret?: string }) {
+export async function sendEmail(msg: { to: string; subject: string; html: string; text: string; kind: string; orderId?: number | null; secret?: string; replyTo?: string }) {
   const t = getTransport();
   let status: "sent" | "logged" | "failed" = "logged";
   let error: string | null = null;
   if (t) {
     try {
-      await t.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
+      // Gmail and most providers only send "from" the signed-in mailbox, so default to it with the store's name.
+      const from = process.env.MAIL_FROM || (process.env.SMTP_USER ? { name: site.name, address: process.env.SMTP_USER } : undefined);
+      // Customers' replies go to the store's public address (staff emails set their own, e.g. the customer's).
+      const replyTo = msg.replyTo || getSettings().store.email || undefined;
+      await t.sendMail({ from, replyTo, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
       status = "sent";
     } catch (e) {
       status = "failed";

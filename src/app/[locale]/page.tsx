@@ -98,7 +98,14 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         dangerouslySetInnerHTML={jsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            { "@type": "Organization", "@id": absolute("/#org"), name: "Vamos", url: absolute(href("/")), logo: absolute("/brand/vamos-logo.svg") },
+            {
+              "@type": "Organization",
+              "@id": absolute("/#org"),
+              name: "Vamos",
+              url: absolute(href("/")),
+              logo: absolute("/brand/vamos-logo.svg"),
+              ...(store.email && { email: store.email, contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: store.email } }),
+            },
             {
               "@type": "WebSite",
               "@id": absolute("/#website"),

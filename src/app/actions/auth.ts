@@ -13,6 +13,7 @@ import { lp } from "@/lib/i18n/paths";
 import { clearLimit, clientIp, limit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email/send";
 import { passwordResetEmail } from "@/lib/email/templates";
+import { markEmailVerified, sendVerificationEmail } from "@/lib/auth/verify";
 import { shippingCountries, site } from "@/config/site";
 import { cookies } from "next/headers";
 
@@ -69,13 +70,40 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const user = db
     .insert(s.users)
     .values({ email: parsed.data.email, name: parsed.data.name, passwordHash: hashPassword(parsed.data.password), locale, role: "customer" })
-    .returning({ id: s.users.id })
+    .returning({ id: s.users.id, email: s.users.email, name: s.users.name, locale: s.users.locale })
     .get();
-  // Link earlier guest orders placed with the same email to the new account.
-  db.update(s.orders).set({ userId: user.id }).where(and(eq(s.orders.email, parsed.data.email), isNull(s.orders.userId))).run();
-  db.update(s.stringingJobs).set({ userId: user.id }).where(and(eq(s.stringingJobs.email, parsed.data.email), isNull(s.stringingJobs.userId))).run();
+  // Earlier guest orders with this email are attached only once the address is confirmed:
+  // otherwise anyone could register someone else's email and read their orders.
+  await sendVerificationEmail(user);
   await createSession(user.id);
-  redirect(safeNext(str(form, "next"), locale));
+  const next = str(form, "next");
+  redirect(next ? safeNext(next, locale) : `${lp(locale, "/account")}?welcome=1`);
+}
+
+export async function resendVerification(_: FormState, form: FormData): Promise<FormState> {
+  const locale = localeOr(form.get("locale"));
+  const d = getDictionary(locale);
+  const user = await requireUser();
+  if (user.emailVerifiedAt) return { ok: true };
+  if (!limit(`verify-send:${user.id}`, 3, 60 * 60_000) || !limit(`verify-send:${await clientIp()}`, 10, 60 * 60_000)) return { error: d.account.tooMany };
+  await sendVerificationEmail(user);
+  return { ok: true };
+}
+
+export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
+  const locale = localeOr(form.get("locale"));
+  const d = getDictionary(locale);
+  const user = await requireUser();
+  if (user.role !== "customer") return { error: d.account.deleteStaff };
+  if (!limit(`delete:${user.id}`, 5, 15 * 60_000)) return { error: d.account.tooMany };
+  const row = db.select({ hash: s.users.passwordHash }).from(s.users).where(eq(s.users.id, user.id)).get();
+  if (!row || !verifyPassword(str(form, "password"), row.hash)) return { fields: { password: d.account.wrongPassword } };
+  if (form.get("confirm") !== "on") return { fields: { confirm: d.account.deleteConfirmError } };
+  // Sessions, addresses, wishlist and pending links are removed with the user (ON DELETE CASCADE);
+  // orders, stringing bookings and reviews stay for the store's records, unlinked (ON DELETE SET NULL).
+  db.delete(s.users).where(eq(s.users.id, user.id)).run();
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect(`${lp(locale, "/account/login")}?deleted=1`);
 }
 
 export async function logout(form: FormData) {
@@ -178,10 +206,14 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
     .where(and(eq(s.passwordResets.id, sha(token)), isNull(s.passwordResets.usedAt), gt(s.passwordResets.expiresAt, new Date())))
     .get();
   if (!row) return { error: d.account.resetInvalid };
+  const user = db.select({ id: s.users.id, email: s.users.email }).from(s.users).where(eq(s.users.id, row.userId)).get();
+  if (!user) return { error: d.account.resetInvalid };
   db.transaction((tx) => {
     tx.update(s.users).set({ passwordHash: hashPassword(next.data), updatedAt: new Date() }).where(eq(s.users.id, row.userId)).run();
     tx.update(s.passwordResets).set({ usedAt: new Date() }).where(eq(s.passwordResets.userId, row.userId)).run();
     tx.delete(s.sessions).where(eq(s.sessions.userId, row.userId)).run();
+    // The reset link arrived by email, so the address is proven as well.
+    markEmailVerified(tx, user);
   });
   return { ok: true };
 }

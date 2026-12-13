@@ -59,8 +59,8 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | for Stripe | `whsec_…` of the webhook endpoint (see below) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for email | Without SMTP, emails are not sent; they are only recorded in **Admin → Email log**. |
-| `STORE_NOTIFICATIONS_EMAIL` | no | Receives "new order" and contact-form alerts. Falls back to the store email in Settings. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for email | Without SMTP, emails are not sent; they are only recorded in **Admin → Email log** (account confirmation links included). For the store's Gmail: `smtp.gmail.com`, port `465`, user `vamos.bv@gmail.com`, password = a Google **app password** (see `.env.example`). `MAIL_FROM` defaults to `Vamos <SMTP_USER>`. |
+| `STORE_NOTIFICATIONS_EMAIL` | no | Receives new-order, stringing and contact-form alerts (reply goes straight to the customer). Falls back to the store email in Settings, `vamos.bv@gmail.com` by default. |
 | `INSTAGRAM_ACCESS_TOKEN` | no | Instagram API (with Instagram Login) token for the homepage feed. Without it the section shows catalogue imagery and a link to the profile, never fake posts. |
 | `DHL_API_KEY` | no | DHL Location Finder API: real DHL ServicePoints at checkout. Without it, labelled demo points are shown. |
 | `BPOST_API_KEY` | no | Reserved. The bpost point lookup is **not implemented** yet; leave it empty. |
@@ -94,7 +94,7 @@ The store is also a stringing workshop. Customers book a restring online; nothin
 | `/stringing/job/<number>?t=<token>` | Booking status for the customer (link in every email): timeline, rackets and set-up, history, "book again with the same set-up" |
 | `/stringing/string-finder` | 4 questions → strings from the catalogue plus a suggested starting tension |
 | `/racket-finder` | Mini quiz (level, style, priority, arm comfort; junior path by age) → rackets from the catalogue |
-| `/account/stringing` | The customer's bookings. Guest bookings are linked when the customer registers with the same email. |
+| `/account/stringing` | The customer's bookings. Guest bookings with the same email are linked once the customer confirms that address. |
 
 Booking links appear in the header, mobile menu, footer, homepage, and on racket and string product pages (pre-filled).
 
@@ -109,6 +109,18 @@ A product saved with an empty price is live but shown as **“Price on request�
 **Statuses:** Booked → Received → Stringing → Ready → Completed (or Cancelled). The customer gets an email at Received, Ready, Completed and Cancelled; the store gets an alert for every new booking.
 
 **Prices and options** (Admin → Settings → Stringing): labour, own-string labour, express, overgrip, stencil, return by post, drop-off options, turnaround and drop-off instructions per language, on/off switch for the whole service. The prices shipped with the project are **placeholders** and are labelled as such on the site until *confirmed* is ticked.
+
+---
+
+## Customer accounts
+
+- **Register** (`/account/register`): name, email, password (8+ characters). The customer is signed in straight away and gets a **confirmation email** in their language with a one-time link, valid for 48 hours (only its hash is stored).
+- **Until the email is confirmed**, every account page shows a banner with *Send the link again* (rate-limited). Orders and stringing bookings placed earlier **as a guest with the same email are attached only after confirmation**, so nobody can register someone else's address and read their orders. A password reset by email also confirms the address.
+- Sign in, sign out, password reset (one-time link, 1 hour), change password, saved address, wishlist, order and stringing history.
+- **Delete account** (Profile, bottom): current password + confirmation tick. Removes the account, saved address, wishlist and sessions; orders, stringing bookings and reviews stay for the store's records without a link to the account. Team accounts cannot delete themselves here.
+- **Admin → Users** shows whether each customer has confirmed their email. The seeded admin, staff created in the admin and accounts created before this feature count as confirmed.
+
+**Store email.** `vamos.bv@gmail.com` is the default store email: footer, contact page, structured data (`Organization.email`), the "Questions? write to…" line and reply address of customer emails, and staff alerts. Change it in Admin → Settings → Store details.
 
 ---
 
@@ -164,7 +176,7 @@ Run a single instance: the login rate limiter is in-memory.
 2. Catalogue: start with `npm run db:reset -- --empty` (or archive the demo products), then add real brands, categories and products with real photos. The store's own 9 string reels are seeded in both cases as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
 3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
 4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
-5. Email: configure SMTP (e.g. Postmark, Brevo, Mailgun, Amazon SES) and verify SPF/DKIM for the sender domain.
+5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
 6. Domain: set `NEXT_PUBLIC_SITE_URL` to the real domain and `NEXT_PUBLIC_DEMO_MODE=false`, then rebuild (`npm run build`).
 7. Admin account: change the default password, or create your own admin and remove the default one. The default password is public in this repository: with `NEXT_PUBLIC_DEMO_MODE=false` the seed refuses to create an admin with it.
 8. Search engines: submit `https://<domain>/sitemap.xml` to Google Search Console.
@@ -208,7 +220,7 @@ storage/uploads/       uploaded images (not in git)
 - Shipping costs come from the rate table in Settings, not from live carrier quotes, and labels are not generated (no carrier contract API yet).
 - The admin UI is English only (the storefront and emails are in 5 languages).
 - The rate limiter is in-memory, so run a single instance.
-- There is no self-service GDPR data export or delete yet. Handle these requests manually through the database.
+- Customers can delete their account themselves, but there is no self-service data export yet: handle such GDPR requests manually. Customers cannot change the email of their account themselves (they write to the store).
 - VAT uses one rate, Belgian 21% (`src/config/site.ts`). Cross-border EU B2C sales above the €10,000 OSS threshold need destination-country VAT, which is not computed yet.
 - Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products. The real string reels (Luxilon, Babolat, Solinco, Yonex, Signum Pro) use the store's own photos.
 - Stringing bookings are not paid online by design: payment is recorded in the admin at hand-over. Booking slots and stringer capacity are not managed; the preferred date is a wish, not a reservation.

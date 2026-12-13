@@ -74,12 +74,15 @@ export type StringingConfig = {
 
 export type Settings = { store: StoreInfo; shipping: ShippingConfig; policies: Policies; stringing: StringingConfig };
 
+/** The store's public email address (given by the store). Shown on the site and used as the reply address of emails. */
+export const STORE_EMAIL = "vamos.bv@gmail.com";
+
 const L = (en: string, nl: string, de: string, fr: string, ru: string): LocalizedText => ({ en, nl, de, fr, ru });
 
 export const defaultSettings: Settings = {
   store: {
     legalName: "",
-    email: "",
+    email: STORE_EMAIL,
     phone: "",
     address: "",
     vatNumber: "",

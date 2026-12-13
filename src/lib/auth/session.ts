@@ -31,13 +31,32 @@ export async function destroySession() {
   jar.delete(SESSION_COOKIE);
 }
 
-export type SessionUser = { id: number; email: string; name: string; phone: string | null; role: "customer" | "staff" | "admin"; createdAt: Date };
+export type SessionUser = {
+  id: number;
+  email: string;
+  name: string;
+  phone: string | null;
+  role: "customer" | "staff" | "admin";
+  locale: string;
+  /** null until the customer opens the confirmation link sent to their email. */
+  emailVerifiedAt: Date | null;
+  createdAt: Date;
+};
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const row = db
-    .select({ id: s.users.id, email: s.users.email, name: s.users.name, phone: s.users.phone, role: s.users.role, createdAt: s.users.createdAt })
+    .select({
+      id: s.users.id,
+      email: s.users.email,
+      name: s.users.name,
+      phone: s.users.phone,
+      role: s.users.role,
+      locale: s.users.locale,
+      emailVerifiedAt: s.users.emailVerifiedAt,
+      createdAt: s.users.createdAt,
+    })
     .from(s.sessions)
     .innerJoin(s.users, eq(s.users.id, s.sessions.userId))
     .where(and(eq(s.sessions.id, hash(token)), gt(s.sessions.expiresAt, new Date())))

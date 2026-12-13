@@ -102,7 +102,7 @@ export async function createStaff(form: FormData) {
   if (!parsed.success) done("/admin/users", "Enter a name, a valid email and a password of at least 10 characters.", true);
   const p = parsed.data!;
   if (db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "An account with this email already exists — change its role instead.", true);
-  db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role }).run();
+  db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role, emailVerifiedAt: new Date() }).run();
   done("/admin/users", `${p.role === "admin" ? "Admin" : "Staff"} account created. Share the password securely and ask them to change it.`);
 }
 

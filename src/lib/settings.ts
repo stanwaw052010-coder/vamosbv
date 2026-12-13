@@ -7,8 +7,11 @@ import { defaultSettings, type Settings } from "./settings-schema";
 export const getSettings = cache((): Settings => {
   const rows = db.select().from(s.settings).all();
   const map = new Map(rows.map((r) => [r.key, r.value]));
+  const store = { ...defaultSettings.store, ...((map.get("store") as object) ?? {}) } as Settings["store"];
+  // Databases created before the store gave its address saved the email as empty.
+  if (!store.email.trim()) store.email = defaultSettings.store.email;
   return {
-    store: { ...defaultSettings.store, ...((map.get("store") as object) ?? {}) },
+    store,
     shipping: { ...defaultSettings.shipping, ...((map.get("shipping") as object) ?? {}) },
     policies: { ...defaultSettings.policies, ...((map.get("policies") as object) ?? {}) },
     stringing: { ...defaultSettings.stringing, ...((map.get("stringing") as object) ?? {}) },

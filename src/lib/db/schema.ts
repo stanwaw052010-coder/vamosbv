@@ -21,6 +21,8 @@ export const users = sqliteTable(
     phone: text("phone"),
     role: text("role", { enum: ["customer", "staff", "admin"] }).notNull().default("customer"),
     locale: text("locale").notNull().default("en"),
+    /** Set once the customer opens the confirmation link sent to this address (or resets the password by email). */
+    emailVerifiedAt: integer("email_verified_at", { mode: "timestamp" }),
     ...timestamps,
   },
   (t) => [uniqueIndex("users_email_idx").on(t.email)],
@@ -48,6 +50,21 @@ export const passwordResets = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+/** One-time email confirmation links; the token itself is only ever sent by email (stored as sha256). */
+export const emailVerifications = sqliteTable(
+  "email_verifications",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** The address the link was sent to: the link only confirms that exact address. */
+    email: text("email").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index("email_verifications_user_idx").on(t.userId)],
 );
 
 export const addresses = sqliteTable("addresses", {

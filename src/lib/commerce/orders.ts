@@ -107,7 +107,7 @@ export async function markOrderPaid(orderId: number, paymentRef: string | null, 
   const c = orderConfirmationEmail(order, items);
   await sendEmail({ to: order.email, ...c, kind: "order_confirmation", orderId: order.id });
   const staff = process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email;
-  if (staff) await sendEmail({ to: staff, ...staffOrderEmail(order, items), kind: "staff_new_order", orderId: order.id });
+  if (staff) await sendEmail({ to: staff, ...staffOrderEmail(order, items), kind: "staff_new_order", orderId: order.id, replyTo: order.email });
   return true;
 }
 
