@@ -7,6 +7,8 @@
  * and stock in Admin → Products and sets it to Active.
  *
  * Seeding is idempotent (matched by slug), so products an admin has edited are never overwritten.
+ * A product that an admin already created by hand is recognised by its SKU or by `match` (name keys)
+ * and only gets the photo from here; it is not added a second time.
  */
 import type { LocalizedText } from "@/lib/i18n/config";
 import type { SpecValue } from "@/lib/db/schema";
@@ -25,8 +27,14 @@ export type StoreProduct = {
   styleGroup?: string;
   /** Reel length in metres, when printed on the label. */
   reelMetres?: number;
-  facts: { profile?: "round"; madeIn?: "France" | "Germany"; labelWords?: string; reference?: string; ean?: string };
+  facts: { profile?: "round"; madeIn?: "France" | "Germany" | "Taiwan"; labelWords?: string; reference?: string; ean?: string };
+  /** Photos in public/; empty when the store has not supplied one yet. */
   images: string[];
+  /**
+   * Name keys (lower-case letters and digits only, e.g. "rpmblast125") that identify the same string in a
+   * product an admin entered by hand, e.g. "BABOLAT RPM BLAST 1.25".
+   */
+  match?: string[];
 };
 
 export const storeBrands: StoreBrand[] = [
@@ -35,6 +43,9 @@ export const storeBrands: StoreBrand[] = [
   { slug: "solinco", name: "Solinco" },
   { slug: "yonex", name: "Yonex" },
   { slug: "signum-pro", name: "Signum Pro" },
+  { slug: "head", name: "HEAD" },
+  { slug: "wilson", name: "Wilson" },
+  { slug: "tecnifibre", name: "Tecnifibre" },
 ];
 
 const img = (slug: string) => [`/products/strings/${slug}.webp`];
@@ -103,6 +114,65 @@ export const storeProducts: StoreProduct[] = [
     facts: { madeIn: "Germany", labelWords: "High-Tech Co-polyester", ean: "4013001104901" },
     images: img("signum-pro-poly-plasma-128"),
   },
+  // Added December 2026 from the store's photos (labels read off the reels).
+  {
+    slug: "head-hawk-touch-130", sku: "HEAD-HAWK-TOUCH-130", name: "HEAD Hawk Touch 1.30", brand: "head", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.30", colorFamily: "grey" },
+    colorName: "Anthracite", colorHex: "#4a4f52", reelMetres: 200,
+    facts: { labelWords: "Monofilament · Control · Touch" },
+    images: img("head-hawk-touch-130"), match: ["hawktouch130"],
+  },
+  {
+    slug: "head-lynx-tour-125", sku: "HEAD-LYNX-TOUR-125", name: "HEAD Lynx Tour 1.25", brand: "head", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "black" },
+    colorName: "Black", colorHex: "#2e2b29", reelMetres: 200,
+    facts: { labelWords: "Monofilament · Control · Spin" },
+    images: img("head-lynx-tour-125"), match: ["lynxtour125"],
+  },
+  {
+    slug: "solinco-confidential-125-pink", sku: "812753017897", name: "Solinco Confidential 1.25", brand: "solinco", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "pink" },
+    colorName: "Pink", colorHex: "#e0408f", reelMetres: 200,
+    facts: { madeIn: "Taiwan", labelWords: "Soft · Maximum Power · Spin", reference: "1920658", ean: "812753017897" },
+    images: img("solinco-confidential-125-pink"), match: ["confidential125", "confidental125"],
+  },
+  {
+    slug: "babolat-rpm-power-125-electric-blue", sku: "3324921861838", name: "Babolat RPM Power 1.25", brand: "babolat", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "blue" },
+    colorName: "Electric Blue", colorHex: "#2a4fb0", reelMetres: 200,
+    facts: { reference: "243139", ean: "3324921861838" },
+    images: img("babolat-rpm-power-125-electric-blue"), match: ["rpmpower125"],
+  },
+  {
+    // No photo supplied yet: upload one in Admin → Products.
+    slug: "babolat-rpm-blast-125", sku: "BABOLAT-RPM-BLAST-125", name: "Babolat RPM Blast 1.25", brand: "babolat", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "black" },
+    colorName: "Black", colorHex: "#2e3431",
+    facts: {},
+    images: [], match: ["rpmblast125"],
+  },
+  {
+    // No photo supplied yet: upload one in Admin → Products.
+    slug: "babolat-rpm-blast-130", sku: "BABOLAT-RPM-BLAST-130", name: "Babolat RPM Blast 1.30", brand: "babolat", category: "strings",
+    specs: { productType: "string", material: "polyester", gauge: "1.30", colorFamily: "black" },
+    colorName: "Black", colorHex: "#2e3431",
+    facts: {},
+    images: [], match: ["rpmblast130"],
+  },
+  {
+    slug: "tecnifibre-x-one-biphase-130", sku: "TECNIFIBRE-X-ONE-BIPHASE-130", name: "Tecnifibre X-One Biphase 1.30", brand: "tecnifibre", category: "strings",
+    specs: { productType: "string", material: "multifilament", gauge: "1.30", colorFamily: "white" },
+    colorName: "Natural", colorHex: "#ece5cf", reelMetres: 200,
+    facts: { madeIn: "France", labelWords: "Comfort & Touch" },
+    images: img("tecnifibre-x-one-biphase-130"), match: ["xonebiphase130", "xone130"],
+  },
+  {
+    slug: "wilson-sensation-comfort-130", sku: "WILSON-SENSATION-COMFORT-130", name: "Wilson Sensation Comfort 1.30", brand: "wilson", category: "strings",
+    specs: { productType: "string", material: "multifilament", gauge: "1.30", colorFamily: "white" },
+    colorName: "Natural", colorHex: "#ece8d2", reelMetres: 200,
+    facts: { labelWords: "Comfort" },
+    images: img("wilson-sensation-comfort-130"), match: ["sensationcomfort130", "sensation130"],
+  },
 ];
 
 type L5 = Record<"en" | "nl" | "de" | "fr" | "ru", string>;
@@ -139,11 +209,15 @@ export function storeDescription(p: StoreProduct): LocalizedText {
     ref ? `${ref}.` : "",
     "We can string your racket with it: choose it when you book a restring.",
   ];
-  const nlColor: Record<string, string> = { Silver: "zilver", Black: "zwart", Green: "groen", Aqua: "aqua", White: "wit", Navy: "marineblauw", Yellow: "geel", Orange: "oranje" };
-  const deColor: Record<string, string> = { Silver: "Silber", Black: "Schwarz", Green: "Grün", Aqua: "Aqua", White: "Weiß", Navy: "Marineblau", Yellow: "Gelb", Orange: "Orange" };
-  const frColor: Record<string, string> = { Silver: "argent", Black: "noir", Green: "vert", Aqua: "aqua", White: "blanc", Navy: "bleu marine", Yellow: "jaune", Orange: "orange" };
-  const ruColor: Record<string, string> = { Silver: "серебристый", Black: "чёрный", Green: "зелёный", Aqua: "бирюзовый", White: "белый", Navy: "тёмно-синий", Yellow: "жёлтый", Orange: "оранжевый" };
-  const madeIn = { France: { nl: "Frankrijk", de: "Frankreich", fr: "France", ru: "во Франции" }, Germany: { nl: "Duitsland", de: "Deutschland", fr: "Allemagne", ru: "в Германии" } } as const;
+  const nlColor: Record<string, string> = { Silver: "zilver", Black: "zwart", Green: "groen", Aqua: "aqua", White: "wit", Navy: "marineblauw", Yellow: "geel", Orange: "oranje", Anthracite: "antraciet", Pink: "roze", "Electric Blue": "elektrisch blauw", Natural: "naturel" };
+  const deColor: Record<string, string> = { Silver: "Silber", Black: "Schwarz", Green: "Grün", Aqua: "Aqua", White: "Weiß", Navy: "Marineblau", Yellow: "Gelb", Orange: "Orange", Anthracite: "Anthrazit", Pink: "Pink", "Electric Blue": "Electric Blue", Natural: "Natur" };
+  const frColor: Record<string, string> = { Silver: "argent", Black: "noir", Green: "vert", Aqua: "aqua", White: "blanc", Navy: "bleu marine", Yellow: "jaune", Orange: "orange", Anthracite: "anthracite", Pink: "rose", "Electric Blue": "bleu électrique", Natural: "naturel" };
+  const ruColor: Record<string, string> = { Silver: "серебристый", Black: "чёрный", Green: "зелёный", Aqua: "бирюзовый", White: "белый", Navy: "тёмно-синий", Yellow: "жёлтый", Orange: "оранжевый", Anthracite: "антрацитовый", Pink: "розовый", "Electric Blue": "ярко-синий", Natural: "натуральный" };
+  const madeIn = {
+    France: { en: "France", nl: "Frankrijk", de: "Frankreich", fr: "France", ru: "во Франции" },
+    Germany: { en: "Germany", nl: "Duitsland", de: "Deutschland", fr: "Allemagne", ru: "в Германии" },
+    Taiwan: { en: "Taiwan", nl: "Taiwan", de: "Taiwan", fr: "Taïwan", ru: "на Тайване" },
+  } as const;
   const m = String(p.specs.material);
   const nl = [
     `${p.name}: ${MATERIAL[m].nl.toLowerCase()} van ${gc} mm${f.profile === "round" ? ", rond profiel" : ""}, kleur ${nlColor[color]}.`,

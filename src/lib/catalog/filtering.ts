@@ -241,6 +241,8 @@ export const colorSwatch: Record<string, string> = {
   blue: "#2f4f78",
   yellow: "#c2d14b",
   red: "#bf4f2a",
+  // A product colour (string coil), not a UI colour.
+  pink: "#e0408f",
   sand: "#e2d6bd",
   grey: "#9aa39d",
   orange: "#e07a2f",

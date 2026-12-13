@@ -6,7 +6,7 @@
  * Used by `npm run db:seed`, by `scripts/prepare-db.ts` (hosted database, at build time) and by the
  * self-resetting preview on serverless hosts (see lib/storage).
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as s from "./schema";
@@ -46,6 +46,9 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
   const slugs = storeProducts.map((p) => p.slug);
   const existing = await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.slug, slugs)).all();
   const existingId = new Map(existing.map((r) => [r.slug, r.id]));
+  // Real products an admin entered by hand: one of them may be a string listed here.
+  const handMade = await db.select({ id: s.products.id, name: s.products.name, slug: s.products.slug, sku: s.products.sku }).from(s.products).where(and(eq(s.products.isDemo, false), notInArray(s.products.slug, slugs))).all();
+  const key = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
   const knownCategories = new Set((await db.select({ slug: s.categories.slug }).from(s.categories).all()).map((r) => r.slug));
   const statements: BatchStatement[] = [];
 
@@ -63,6 +66,8 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
   };
 
   const added: string[] = [];
+  const adopted: string[] = [];
+  const kept: string[] = [];
   for (const [i, p] of storeProducts.entries()) {
     const id = existingId.get(p.slug);
     if (id) {
@@ -73,6 +78,19 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
       continue;
     }
     if (done.has(p.slug)) continue; // deleted in the admin: leave it deleted
+    // Already entered by hand (same SKU/EAN, or the name names this string): keep that product and only
+    // give it the store's photo. Remembered in the seed state, so this happens once.
+    const same = handMade.find((r) => r.sku === p.sku || (!!p.facts.ean && r.sku === p.facts.ean) || (p.match ?? []).some((k) => key(r.name).includes(k) || key(r.slug).includes(k)));
+    if (same) {
+      handMade.splice(handMade.indexOf(same), 1);
+      if (p.images.length) {
+        statements.push(db.delete(s.productImages).where(eq(s.productImages.productId, same.id)));
+        statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: same.id, url, alt: same.name, position: j + 1 }))));
+      }
+      (p.images.length ? adopted : kept).push(`${same.name} (#${same.id})`);
+      added.push(p.slug);
+      continue;
+    }
     if (!addCategory(p.category)) continue;
     const brand = storeBrands.find((x) => x.slug === p.brand)!;
     statements.push(db.insert(s.brands).values({ slug: brand.slug, name: brand.name, position: 100 + storeBrands.indexOf(brand) }).onConflictDoNothing());
@@ -98,11 +116,14 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
       }),
     );
     statements.push(db.insert(s.productVariants).values({ productId: productId(p.slug), sku: `${p.sku}-reel`, optionValue: "reel", price: null, stock: 0, position: 0 }));
-    statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: productId(p.slug), url, alt: p.name, position: j + 1 }))));
+    if (p.images.length) statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: productId(p.slug), url, alt: p.name, position: j + 1 }))));
     added.push(p.slug);
   }
   await runBatch(db, statements);
-  if (added.length) log(`✓ Store catalogue: ${added.length} products added as "price on request" (enter price and stock in Admin → Products)`);
+  const inserted = added.length - adopted.length - kept.length;
+  if (inserted) log(`✓ Store catalogue: ${inserted} products added as "price on request" (enter price and stock in Admin → Products)`);
+  if (adopted.length) log(`✓ Store catalogue: already in the shop, photo replaced: ${adopted.join(", ")}`);
+  if (kept.length) log(`✓ Store catalogue: already in the shop, left as is: ${kept.join(", ")}`);
   return slugs.filter((slug) => done.has(slug) || existingId.has(slug) || added.includes(slug));
 }
 

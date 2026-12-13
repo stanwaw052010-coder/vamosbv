@@ -205,7 +205,7 @@ Run a single instance: the login rate limiter is in-memory.
 ## Going live
 
 1. Settings: fill in **Admin → Settings**: legal name, VAT number, address, email and phone, shipping rates per zone and the free-shipping threshold (tick *confirmed*), returns policy, terms, privacy policy.
-2. Catalogue: start with `npm run db:reset -- --empty` on your own server, or set `NEXT_PUBLIC_DEMO_MODE=false` before the first deployment with Turso, or archive the demo products later (Admin → Products → filter *Demo products* → tick them → set the status to *archived*). Then add real brands, categories and products with real photos. The store’s own 9 string reels are seeded in every case as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
+2. Catalogue: start with `npm run db:reset -- --empty` on your own server, or set `NEXT_PUBLIC_DEMO_MODE=false` before the first deployment with Turso, or archive the demo products later (Admin → Products → filter *Demo products* → tick them → set the status to *archived*). Then add real brands, categories and products with real photos. The store’s own 17 string reels are seeded in every case as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
 3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
 4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
 5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Then open **Admin → Email log → Delivery check** and send a test email: it shows at once whether Gmail accepted it, or the exact error. Gmail often files emails that an account sends to itself under *Sent* rather than the Inbox, so point staff alerts at another address with `STORE_NOTIFICATIONS_EMAIL` if they should land in an inbox. Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
@@ -229,7 +229,8 @@ src/
   lib/db/              Drizzle schema + libSQL connection (local SQLite file or Turso), seed
   lib/commerce/        pricing, orders, shipping, pickup points
   lib/stringing/       booking pricing, tension maths, string and racket recommendations
-  lib/catalog/store-catalog.ts  the store's real products (string reels), seeded as "price on request"
+  lib/catalog/store-catalog.ts  the store's real products (string reels), seeded as "price on request";
+                                a product an admin already entered by hand (same SKU or name key) only gets the photo
   lib/payments/        demo + Stripe providers
   lib/email/           templates (5 languages) + sender/outbox
   lib/i18n/            locales, dictionaries (en.ts is the source of truth), formatting
