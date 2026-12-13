@@ -13,13 +13,13 @@ const DUMMY = hashPassword(randomBytes(12).toString("hex"));
 export async function adminLogin(_: { error?: string } | null, form: FormData) {
   const email = z.string().trim().toLowerCase().email().safeParse(form.get("email"));
   const password = String(form.get("password") ?? "");
-  if (!email.success || !password) return { error: "Enter your email and password." };
+  if (!email.success || !password) return { error: "Введите e-mail и пароль." };
   if (!limit(`admin-login:${await clientIp()}`, 10, 15 * 60_000) || !limit(`admin-login:${email.data}`, 6, 15 * 60_000))
-    return { error: "Too many attempts. Wait a few minutes and try again." };
+    return { error: "Слишком много попыток. Подождите несколько минут и попробуйте снова." };
   const user = await db.select().from(s.users).where(eq(s.users.email, email.data)).get();
   const ok = verifyPassword(password, user?.passwordHash ?? DUMMY) && !!user;
-  if (!ok || !user) return { error: "Email or password is incorrect." };
-  if (user.role !== "admin" && user.role !== "staff") return { error: "This account has no access to the admin." };
+  if (!ok || !user) return { error: "Неверный e-mail или пароль." };
+  if (user.role !== "admin" && user.role !== "staff") return { error: "У этой учётной записи нет доступа к админке." };
   clearLimit(`admin-login:${email.data}`);
   await createSession(user.id);
   const next = String(form.get("next") ?? "");

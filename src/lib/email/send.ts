@@ -90,8 +90,8 @@ export async function emailSetup() {
   // For Gmail, say whether the password has the shape of an app password (16 letters): the usual
   // mistake is the account's normal password. Only its length is shown, never the value.
   const passwordCheck = !e.gmail || !e.pass ? null
-    : /^[a-z]{16}$/i.test(e.pass) ? { ok: true, note: "16 letters: the shape of a Gmail app password" }
-    : { ok: false, note: `${e.pass.length} characters: a Gmail app password is exactly 16 letters, so this is probably the normal account password or a mistyped one` };
+    : /^[a-z]{16}$/i.test(e.pass) ? { ok: true, note: "16 букв: похоже на пароль приложения Gmail" }
+    : { ok: false, note: `${e.pass.length} символов: пароль приложения Gmail — ровно 16 букв, значит это, скорее всего, обычный пароль от почты или он введён с ошибкой` };
   return {
     configured: smtpConfigured(),
     host: e.host || null,

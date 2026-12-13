@@ -43,15 +43,15 @@ const FORMATS = new Set(["jpeg", "png", "webp", "avif", "heif", "tiff", "gif"]);
  * white 4:5 canvas — matching the store's product photography.
  */
 export async function saveImageUpload(file: File, dir: string, opts: { whiteCanvas?: boolean } = {}): Promise<{ url: string } | { error: string }> {
-  if (file.size > MAX_BYTES) return { error: "file is larger than 15 MB" };
+  if (file.size > MAX_BYTES) return { error: "файл больше 15 МБ" };
   const buf = Buffer.from(await file.arrayBuffer());
   let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>;
   try {
     meta = await sharp(buf).metadata();
   } catch {
-    return { error: "not a readable image" };
+    return { error: "это не изображение или файл повреждён" };
   }
-  if (!meta.format || !FORMATS.has(meta.format)) return { error: "unsupported format (use JPG, PNG, WebP or AVIF)" };
+  if (!meta.format || !FORMATS.has(meta.format)) return { error: "неподдерживаемый формат (используйте JPG, PNG, WebP или AVIF)" };
   let img = sharp(buf, { failOn: "error" }).rotate();
   if (opts.whiteCanvas) {
     img = img.flatten({ background: "#ffffff" }).resize(1440, 1800, { fit: "contain", background: "#ffffff" }).extend({ top: 100, bottom: 100, left: 80, right: 80, background: "#ffffff" });
@@ -69,8 +69,8 @@ export async function saveImageUpload(file: File, dir: string, opts: { whiteCanv
       return { url: await putBlob(`uploads/${safeDir}/${name}`, data, abort.signal) };
     } catch (e) {
       console.error("[uploads] Vercel Blob upload failed", e);
-      const reason = (e as Error).message?.replace(/^Vercel Blob:\s*/i, "").slice(0, 160) || "unknown error";
-      return { error: `the image could not be stored in Vercel Blob (${reason}). Try again in a moment` };
+      const reason = (e as Error).message?.replace(/^Vercel Blob:\s*/i, "").slice(0, 160) || "неизвестная ошибка";
+      return { error: `не удалось сохранить фото в Vercel Blob (${reason}). Попробуйте ещё раз через минуту` };
     } finally {
       clearTimeout(timer);
     }

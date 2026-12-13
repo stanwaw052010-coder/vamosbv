@@ -5,12 +5,12 @@ import { Plus } from "lucide-react";
 import { db, schema as s } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/session";
 import { categoryOptions } from "@/lib/admin/catalog";
-import { AdminPage, Empty, Flash, Pager, Pill, Table, euro } from "@/components/admin/ui";
+import { AdminPage, Empty, Flash, Pager, Pill, Table, PRODUCT_STATUS_LABEL, euro } from "@/components/admin/ui";
 import { AutoSelect, Submit } from "@/components/admin/client";
 import { ButtonLink } from "@/components/ui/Button";
 import { bulkProductStatus } from "@/app/admin/actions/products";
 
-export const metadata: Metadata = { title: "Products" };
+export const metadata: Metadata = { title: "Товары" };
 const PER = 30;
 
 export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/products">) {
@@ -60,36 +60,36 @@ export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/
     return `/admin/products${u.size ? `?${u}` : ""}`;
   };
   return (
-    <AdminPage title="Products" description={`${total} product${total === 1 ? "" : "s"}`} actions={<ButtonLink href="/admin/products/new" size="sm"><Plus className="h-4 w-4" /> New product</ButtonLink>}>
+    <AdminPage title="Товары" description={`Всего: ${total}`} actions={<ButtonLink href="/admin/products/new" size="sm"><Plus className="h-4 w-4" /> Новый товар</ButtonLink>}>
       <Flash sp={sp} />
       <form className="mb-5 flex flex-wrap gap-2" action="/admin/products">
-        <input name="q" defaultValue={q} placeholder="Search name or SKU" className="field !w-60 !py-2 text-sm" aria-label="Search" />
-        <AutoSelect name="category" defaultValue={cat || ""} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Category">
-          <option value="">All categories</option>
+        <input name="q" defaultValue={q} placeholder="Название или артикул" className="field !w-60 !py-2 text-sm" aria-label="Поиск" />
+        <AutoSelect name="category" defaultValue={cat || ""} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Категория">
+          <option value="">Все категории</option>
           {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </AutoSelect>
-        <AutoSelect name="status" defaultValue={status} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Status">
-          <option value="">Any status</option>
-          <option value="active">Active</option>
-          <option value="draft">Draft</option>
-          <option value="archived">Archived</option>
+        <AutoSelect name="status" defaultValue={status} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Статус">
+          <option value="">Любой статус</option>
+          <option value="active">Активные</option>
+          <option value="draft">Черновики</option>
+          <option value="archived">В архиве</option>
         </AutoSelect>
-        <AutoSelect name="demo" defaultValue={demo} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Demo">
-          <option value="">Demo &amp; real</option>
-          <option value="0">Real products</option>
-          <option value="1">Demo products</option>
+        <AutoSelect name="demo" defaultValue={demo} className="field !w-auto !py-2 !pr-9 text-sm" aria-label="Демо">
+          <option value="">Демо и настоящие</option>
+          <option value="0">Настоящие товары</option>
+          <option value="1">Демо-товары</option>
         </AutoSelect>
       </form>
       {rows.length ? (
         <form action={bulkProductStatus}>
           <Table>
             <thead>
-              <tr><th className="w-8"><span className="sr-only">Select</span></th><th>Product</th><th>Category</th><th className="!text-right">Price</th><th className="!text-right">Stock</th><th>Status</th></tr>
+              <tr><th className="w-8"><span className="sr-only">Выбрать</span></th><th>Товар</th><th>Категория</th><th className="!text-right">Цена</th><th className="!text-right">Остаток</th><th>Статус</th></tr>
             </thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td><input type="checkbox" name="ids" value={p.id} className="h-4 w-4 accent-court-900" aria-label={`Select ${p.name}`} /></td>
+                  <td><input type="checkbox" name="ids" value={p.id} className="h-4 w-4 accent-court-900" aria-label={`Выбрать: ${p.name}`} /></td>
                   <td>
                     <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3">
                       <span className="h-12 w-10 shrink-0 overflow-hidden rounded-[4px] bg-sand">
@@ -98,30 +98,30 @@ export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-medium hover:underline">{p.name}</span>
-                        <span className="block font-mono text-xs text-ink-mute">{p.brand} · {p.sku}{p.variants > 1 ? ` · ${p.variants} variants` : ""}</span>
+                        <span className="block font-mono text-xs text-ink-mute">{p.brand} · {p.sku}{p.variants > 1 ? ` · вариантов: ${p.variants}` : ""}</span>
                       </span>
                     </Link>
                   </td>
                   <td className="max-w-[14rem] truncate text-ink-soft">{catLabel.get(p.categoryId)}</td>
-                  <td className="text-right tabular">{p.compareAt && <span className="mr-1.5 text-xs text-ink-mute line-through">{euro(p.compareAt)}</span>}{p.price ? euro(p.price) : <span className="text-court-700">On request</span>}</td>
+                  <td className="text-right tabular">{p.compareAt && <span className="mr-1.5 text-xs text-ink-mute line-through">{euro(p.compareAt)}</span>}{p.price ? euro(p.price) : <span className="text-court-700">По запросу</span>}</td>
                   <td className="text-right"><Pill tone={p.stock === 0 ? "clay" : p.stock <= 3 ? "optic" : "neutral"}>{p.stock}</Pill></td>
-                  <td className="whitespace-nowrap"><Pill tone={p.status === "active" ? "green" : p.status === "draft" ? "neutral" : "clay"}>{p.status}</Pill>{p.isDemo && <Pill className="ml-1.5">demo</Pill>}</td>
+                  <td className="whitespace-nowrap"><Pill tone={p.status === "active" ? "green" : p.status === "draft" ? "neutral" : "clay"}>{PRODUCT_STATUS_LABEL[p.status] ?? p.status}</Pill>{p.isDemo && <Pill className="ml-1.5">демо</Pill>}</td>
                 </tr>
               ))}
             </tbody>
           </Table>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-mute">With selected:</span>
-            <select name="status" className="field !w-auto !py-1.5 !pr-9 text-sm" aria-label="New status" defaultValue="draft">
-              <option value="active">Set active</option>
-              <option value="draft">Set draft</option>
-              <option value="archived">Archive</option>
+            <span className="text-ink-mute">С выбранными:</span>
+            <select name="status" className="field !w-auto !py-1.5 !pr-9 text-sm" aria-label="Новый статус" defaultValue="draft">
+              <option value="active">Сделать активными</option>
+              <option value="draft">В черновики</option>
+              <option value="archived">В архив</option>
             </select>
-            <Submit variant="outline" size="sm">Apply</Submit>
+            <Submit variant="outline" size="sm">Применить</Submit>
           </div>
         </form>
       ) : (
-        <Empty>No products match. <Link href="/admin/products/new" className="underline">Create one</Link>.</Empty>
+        <Empty>Товары не найдены. <Link href="/admin/products/new" className="underline">Создать товар</Link>.</Empty>
       )}
       <Pager page={page} pages={Math.ceil(total / PER)} href={(p) => qs({ p })} />
     </AdminPage>

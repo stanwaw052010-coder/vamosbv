@@ -46,7 +46,7 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   return (
     <p role={err ? "alert" : "status"} className={cn("mb-6 flex items-center gap-2 rounded-[8px] px-4 py-3 text-sm", err ? "bg-clay-soft text-clay-deep" : "bg-court-100/70 text-court-800")}>
       {err ? <AlertTriangle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-      {err ?? (ok === "1" ? "Saved." : ok)}
+      {err ?? (ok === "1" ? "Сохранено." : ok)}
     </p>
   );
 }
@@ -74,13 +74,13 @@ export const ORDER_TONE: Record<string, Tone> = {
   refunded: "clay",
 };
 export const ORDER_LABEL: Record<string, string> = {
-  pending_payment: "Awaiting payment",
-  paid: "Paid",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
+  pending_payment: "Ожидает оплаты",
+  paid: "Оплачен",
+  processing: "Собирается",
+  shipped: "Отправлен",
+  delivered: "Доставлен",
+  cancelled: "Отменён",
+  refunded: "Возврат",
 };
 
 export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -107,16 +107,50 @@ export function Label({ children, hint, htmlFor }: { children: React.ReactNode; 
 export function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
   if (pages <= 1) return null;
   return (
-    <nav className="mt-5 flex items-center justify-between text-sm" aria-label="Pagination">
-      <span className="text-ink-mute">Page {page} of {pages}</span>
+    <nav className="mt-5 flex items-center justify-between text-sm" aria-label="Страницы">
+      <span className="text-ink-mute">Страница {page} из {pages}</span>
       <span className="flex gap-2">
-        {page > 1 && <Link className="rounded-full border border-line-strong px-3 py-1.5 hover:border-ink" href={href(page - 1)}>Previous</Link>}
-        {page < pages && <Link className="rounded-full border border-line-strong px-3 py-1.5 hover:border-ink" href={href(page + 1)}>Next</Link>}
+        {page > 1 && <Link className="rounded-full border border-line-strong px-3 py-1.5 hover:border-ink" href={href(page - 1)}>Назад</Link>}
+        {page < pages && <Link className="rounded-full border border-line-strong px-3 py-1.5 hover:border-ink" href={href(page + 1)}>Далее</Link>}
       </span>
     </nav>
   );
 }
 
-export const euro = (cents: number) => new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(cents / 100);
-export const dt = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
-export const day = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+/** The admin is in Russian; the store's dates are shown in Belgian time. */
+export const ADMIN_LOCALE = "ru-RU";
+const TIME_ZONE = "Europe/Brussels";
+export const euro = (cents: number) => new Intl.NumberFormat(ADMIN_LOCALE, { style: "currency", currency: "EUR" }).format(cents / 100);
+export const dt = (d: Date) => new Intl.DateTimeFormat(ADMIN_LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE }).format(d);
+export const day = (d: Date) => new Intl.DateTimeFormat(ADMIN_LOCALE, { day: "2-digit", month: "short", year: "numeric", timeZone: TIME_ZONE }).format(d);
+
+/** Staff roles as shown in the admin. */
+export const ROLE_LABEL: Record<string, string> = { admin: "Администратор", staff: "Сотрудник", customer: "Покупатель" };
+/** Localized store text for the Russian admin: Russian, or English when no Russian text was entered. */
+export const ruText = (t: { en?: string; ru?: string } | null | undefined) => t?.ru?.trim() || t?.en || "";
+/** History entries written before the admin was translated are stored in English: show them in Russian. */
+const OLD_NOTES: [RegExp, string][] = [
+  [/^Booked online$/, "Запись через сайт"],
+  [/^Order placed \((.+)\)$/, "Заказ оформлен ($1)"],
+  [/^Payment confirmed \((.+)\)$/, "Оплата подтверждена ($1)"],
+  [/^Payment confirmed$/, "Оплата подтверждена"],
+  [/^⚠ Stock shortage: /, "⚠ Не хватает на складе: "],
+  [/Items restocked/, "Товары возвращены на склад"],
+  [/^Payment declined \(demo simulation\)$/, "Оплата отклонена (демо-симуляция)"],
+  [/^Payment failed \(Stripe\)$/, "Оплата не прошла (Stripe)"],
+  [/^Checkout session expired \(Stripe\)$/, "Время на оплату истекло (Stripe)"],
+  [/^Paid by cash/, "Оплачено (наличные)"],
+  [/^Paid by card/, "Оплачено (карта)"],
+  [/^Paid by transfer/, "Оплачено (перевод)"],
+  [/^Paid by other/, "Оплачено (другое)"],
+  [/ · total changed from (€[\d.]+) to (€[\d.]+)/, " · сумма изменена с $1 на $2"],
+];
+export const noteRu = (note: string) => OLD_NOTES.reduce((s, [re, ru]) => s.replace(re, ru), note);
+const ACTOR: Record<string, string> = { customer: "клиент", system: "система", payment: "платёжная система" };
+/** Who made a history entry: staff name, or a Russian word for the customer, the system or the payment provider. */
+export const actorRu = (actor: string | null | undefined) => {
+  const a = (actor ?? "").replace(/^(staff|note):/, "");
+  return ACTOR[a] ?? a;
+};
+export const PAYMENT_LABEL: Record<string, string> = { unpaid: "не оплачен", paid: "оплачен", failed: "ошибка оплаты", refunded: "возврат" };
+export const PRODUCT_STATUS_LABEL: Record<string, string> = { active: "Активен", draft: "Черновик", archived: "В архиве" };

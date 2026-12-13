@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, count, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { z } from "zod";
+import { PRODUCT_STATUS_LABEL } from "@/components/admin/ui";
 import { batch, db, schema as s } from "@/lib/db";
 import type { SpecValue } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/session";
@@ -44,27 +45,27 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
   try {
     raw = JSON.parse(String(form.get("payload") ?? ""));
   } catch {
-    return { error: "The form could not be read. Reload the page and try again." };
+    return { error: "Не удалось прочитать форму. Обновите страницу и попробуйте снова." };
   }
   const parsed = payloadSchema.safeParse(raw);
-  if (!parsed.success) return { error: "Some fields are invalid: " + [...new Set(parsed.error.issues.map((i) => i.path.join(".")))].join(", ") };
+  if (!parsed.success) return { error: "Неверно заполнены поля: " + [...new Set(parsed.error.issues.map((i) => i.path.join(".")))].join(", ") };
   const p = parsed.data;
   const fields: Record<string, string> = {};
   // An empty price means "price on request": the product is shown but cannot be bought online.
   const price = p.price.trim() ? toCents(p.price) : 0;
   const compare = p.compareAtPrice.trim() ? toCents(p.compareAtPrice) : null;
-  if (price == null || (p.price.trim() && price <= 0)) fields.price = "Enter a price, e.g. 24.95 (or leave empty for “price on request”)";
-  if (price === 0 && p.compareAtPrice.trim()) fields.compareAtPrice = "A compare-at price needs a price";
+  if (price == null || (p.price.trim() && price <= 0)) fields.price = "Введите цену, например 24.95 (или оставьте пустым для «цены по запросу»)";
+  if (price === 0 && p.compareAtPrice.trim()) fields.compareAtPrice = "Старая цена указывается только вместе с ценой";
   const stringingPrice = p.stringingPrice.trim() ? toCents(p.stringingPrice) : null;
-  if (p.stringingPrice.trim() && (stringingPrice == null || stringingPrice <= 0)) fields.stringingPrice = "Enter a price per racket, e.g. 14.95 (or leave empty)";
-  if (!fields.compareAtPrice && p.compareAtPrice.trim() && (compare == null || (price != null && compare <= price))) fields.compareAtPrice = "Must be higher than the price (or leave empty)";
-  if (!p.brandId) fields.brandId = "Choose a brand";
-  if (!p.categoryId) fields.categoryId = "Choose a category";
+  if (p.stringingPrice.trim() && (stringingPrice == null || stringingPrice <= 0)) fields.stringingPrice = "Введите цену за ракетку, например 14.95 (или оставьте пустым)";
+  if (!fields.compareAtPrice && p.compareAtPrice.trim() && (compare == null || (price != null && compare <= price))) fields.compareAtPrice = "Должна быть выше цены (или оставьте пустым)";
+  if (!p.brandId) fields.brandId = "Выберите бренд";
+  if (!p.categoryId) fields.categoryId = "Выберите категорию";
   const slug = slugify(p.slug || p.name);
-  if (!slug) fields.slug = "Enter a slug";
+  if (!slug) fields.slug = "Введите адрес (slug)";
   const sku = (p.sku || slug.toUpperCase()).replace(/\s+/g, "-").slice(0, 64);
-  if (slug && await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.slug, slug), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.slug = "Another product already uses this slug";
-  if (await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.sku, sku), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.sku = "Another product already uses this SKU";
+  if (slug && await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.slug, slug), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.slug = "Этот адрес уже занят другим товаром";
+  if (await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.sku, sku), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.sku = "Этот артикул уже занят другим товаром";
 
   const optionKey = p.optionKey || null;
   const variants = (optionKey ? p.variants : p.variants.slice(0, 1)).map((r, i) => ({
@@ -75,15 +76,15 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
     stock: Math.max(0, Math.floor(Number(r.stock) || 0)),
     position: i,
   }));
-  if (optionKey && variants.some((r) => !r.optionValue)) fields.variants = "Every variant needs a value";
-  if (new Set(variants.map((r) => r.sku)).size !== variants.length) fields.variants = "Variant SKUs must be unique";
-  if (variants.some((r, i) => p.variants[i]?.price.trim() && r.price == null)) fields.variants = "Check the price overrides";
+  if (optionKey && variants.some((r) => !r.optionValue)) fields.variants = "У каждого варианта должно быть значение";
+  if (new Set(variants.map((r) => r.sku)).size !== variants.length) fields.variants = "Артикулы вариантов не должны повторяться";
+  if (variants.some((r, i) => p.variants[i]?.price.trim() && r.price == null)) fields.variants = "Проверьте цены вариантов";
   const ownIds = variants.map((r) => r.id).filter((x): x is number => !!x);
   for (const r of variants) {
     const clash = await db.select({ id: s.productVariants.id, productId: s.productVariants.productId }).from(s.productVariants).where(eq(s.productVariants.sku, r.sku)).get();
-    if (clash && clash.id !== r.id) fields.variants = `SKU ${r.sku} is already used by another product`;
+    if (clash && clash.id !== r.id) fields.variants = `Артикул ${r.sku} уже занят другим товаром`;
   }
-  if (Object.keys(fields).length) return { fields, error: "Please correct the highlighted fields." };
+  if (Object.keys(fields).length) return { fields, error: "Исправьте отмеченные поля." };
 
   const specs: Record<string, SpecValue> = {};
   for (const r of p.specs) if (r.key && r.value) specs[r.key] = parseSpec(r.value);
@@ -128,7 +129,7 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
     return productId!;
   });
   revalidatePath("/", "layout");
-  redirect(`/admin/products/${id}?saved=${encodeURIComponent(p.id ? "Product saved." : "Product created. Add images below.")}`);
+  redirect(`/admin/products/${id}?saved=${encodeURIComponent(p.id ? "Товар сохранён." : "Товар создан. Добавьте фото ниже.")}`);
 }
 
 export async function deleteProduct(form: FormData) {
@@ -137,7 +138,7 @@ export async function deleteProduct(form: FormData) {
   const used = (await db.select({ n: count() }).from(s.orderItems).where(eq(s.orderItems.productId, id)).get())!.n;
   if (used) {
     await db.update(s.products).set({ status: "archived", updatedAt: new Date() }).where(eq(s.products.id, id)).run();
-    redirect(`/admin/products/${id}?saved=${encodeURIComponent("This product appears in orders, so it was archived instead of deleted.")}`);
+    redirect(`/admin/products/${id}?saved=${encodeURIComponent("Этот товар есть в заказах, поэтому он перенесён в архив, а не удалён.")}`);
   }
   const images = await db.select().from(s.productImages).where(eq(s.productImages.productId, id)).all();
   // Variants, images, reviews and wishlist entries go with the product (spelled out, as for accounts).
@@ -150,7 +151,7 @@ export async function deleteProduct(form: FormData) {
   ]);
   for (const img of images) await deleteUpload(img.url);
   revalidatePath("/", "layout");
-  redirect(`/admin/products?saved=${encodeURIComponent("Product deleted.")}`);
+  redirect(`/admin/products?saved=${encodeURIComponent("Товар удалён.")}`);
 }
 
 export async function uploadProductImages(form: FormData) {
@@ -158,7 +159,7 @@ export async function uploadProductImages(form: FormData) {
   const id = Number(form.get("id"));
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const white = form.get("white") === "on";
-  if (!files.length) redirect(`/admin/products/${id}?error=${encodeURIComponent("Choose one or more images.")}#images`);
+  if (!files.length) redirect(`/admin/products/${id}?error=${encodeURIComponent("Выберите одно или несколько фото.")}#images`);
   const product = await db.select({ name: s.products.name }).from(s.products).where(eq(s.products.id, id)).get();
   if (!product) redirect("/admin/products");
   const start = (await db.select({ n: count() }).from(s.productImages).where(eq(s.productImages.productId, id)).get())!.n;
@@ -170,7 +171,7 @@ export async function uploadProductImages(form: FormData) {
     else await db.insert(s.productImages).values({ productId: id, url: res.url, alt: product.name, position: start + i++ }).run();
   }
   revalidatePath("/", "layout");
-  const q = errors.length ? `error=${encodeURIComponent(errors.join(" · "))}` : `saved=${encodeURIComponent(`${i} image${i === 1 ? "" : "s"} uploaded.`)}`;
+  const q = errors.length ? `error=${encodeURIComponent(errors.join(" · "))}` : `saved=${encodeURIComponent(`Загружено фото: ${i}.`)}`;
   redirect(`/admin/products/${id}?${q}#images`);
 }
 
@@ -195,7 +196,7 @@ export async function imageAction(form: FormData) {
     await db.update(s.productImages).set({ alt: String(form.get("alt") ?? "").trim().slice(0, 200) || null }).where(eq(s.productImages.id, imageId)).run();
   }
   revalidatePath("/", "layout");
-  redirect(`/admin/products/${id}?saved=${encodeURIComponent("Images updated.")}#images`);
+  redirect(`/admin/products/${id}?saved=${encodeURIComponent("Фото обновлены.")}#images`);
 }
 
 export async function bulkProductStatus(form: FormData) {
@@ -206,6 +207,6 @@ export async function bulkProductStatus(form: FormData) {
   revalidatePath("/", "layout");
   // Products without a price go live as "price on request" (visible, not buyable online).
   const unpriced = status === "active" && ids.length ? (await db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all()).length : 0;
-  const note = unpriced ? ` ${unpriced} without a price are shown as “price on request”.` : "";
-  redirect(`/admin/products?saved=${encodeURIComponent(`${ids.length} product(s) set to ${status}.${note}`)}`);
+  const note = unpriced ? ` Без цены (${unpriced}) — показываются как «цена по запросу».` : "";
+  redirect(`/admin/products?saved=${encodeURIComponent(`Товаров изменено: ${ids.length} — «${PRODUCT_STATUS_LABEL[status]}».${note}`)}`);
 }

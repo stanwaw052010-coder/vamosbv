@@ -151,7 +151,7 @@ export async function createStringingJob(input: BookingInput, userId: number | n
       })
       .returning()
       .get();
-    await tx.insert(s.stringingEvents).values({ jobId: row.id, status: "requested", note: "Booked online", actor: "customer" }).run();
+    await tx.insert(s.stringingEvents).values({ jobId: row.id, status: "requested", note: "Запись через сайт", actor: "customer" }).run();
     return row;
   });
 

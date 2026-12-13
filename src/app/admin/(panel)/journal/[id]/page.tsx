@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/session";
-import { AdminPage, Card, Flash, Label } from "@/components/admin/ui";
+import { AdminPage, Card, Flash, Label, ruText } from "@/components/admin/ui";
 import { Localized, Submit } from "@/components/admin/client";
 import { deletePost, savePost } from "@/app/admin/actions/content";
 
-export const metadata: Metadata = { title: "Article" };
+export const metadata: Metadata = { title: "Статья" };
 
 export default async function PostEditor({ params, searchParams }: PageProps<"/admin/journal/[id]">) {
   await requireStaff();
@@ -17,50 +17,50 @@ export default async function PostEditor({ params, searchParams }: PageProps<"/a
   if (id !== "new" && !p) notFound();
   const cover = p ? p.coverImage || (p.cover ? `/demo/posts/${p.slug}/1.svg` : null) : null;
   return (
-    <AdminPage title={p ? p.title.en : "New article"} back={{ href: "/admin/journal", label: "Journal" }} actions={p?.status === "published" ? <a href={`/en/journal/${p.slug}`} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">View ↗</a> : null}>
+    <AdminPage title={p ? ruText(p.title) : "Новая статья"} back={{ href: "/admin/journal", label: "Блог" }} actions={p?.status === "published" ? <a href={`/ru/journal/${p.slug}`} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">Открыть на сайте ↗</a> : null}>
       <Flash sp={sp} />
       <form action={savePost} className="grid gap-6 xl:grid-cols-3">
         {p && <input type="hidden" name="id" value={p.id} />}
         <div className="space-y-6 xl:col-span-2">
           <Card>
             <div className="space-y-5">
-              <Localized name="title" label="Title" value={p?.title} required />
-              <Localized name="excerpt" label="Excerpt" value={p?.excerpt} multiline rows={2} required />
-              <Localized name="body" label="Text" value={p?.body} multiline rows={18} required hint="Markdown: ## heading, - list, **bold**, [link](/en/shop)" />
+              <Localized name="title" label="Заголовок" value={p?.title} required />
+              <Localized name="excerpt" label="Краткое описание" value={p?.excerpt} multiline rows={2} required />
+              <Localized name="body" label="Текст" value={p?.body} multiline rows={18} required hint="Markdown: ## заголовок, - список, **жирный**, [ссылка](/ru/shop)" />
             </div>
           </Card>
         </div>
         <div className="space-y-6">
-          <Card title="Publishing">
+          <Card title="Публикация">
             <div className="space-y-4">
               <div>
-                <Label htmlFor="st">Status</Label>
-                <select id="st" name="status" defaultValue={p?.status ?? "draft"} className="field"><option value="published">Published</option><option value="draft">Draft</option></select>
+                <Label htmlFor="st">Статус</Label>
+                <select id="st" name="status" defaultValue={p?.status ?? "draft"} className="field"><option value="published">Опубликована</option><option value="draft">Черновик</option></select>
               </div>
-              <div><Label htmlFor="pd" hint="future date = scheduled">Publish date</Label><input id="pd" type="date" name="publishedAt" defaultValue={(p?.publishedAt ?? new Date()).toISOString().slice(0, 10)} className="field" /></div>
-              <div><Label htmlFor="sl">Slug</Label><input id="sl" name="slug" defaultValue={p?.slug} placeholder="auto from title" className="field font-mono text-sm" /></div>
+              <div><Label htmlFor="pd" hint="дата в будущем = запланирована">Дата публикации</Label><input id="pd" type="date" name="publishedAt" defaultValue={(p?.publishedAt ?? new Date()).toISOString().slice(0, 10)} className="field" /></div>
+              <div><Label htmlFor="sl">Адрес (slug)</Label><input id="sl" name="slug" defaultValue={p?.slug} placeholder="авто из заголовка" className="field font-mono text-sm" /></div>
               <div>
-                <Label htmlFor="tp">Topic</Label>
+                <Label htmlFor="tp">Тема</Label>
                 <select id="tp" name="topic" defaultValue={p?.topic ?? "guide"} className="field">
-                  {["guide", "technique", "gear", "news", "story"].map((t) => <option key={t} value={t}>{t}</option>)}
+                  {Object.entries({ guide: "Гид", technique: "Техника", gear: "Снаряжение", news: "Новости", story: "Истории" }).map(([t, label]) => <option key={t} value={t}>{label}</option>)}
                 </select>
               </div>
-              <Submit className="w-full">Save article</Submit>
+              <Submit className="w-full">Сохранить статью</Submit>
             </div>
           </Card>
-          <Card title="Cover image">
+          <Card title="Обложка">
             {cover && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover} alt="" className="mb-3 aspect-[16/10] w-full rounded-[6px] object-cover" />
             )}
-            <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" className="text-sm" aria-label="Cover image" />
+            <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" className="text-sm" aria-label="Обложка" />
           </Card>
         </div>
       </form>
       {p && (
         <form action={deletePost} className="mt-6">
           <input type="hidden" name="id" value={p.id} />
-          <Submit variant="ghost" size="sm" confirm="Delete this article?">Delete article</Submit>
+          <Submit variant="ghost" size="sm" confirm="Удалить эту статью?">Удалить статью</Submit>
         </form>
       )}
     </AdminPage>

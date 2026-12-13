@@ -79,12 +79,12 @@ export async function statusEmail(order: Order) {
 }
 
 export async function staffOrderEmail(order: Order, items: OrderItem[]) {
-  const d = getDictionary("en");
-  const body = `<h1 style="margin:0 0 12px;font-size:22px">${esc(fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }))}</h1>
+  const d = getDictionary("ru");
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">${esc(fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "ru") }))}</h1>
 <p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(d.email.staffIntro)}<br>${esc(order.customerName)} · ${esc(order.email)} · ${esc(order.phone)}<br>${esc(order.shippingMethod)}${order.pickupPoint ? ` → ${esc(order.pickupPoint.name)}` : ""}</p>
-${itemsTable(items, order, "en", d)}
-<p style="margin-top:22px">${button(`${site.url}/admin/orders/${order.id}`, "Open in admin")}</p>`;
-  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "en") }), html: await layout(body, d, true), text: `${order.number} — ${money(order.total, "en")} — ${site.url}/admin/orders/${order.id}` };
+${itemsTable(items, order, "ru", d)}
+<p style="margin-top:22px">${button(`${site.url}/admin/orders/${order.id}`, "Открыть в админке")}</p>`;
+  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "ru") }), html: await layout(body, d, true), text: `${order.number} — ${money(order.total, "ru")} — ${site.url}/admin/orders/${order.id}` };
 }
 
 export async function passwordResetEmail(locale: Locale, name: string, url: string) {
@@ -108,13 +108,13 @@ ${button(url, d.email.verifyButton)}
 }
 
 export async function contactStaffEmail(m: { name: string; email: string; topic: string | null; orderNumber: string | null; message: string; locale: string }) {
-  const d = getDictionary("en");
+  const d = getDictionary("ru");
   const rows = [
-    ["Name", m.name],
-    ["Email", m.email],
-    ["Topic", m.topic ?? "—"],
-    ["Order", m.orderNumber ?? "—"],
-    ["Language", m.locale.toUpperCase()],
+    ["Имя", m.name],
+    ["E-mail", m.email],
+    ["Тема", m.topic ?? "—"],
+    ["Заказ", m.orderNumber ?? "—"],
+    ["Язык", m.locale.toUpperCase()],
   ]
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;font-size:13px;color:#6b7d72">${k}</td><td style="padding:4px 0;font-size:14px">${esc(v)}</td></tr>`)
     .join("");
@@ -170,14 +170,14 @@ ${button(stringingJobUrl(j), d.email.stringingView)}`;
 }
 
 export async function stringingStaffEmail(j: StringingJob) {
-  const d = getDictionary("en");
-  const how = `${j.dropOff === "store" ? "Drop-off at the shop" : "Arrives by post"} → ${j.returnMethod === "store" ? "collect at the shop" : "return by post"}${j.express ? " · EXPRESS" : ""}`;
-  const body = `<h1 style="margin:0 0 12px;font-size:22px">New stringing booking ${esc(j.number)}</h1>
-<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(j.customerName)} · ${esc(j.email)} · ${esc(j.phone)}<br>${esc(how)}${j.preferredDate ? `<br>Expected: ${esc(j.preferredDate)}` : ""}</p>
-${jobTable(j, "en", d)}
+  const d = getDictionary("ru");
+  const how = `${j.dropOff === "store" ? "Сдаст в магазине" : "Пришлёт почтой"} → ${j.returnMethod === "store" ? "заберёт в магазине" : "вернуть почтой"}${j.express ? " · СРОЧНО" : ""}`;
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">Новая запись на перетяжку ${esc(j.number)}</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(j.customerName)} · ${esc(j.email)} · ${esc(j.phone)}<br>${esc(how)}${j.preferredDate ? `<br>Ожидается: ${esc(j.preferredDate)}` : ""}</p>
+${jobTable(j, "ru", d)}
 ${j.notes ? `<p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(j.notes)}</p>` : ""}
-<p style="margin-top:22px">${button(`${site.url}/admin/stringing/${j.id}`, "Open in admin")}</p>`;
-  return { subject: `Stringing ${j.number} — ${j.rackets} racket${j.rackets === 1 ? "" : "s"}${j.express ? " (express)" : ""}`, html: await layout(body, d, true), text: `${j.number} — ${j.customerName} — ${site.url}/admin/stringing/${j.id}` };
+<p style="margin-top:22px">${button(`${site.url}/admin/stringing/${j.id}`, "Открыть в админке")}</p>`;
+  return { subject: `Перетяжка ${j.number} — ракеток: ${j.rackets}${j.express ? " (срочно)" : ""}`, html: await layout(body, d, true), text: `${j.number} — ${j.customerName} — ${site.url}/admin/stringing/${j.id}` };
 }
 
 export async function stringingStatusEmail(j: StringingJob) {
@@ -203,9 +203,9 @@ async function getSettingsSafe() {
 
 /** Admin → Emails → "Send a test email": proves that this server can deliver mail. */
 export async function testEmail(sentBy: string) {
-  const d = getDictionary("en");
-  const when = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
-  const body = `<h1 style="margin:0 0 12px;font-size:22px">Email delivery works</h1>
-<p style="margin:0;font-size:14px;line-height:1.55;color:#3f5449">This test email was sent from the ${esc(site.name)} admin by ${esc(sentBy)} at ${esc(when)}. Order confirmations, booking emails and account links are sent the same way.</p>`;
-  return { subject: `${site.name}: test email`, html: await layout(body, d, true), text: `Email delivery works. Sent from the ${site.name} admin by ${sentBy} at ${when}.` };
+  const d = getDictionary("ru");
+  const when = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Brussels" }).format(new Date());
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">Отправка писем работает</h1>
+<p style="margin:0;font-size:14px;line-height:1.55;color:#3f5449">Это тестовое письмо отправил ${esc(sentBy)} из админки ${esc(site.name)} (${esc(when)}). Подтверждения заказов, письма о перетяжке и ссылки для аккаунтов отправляются так же.</p>`;
+  return { subject: `${site.name}: тестовое письмо`, html: await layout(body, d, true), text: `Отправка писем работает. Письмо отправил ${sentBy} из админки ${site.name} (${when}).` };
 }

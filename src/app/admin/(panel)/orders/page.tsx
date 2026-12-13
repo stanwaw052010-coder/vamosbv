@@ -4,9 +4,9 @@ import { and, count, desc, eq, inArray, like, or, type SQL } from "drizzle-orm";
 import { db, schema as s } from "@/lib/db";
 import { ORDER_STATUSES } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/session";
-import { AdminPage, Empty, Pager, Pill, Table, ORDER_LABEL, ORDER_TONE, euro, dt } from "@/components/admin/ui";
+import { AdminPage, Empty, Pager, Pill, Table, ORDER_LABEL, ORDER_TONE, PAYMENT_LABEL, euro, dt } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Orders" };
+export const metadata: Metadata = { title: "Заказы" };
 const PER = 25;
 
 export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/orders">) {
@@ -24,13 +24,13 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
   const rows = await db.select().from(s.orders).where(cond).orderBy(desc(s.orders.createdAt)).limit(PER).offset((page - 1) * PER).all();
   const counts = new Map((await db.select({ st: s.orders.status, n: count() }).from(s.orders).groupBy(s.orders.status).all()).map((r) => [r.st, r.n]));
   const tabs = [
-    { v: "", label: "All", n: [...counts.values()].reduce((a, b) => a + b, 0) },
-    { v: "paid", label: "To fulfil", n: (counts.get("paid") ?? 0) + (counts.get("processing") ?? 0) },
-    { v: "shipped", label: "Shipped", n: counts.get("shipped") ?? 0 },
-    { v: "delivered", label: "Delivered", n: counts.get("delivered") ?? 0 },
-    { v: "pending_payment", label: "Awaiting payment", n: counts.get("pending_payment") ?? 0 },
-    { v: "cancelled", label: "Cancelled", n: counts.get("cancelled") ?? 0 },
-    { v: "refunded", label: "Refunded", n: counts.get("refunded") ?? 0 },
+    { v: "", label: "Все", n: [...counts.values()].reduce((a, b) => a + b, 0) },
+    { v: "paid", label: "К отправке", n: (counts.get("paid") ?? 0) + (counts.get("processing") ?? 0) },
+    { v: "shipped", label: "Отправлены", n: counts.get("shipped") ?? 0 },
+    { v: "delivered", label: "Доставлены", n: counts.get("delivered") ?? 0 },
+    { v: "pending_payment", label: "Ожидают оплаты", n: counts.get("pending_payment") ?? 0 },
+    { v: "cancelled", label: "Отменены", n: counts.get("cancelled") ?? 0 },
+    { v: "refunded", label: "Возвраты", n: counts.get("refunded") ?? 0 },
   ];
   const qs = (o: Record<string, string | number>) => {
     const u = new URLSearchParams();
@@ -40,9 +40,9 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
     return `/admin/orders${str ? `?${str}` : ""}`;
   };
   return (
-    <AdminPage title="Orders" description="Orders are created when a customer starts payment. Stock is committed only once payment is confirmed.">
+    <AdminPage title="Заказы" description="Заказ создаётся, когда покупатель переходит к оплате. Товар списывается со склада только после подтверждения оплаты.">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex flex-wrap gap-1.5" aria-label="Filter by status">
+        <nav className="flex flex-wrap gap-1.5" aria-label="Фильтр по статусу">
           {tabs.map((t) => (
             <Link key={t.v} href={qs({ status: t.v, p: 1 })} aria-current={status === t.v ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-sm transition-colors ${status === t.v ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>
               {t.label} <span className="ml-1 opacity-60 tabular">{t.n}</span>
@@ -51,14 +51,14 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
         </nav>
         <form className="flex gap-2" action="/admin/orders">
           {status && <input type="hidden" name="status" value={status} />}
-          <input name="q" defaultValue={q} placeholder="Number, email or name" className="field !w-64 !py-2 text-sm" aria-label="Search orders" />
+          <input name="q" defaultValue={q} placeholder="Номер, e-mail или имя" className="field !w-64 !py-2 text-sm" aria-label="Поиск заказов" />
         </form>
       </div>
       <div className="mt-5">
         {rows.length ? (
           <Table>
             <thead>
-              <tr><th>Order</th><th>Date</th><th>Customer</th><th>Delivery</th><th>Payment</th><th>Status</th><th className="!text-right">Total</th></tr>
+              <tr><th>Заказ</th><th>Дата</th><th>Покупатель</th><th>Доставка</th><th>Оплата</th><th>Статус</th><th className="!text-right">Сумма</th></tr>
             </thead>
             <tbody>
               {rows.map((o) => (
@@ -71,8 +71,8 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
                   </td>
                   <td className="max-w-[12rem] truncate text-ink-soft">{o.shippingMethod} · {o.shippingAddress.country}</td>
                   <td>
-                    <Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{o.paymentStatus}</Pill>
-                    {o.paymentProvider === "demo" && <span className="ml-1.5 text-xs text-ink-mute">demo</span>}
+                    <Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{PAYMENT_LABEL[o.paymentStatus] ?? o.paymentStatus}</Pill>
+                    {o.paymentProvider === "demo" && <span className="ml-1.5 text-xs text-ink-mute">демо</span>}
                   </td>
                   <td><Pill tone={ORDER_TONE[o.status]}>{ORDER_LABEL[o.status]}</Pill></td>
                   <td className="text-right font-medium tabular">{euro(o.total)}</td>
@@ -81,7 +81,7 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
             </tbody>
           </Table>
         ) : (
-          <Empty>No orders match.</Empty>
+          <Empty>Заказы не найдены.</Empty>
         )}
         <Pager page={page} pages={Math.ceil(total / PER)} href={(p) => qs({ p })} />
       </div>

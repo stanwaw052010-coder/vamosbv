@@ -19,7 +19,7 @@ export function Submit({ children, variant = "primary", size = "md", className, 
         if (confirmText && !window.confirm(confirmText)) e.preventDefault();
       }}
     >
-      {pending ? "Working…" : children}
+      {pending ? "Секунду…" : children}
     </Button>
   );
 }
@@ -38,7 +38,7 @@ export function Localized({ name, label, value, multiline, rows = 4, required, h
           {label}
           {hint && <span className="ml-1.5 font-normal text-ink-mute">{hint}</span>}
         </span>
-        <span className="inline-flex rounded-full border border-line bg-chalk p-0.5" role="tablist" aria-label={`${label} language`}>
+        <span className="inline-flex rounded-full border border-line bg-chalk p-0.5" role="tablist" aria-label={`${label}: язык`}>
           {LOCALES.map((l) => (
             <button
               key={l}
@@ -66,7 +66,7 @@ export function Localized({ name, label, value, multiline, rows = 4, required, h
         };
         return multiline ? <textarea key={l} rows={rows} {...common} /> : <input key={l} {...common} />;
       })}
-      {tab !== "en" && <p className="mt-1 text-xs text-ink-mute">Leave empty to fall back to English.</p>}
+      {tab !== "en" && <p className="mt-1 text-xs text-ink-mute">Если оставить пустым, на сайте будет английский текст.</p>}
     </div>
   );
 }
@@ -79,7 +79,7 @@ export function AutoSelect(props: React.SelectHTMLAttributes<HTMLSelectElement>)
 export function PrintButton() {
   return (
     <Button type="button" size="sm" onClick={() => window.print()}>
-      Print
+      Печать
     </Button>
   );
 }

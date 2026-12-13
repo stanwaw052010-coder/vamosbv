@@ -12,20 +12,20 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <div className="min-w-0 flex-1">
         {ephemeralStorage ? (
           <div className="bg-clay px-5 py-2 text-center text-xs text-chalk sm:px-8">
-            Preview hosting: no hosted database is connected, so products, orders, accounts and photos reset when the server instance restarts, and real payments are switched off. Connect a Turso database (TURSO_DATABASE_URL) and Vercel Blob to keep them.
+            Демо-хостинг: база данных не подключена, поэтому товары, заказы, аккаунты и фото сбрасываются при перезапуске сервера, а настоящая оплата выключена. Чтобы данные сохранялись, подключите базу Turso (TURSO_DATABASE_URL) и Vercel Blob.
           </div>
         ) : (
           ephemeralUploads && (
             <div className="bg-clay px-5 py-2 text-center text-xs text-chalk sm:px-8">
               {blobStoreWithoutToken
-                ? "Photos uploaded in the admin are not kept yet: the Blob store is connected without a read-write token. In Vercel → Storage → the Blob store → Projects, connect the project again with “Add a read-write token env var” ticked (BLOB_READ_WRITE_TOKEN), then redeploy."
-                : "Photos uploaded in the admin are not kept on this host: connect Vercel Blob (BLOB_READ_WRITE_TOKEN) before uploading product photos."}
+                ? "Загруженные фото пока не сохраняются: хранилище Blob подключено без токена. В Vercel → Storage → хранилище Blob → Projects подключите проект заново с галочкой «Add a read-write token env var» (BLOB_READ_WRITE_TOKEN) и сделайте Redeploy."
+                : "Загруженные в админке фото на этом хостинге не сохраняются: перед загрузкой фото товаров подключите Vercel Blob (BLOB_READ_WRITE_TOKEN)."}
             </div>
           )
         )}
         {site.demoMode && (
           <div className="bg-optic px-5 py-2 text-center text-xs text-court-950 sm:px-8">
-            Demo mode is on: the storefront shows a demo banner and payments run in test mode. Set <span className="font-mono">NEXT_PUBLIC_DEMO_MODE=false</span> when going live.
+            Включён демо-режим: на сайте видна плашка «демо», оплата тестовая. При запуске магазина задайте <span className="font-mono">NEXT_PUBLIC_DEMO_MODE=false</span>.
           </div>
         )}
         <main>{children}</main>

@@ -70,7 +70,7 @@ export async function createOrder(input: CheckoutInput, userId: number | null, p
       await tx.insert(s.orderItems)
         .values({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, brand: l.brand, optionLabel: l.optionLabel ? `${l.optionName}: ${l.optionLabel}` : null, sku: l.sku, image: l.image, unitPrice: l.price, compareAtPrice: l.compareAtPrice, quantity: l.qty })
         .run();
-    await tx.insert(s.orderEvents).values({ orderId: o.id, status: "pending_payment", note: `Order placed (${providerId})`, actor: "customer" }).run();
+    await tx.insert(s.orderEvents).values({ orderId: o.id, status: "pending_payment", note: `Заказ оформлен (${providerId})`, actor: "customer" }).run();
     return o;
   });
   return { ok: true, order };
@@ -100,8 +100,8 @@ export async function markOrderPaid(orderId: number, paymentRef: string | null, 
       await tx.update(s.productVariants).set({ stock: sql`max(0, ${s.productVariants.stock} - ${i.quantity})` }).where(eq(s.productVariants.id, i.variantId)).run();
     }
     await tx.update(s.orders).set({ status: "paid", paymentStatus: "paid", paymentRef, stockCommitted: true, updatedAt: new Date() }).where(eq(s.orders.id, orderId)).run();
-    await tx.insert(s.orderEvents).values({ orderId, status: "paid", note: paymentRef ? `Payment confirmed (${paymentRef})` : "Payment confirmed", actor }).run();
-    if (shortages.length) await tx.insert(s.orderEvents).values({ orderId, status: "paid", note: `⚠ Stock shortage: ${shortages.join(", ")}`, actor: "system" }).run();
+    await tx.insert(s.orderEvents).values({ orderId, status: "paid", note: paymentRef ? `Оплата подтверждена (${paymentRef})` : "Оплата подтверждена", actor }).run();
+    if (shortages.length) await tx.insert(s.orderEvents).values({ orderId, status: "paid", note: `⚠ Не хватает на складе: ${shortages.join(", ")}`, actor: "system" }).run();
     return { order: (await tx.select().from(s.orders).where(eq(s.orders.id, orderId)).get())!, items };
   });
   if (!result) return false;
@@ -137,7 +137,7 @@ export async function updateOrderStatus(orderId: number, status: OrderStatus, op
       patch.stockCommitted = false;
     }
     await tx.update(s.orders).set(patch).where(eq(s.orders.id, orderId)).run();
-    await tx.insert(s.orderEvents).values({ orderId, status, note: [opts.note, restock ? "Items restocked" : null].filter(Boolean).join(" · ") || null, actor: opts.actor }).run();
+    await tx.insert(s.orderEvents).values({ orderId, status, note: [opts.note, restock ? "Товары возвращены на склад" : null].filter(Boolean).join(" · ") || null, actor: opts.actor }).run();
   });
   const updated = (await getOrderById(orderId))!;
   if (opts.notify !== false && NOTIFY.includes(status) && status !== o.status) {

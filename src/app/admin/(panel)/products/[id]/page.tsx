@@ -11,7 +11,7 @@ import { Submit } from "@/components/admin/client";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { deleteProduct, imageAction, uploadProductImages } from "@/app/admin/actions/products";
 
-export const metadata: Metadata = { title: "Edit product" };
+export const metadata: Metadata = { title: "Редактирование товара" };
 
 export default async function EditProduct({ params, searchParams }: PageProps<"/admin/products/[id]">) {
   await requireStaff();
@@ -24,9 +24,9 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
   return (
     <AdminPage
       title={p.name}
-      description={brand ? `Brand: ${brand.name}` : undefined}
-      back={{ href: "/admin/products", label: "Products" }}
-      actions={p.status === "active" ? <a href={`/en/product/${p.slug}`} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">View in store ↗</a> : null}
+      description={brand ? `Бренд: ${brand.name}` : undefined}
+      back={{ href: "/admin/products", label: "Товары" }}
+      actions={p.status === "active" ? <a href={`/ru/product/${p.slug}`} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">Открыть на сайте ↗</a> : null}
     >
       <Flash sp={sp} />
       <ProductForm
@@ -60,7 +60,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
       />
 
       <div id="images" className="mt-6 scroll-mt-6">
-        <Card title={`Images · ${images.length}`} description="The first image is the main photo. JPG, PNG, WebP or AVIF up to 15 MB — converted to WebP automatically.">
+        <Card title={`Фото · ${images.length}`} description="Первое фото — главное. JPG, PNG, WebP или AVIF до 15 МБ — автоматически переводятся в WebP.">
           {images.length > 0 && (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {images.map((img, i) => (
@@ -68,22 +68,22 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
                   <div className="relative aspect-[4/5] bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img.url} alt={img.alt ?? ""} className="h-full w-full object-contain" loading="lazy" />
-                    {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-court-900 px-2 py-0.5 text-[0.6875rem] text-chalk">Main</span>}
-                    {img.url.startsWith("/demo/") && <span className="absolute right-2 top-2 rounded-full bg-optic px-2 py-0.5 text-[0.6875rem] text-court-950">demo</span>}
+                    {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-court-900 px-2 py-0.5 text-[0.6875rem] text-chalk">Главное</span>}
+                    {img.url.startsWith("/demo/") && <span className="absolute right-2 top-2 rounded-full bg-optic px-2 py-0.5 text-[0.6875rem] text-court-950">демо</span>}
                   </div>
                   <form action={imageAction} className="space-y-2 p-2">
                     <input type="hidden" name="productId" value={p.id} />
                     <input type="hidden" name="imageId" value={img.id} />
-                    <input name="alt" defaultValue={img.alt ?? ""} placeholder="Alt text" className="field !px-2 !py-1.5 text-xs" aria-label="Alt text" />
+                    <input name="alt" defaultValue={img.alt ?? ""} placeholder="Описание фото (alt)" className="field !px-2 !py-1.5 text-xs" aria-label="Описание фото (alt)" />
                     <div className="flex items-center justify-between gap-1">
                       <span className="flex gap-0.5">
-                        <button name="op" value="first" disabled={i === 0} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" title="Make main image" aria-label="Make main image"><Star className="h-3.5 w-3.5" /></button>
-                        <button name="op" value="up" disabled={i === 0} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" aria-label="Move earlier"><ArrowUp className="h-3.5 w-3.5" /></button>
-                        <button name="op" value="down" disabled={i === images.length - 1} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" aria-label="Move later"><ArrowDown className="h-3.5 w-3.5" /></button>
+                        <button name="op" value="first" disabled={i === 0} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" title="Сделать главным" aria-label="Сделать главным"><Star className="h-3.5 w-3.5" /></button>
+                        <button name="op" value="up" disabled={i === 0} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" aria-label="Переместить выше"><ArrowUp className="h-3.5 w-3.5" /></button>
+                        <button name="op" value="down" disabled={i === images.length - 1} className="rounded-[5px] p-1.5 text-ink-mute hover:bg-sand hover:text-ink disabled:opacity-30" aria-label="Переместить ниже"><ArrowDown className="h-3.5 w-3.5" /></button>
                       </span>
                       <span className="flex gap-0.5">
-                        <button name="op" value="alt" className="rounded-[5px] px-2 py-1 text-xs text-ink-soft hover:bg-sand">Save</button>
-                        <button name="op" value="delete" className="rounded-[5px] p-1.5 text-ink-mute hover:bg-clay-soft hover:text-clay" aria-label="Delete image"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button name="op" value="alt" className="rounded-[5px] px-2 py-1 text-xs text-ink-soft hover:bg-sand">Сохранить</button>
+                        <button name="op" value="delete" className="rounded-[5px] p-1.5 text-ink-mute hover:bg-clay-soft hover:text-clay" aria-label="Удалить фото"><Trash2 className="h-3.5 w-3.5" /></button>
                       </span>
                     </div>
                   </form>
@@ -93,19 +93,19 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
           )}
           <form action={uploadProductImages} className="mt-5 flex flex-wrap items-center gap-4 rounded-[8px] border border-dashed border-line-strong p-4">
             <input type="hidden" name="id" value={p.id} />
-            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-court-900 file:px-4 file:py-2 file:text-sm file:text-chalk" aria-label="Choose images" />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="white" defaultChecked className="h-4 w-4 accent-court-900" /> Place on white 4:5 canvas</label>
-            <Submit size="sm">Upload</Submit>
+            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-court-900 file:px-4 file:py-2 file:text-sm file:text-chalk" aria-label="Выбрать фото" />
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="white" defaultChecked className="h-4 w-4 accent-court-900" /> Поместить на белый фон 4:5</label>
+            <Submit size="sm">Загрузить</Submit>
           </form>
         </Card>
       </div>
 
       <div className="mt-6">
-        <Card title="Danger zone">
+        <Card title="Опасная зона">
           <form action={deleteProduct} className="flex flex-wrap items-center justify-between gap-3">
             <input type="hidden" name="id" value={p.id} />
-            <p className="text-sm text-ink-mute">Deleting removes the product, its variants, images and reviews. Products that appear in orders are archived instead.</p>
-            <Submit variant="outline" size="sm" confirm="Delete this product permanently?">Delete product</Submit>
+            <p className="text-sm text-ink-mute">Удаление стирает товар, его варианты, фото и отзывы. Товары, которые есть в заказах, вместо удаления переносятся в архив.</p>
+            <Submit variant="outline" size="sm" confirm="Удалить этот товар навсегда?">Удалить товар</Submit>
           </form>
         </Card>
       </div>

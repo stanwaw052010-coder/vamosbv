@@ -6,11 +6,11 @@ import { getOrderById, getOrderEvents, getOrderItems } from "@/lib/commerce/orde
 import { includedVat } from "@/lib/commerce/shipping";
 import { orderUrl } from "@/lib/email/templates";
 import { site } from "@/config/site";
-import { AdminPage, Card, Flash, Label, Pill, ORDER_LABEL, ORDER_TONE, euro, dt } from "@/components/admin/ui";
+import { AdminPage, Card, Flash, Label, Pill, ORDER_LABEL, ORDER_TONE, PAYMENT_LABEL, actorRu, euro, dt, noteRu } from "@/components/admin/ui";
 import { Submit } from "@/components/admin/client";
 import { addOrderNote, changeOrderStatus, markPaidManually, saveTracking } from "@/app/admin/actions/orders";
 
-export const metadata: Metadata = { title: "Order" };
+export const metadata: Metadata = { title: "Заказ" };
 
 const NEXT: Record<string, string[]> = {
   pending_payment: ["cancelled"],
@@ -33,20 +33,20 @@ export default async function OrderAdmin({ params, searchParams }: PageProps<"/a
   const options = NEXT[o.status] ?? [];
   return (
     <AdminPage
-      back={{ href: "/admin/orders", label: "Orders" }}
+      back={{ href: "/admin/orders", label: "Заказы" }}
       title={o.number}
-      description={<>Placed {dt(o.createdAt)} · {o.locale.toUpperCase()} · {o.userId ? "registered customer" : "guest checkout"}</>}
+      description={<>Оформлен {dt(o.createdAt)} · {o.locale.toUpperCase()} · {o.userId ? "зарегистрированный покупатель" : "без регистрации"}</>}
       actions={
         <>
           <Pill tone={ORDER_TONE[o.status]} className="!text-sm">{ORDER_LABEL[o.status]}</Pill>
-          <a href={orderUrl(o).replace(site.url, "")} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">Customer view ↗</a>
+          <a href={orderUrl(o).replace(site.url, "")} target="_blank" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm hover:border-ink">Как видит покупатель ↗</a>
         </>
       }
     >
       <Flash sp={sp} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
-          <Card title={`Items · ${items.reduce((n, i) => n + i.quantity, 0)}`} pad={false}>
+          <Card title={`Товары · ${items.reduce((n, i) => n + i.quantity, 0)}`} pad={false}>
             <ul className="divide-y divide-line">
               {items.map((i) => (
                 <li key={i.id} className="flex items-center gap-4 px-5 py-3.5">
@@ -64,103 +64,103 @@ export default async function OrderAdmin({ params, searchParams }: PageProps<"/a
               ))}
             </ul>
             <dl className="ml-auto max-w-xs space-y-1 border-t border-line p-5 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-mute">Subtotal</dt><dd className="tabular">{euro(o.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-mute">Shipping</dt><dd className="tabular">{euro(o.shippingTotal)}</dd></div>
-              <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Total</dt><dd className="tabular">{euro(o.total)}</dd></div>
-              <div className="flex justify-between text-xs text-ink-mute"><dt>incl. VAT ({Math.round(site.vatRate * 100)}%)</dt><dd className="tabular">{euro(includedVat(o.total, site.vatRate))}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink-mute">Товары</dt><dd className="tabular">{euro(o.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink-mute">Доставка</dt><dd className="tabular">{euro(o.shippingTotal)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Итого</dt><dd className="tabular">{euro(o.total)}</dd></div>
+              <div className="flex justify-between text-xs text-ink-mute"><dt>в т. ч. НДС ({Math.round(site.vatRate * 100)}%)</dt><dd className="tabular">{euro(includedVat(o.total, site.vatRate))}</dd></div>
             </dl>
           </Card>
 
-          <Card title="Update status" description="Customers receive an email for processing, shipped, delivered, cancelled and refunded — untick to skip.">
+          <Card title="Сменить статус" description="Покупатель получает письмо при статусах «Собирается», «Отправлен», «Доставлен», «Отменён» и «Возврат» — снимите галочку, чтобы не отправлять.">
             {options.length ? (
               <form action={changeOrderStatus} className="grid gap-4 sm:grid-cols-2">
                 <input type="hidden" name="id" value={o.id} />
                 <div>
-                  <Label htmlFor="st">New status</Label>
+                  <Label htmlFor="st">Новый статус</Label>
                   <select id="st" name="status" className="field" defaultValue={options[0]}>
                     {options.map((v) => <option key={v} value={v}>{ORDER_LABEL[v]}</option>)}
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="tr" hint="for shipped">Tracking number</Label>
+                  <Label htmlFor="tr" hint="для «Отправлен»">Трек-номер</Label>
                   <input id="tr" name="tracking" defaultValue={o.trackingNumber ?? ""} className="field font-mono" />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label htmlFor="nt" hint="internal, not shown to the customer">Note</Label>
+                  <Label htmlFor="nt" hint="внутренняя, покупатель её не видит">Заметка</Label>
                   <input id="nt" name="note" className="field" />
                 </div>
-                <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="notify" defaultChecked className="h-4 w-4 accent-court-900" /> Email the customer</label>
-                {o.stockCommitted && options.some((x) => x === "cancelled" || x === "refunded") && <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="restock" defaultChecked className="h-4 w-4 accent-court-900" /> When cancelling or refunding: return items to stock</label>}
-                <div className="sm:col-span-2"><Submit confirm="Change the order status?">Update order</Submit></div>
+                <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="notify" defaultChecked className="h-4 w-4 accent-court-900" /> Отправить письмо покупателю</label>
+                {o.stockCommitted && options.some((x) => x === "cancelled" || x === "refunded") && <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="restock" defaultChecked className="h-4 w-4 accent-court-900" /> При отмене или возврате вернуть товары на склад</label>}
+                <div className="sm:col-span-2"><Submit confirm="Сменить статус заказа?">Сохранить статус</Submit></div>
               </form>
             ) : (
-              <p className="text-sm text-ink-mute">This order is closed.</p>
+              <p className="text-sm text-ink-mute">Заказ закрыт.</p>
             )}
             {o.status === "refunded" || o.paymentStatus !== "paid" ? null : (
-              <p className="mt-4 border-t border-line pt-4 text-xs text-ink-mute">Refunds: issue the refund in your payment provider’s dashboard first, then set the status to Refunded here.</p>
+              <p className="mt-4 border-t border-line pt-4 text-xs text-ink-mute">Возврат денег: сначала сделайте возврат в кабинете платёжной системы, затем поставьте здесь статус «Возврат».</p>
             )}
           </Card>
 
           {o.paymentStatus !== "paid" && o.status === "pending_payment" && (
-            <Card title="Mark as paid" description="Only if you have verified the payment yourself (e.g. the webhook failed). This commits stock and sends the confirmation email.">
+            <Card title="Отметить как оплаченный" description="Только если вы сами проверили, что оплата прошла (например, не сработало уведомление от платёжной системы). Товар спишется со склада, покупателю уйдёт письмо-подтверждение.">
               <form action={markPaidManually} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="id" value={o.id} />
                 <div className="min-w-[16rem] flex-1">
-                  <Label htmlFor="ref">Verified payment reference</Label>
-                  <input id="ref" name="ref" className="field font-mono" placeholder="pi_… or bank reference" />
+                  <Label htmlFor="ref">Номер проверенного платежа</Label>
+                  <input id="ref" name="ref" className="field font-mono" placeholder="pi_… или номер банковского перевода" />
                 </div>
-                <Submit variant="outline" confirm="Mark this order as paid?">Mark as paid</Submit>
+                <Submit variant="outline" confirm="Отметить заказ как оплаченный?">Отметить оплату</Submit>
               </form>
             </Card>
           )}
 
-          <Card title="History" pad={false}>
+          <Card title="История" pad={false}>
             <ol className="divide-y divide-line">
               {events.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-5 py-3 text-sm">
                   <span className="w-36 shrink-0 text-xs text-ink-mute tabular">{dt(e.createdAt)}</span>
                   <span className="min-w-0 flex-1">
-                    {e.status === "note" ? <Pill tone="dark">Note</Pill> : <Pill tone={ORDER_TONE[e.status] ?? "neutral"}>{ORDER_LABEL[e.status] ?? e.status}</Pill>}
-                    {e.note && <span className={`ml-2 ${e.note.startsWith("⚠") ? "font-medium text-clay" : "text-ink-soft"}`}>{e.note}</span>}
+                    {e.status === "note" ? <Pill tone="dark">Заметка</Pill> : <Pill tone={ORDER_TONE[e.status] ?? "neutral"}>{ORDER_LABEL[e.status] ?? e.status}</Pill>}
+                    {e.note && <span className={`ml-2 ${e.note.startsWith("⚠") ? "font-medium text-clay" : "text-ink-soft"}`}>{noteRu(e.note)}</span>}
                   </span>
-                  <span className="text-xs text-ink-mute">{e.actor?.replace(/^staff:/, "")}</span>
+                  <span className="text-xs text-ink-mute">{actorRu(e.actor)}</span>
                 </li>
               ))}
             </ol>
             <form action={addOrderNote} className="flex gap-2 border-t border-line p-4">
               <input type="hidden" name="id" value={o.id} />
-              <input name="note" placeholder="Add an internal note…" className="field !py-2 text-sm" aria-label="Internal note" />
-              <Submit variant="outline" size="sm">Add</Submit>
+              <input name="note" placeholder="Внутренняя заметка…" className="field !py-2 text-sm" aria-label="Внутренняя заметка" />
+              <Submit variant="outline" size="sm">Добавить</Submit>
             </form>
           </Card>
         </div>
 
         <div className="space-y-6">
-          <Card title="Customer">
+          <Card title="Покупатель">
             <p className="font-medium">{o.customerName}</p>
             <p className="mt-1 text-sm"><a href={`mailto:${o.email}`} className="underline-offset-4 hover:underline">{o.email}</a></p>
             <p className="text-sm"><a href={`tel:${o.phone}`} className="underline-offset-4 hover:underline">{o.phone}</a></p>
-            {o.notes && <p className="mt-4 rounded-[8px] bg-optic-soft px-3 py-2.5 text-sm"><span className="block text-xs font-medium text-court-800">Customer note</span>{o.notes}</p>}
+            {o.notes && <p className="mt-4 rounded-[8px] bg-optic-soft px-3 py-2.5 text-sm"><span className="block text-xs font-medium text-court-800">Комментарий покупателя</span>{o.notes}</p>}
           </Card>
-          <Card title="Delivery">
+          <Card title="Доставка">
             <p className="text-sm font-medium">{o.shippingMethod}</p>
             {o.pickupPoint ? (
-              <p className="mt-2 text-sm text-ink-soft">Pick-up point: <span className="text-ink">{o.pickupPoint.name}</span><br />{o.pickupPoint.address}<br /><span className="font-mono text-xs">{o.pickupPoint.id}</span></p>
+              <p className="mt-2 text-sm text-ink-soft">Пункт выдачи: <span className="text-ink">{o.pickupPoint.name}</span><br />{o.pickupPoint.address}<br /><span className="font-mono text-xs">{o.pickupPoint.id}</span></p>
             ) : null}
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">{a.fullName}<br />{a.line1}{a.line2 ? <><br />{a.line2}</> : null}<br />{a.postalCode} {a.city}<br />{a.country}</p>
             <form action={saveTracking} className="mt-4 flex gap-2 border-t border-line pt-4">
               <input type="hidden" name="id" value={o.id} />
-              <input name="tracking" defaultValue={o.trackingNumber ?? ""} placeholder="Tracking number" className="field !py-2 font-mono text-sm" aria-label="Tracking number" />
-              <Submit variant="outline" size="sm">Save</Submit>
+              <input name="tracking" defaultValue={o.trackingNumber ?? ""} placeholder="Трек-номер" className="field !py-2 font-mono text-sm" aria-label="Трек-номер" />
+              <Submit variant="outline" size="sm">Сохранить</Submit>
             </form>
           </Card>
-          <Card title="Payment">
+          <Card title="Оплата">
             <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Status</dt><dd><Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{o.paymentStatus}</Pill></dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Provider</dt><dd>{o.paymentProvider}{o.paymentProvider === "demo" && " (test)"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Method</dt><dd>{o.paymentMethod}</dd></div>
-              {o.paymentRef && <div className="flex justify-between gap-3"><dt className="text-ink-mute">Reference</dt><dd className="max-w-[12rem] truncate font-mono text-xs" title={o.paymentRef}>{o.paymentRef}</dd></div>}
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Stock committed</dt><dd>{o.stockCommitted ? "Yes" : "No"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Статус</dt><dd><Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{PAYMENT_LABEL[o.paymentStatus] ?? o.paymentStatus}</Pill></dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Платёжная система</dt><dd>{o.paymentProvider}{o.paymentProvider === "demo" && " (тест)"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Способ</dt><dd>{o.paymentMethod}</dd></div>
+              {o.paymentRef && <div className="flex justify-between gap-3"><dt className="text-ink-mute">Номер платежа</dt><dd className="max-w-[12rem] truncate font-mono text-xs" title={o.paymentRef}>{o.paymentRef}</dd></div>}
+              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Списано со склада</dt><dd>{o.stockCommitted ? "Да" : "Нет"}</dd></div>
             </dl>
           </Card>
         </div>

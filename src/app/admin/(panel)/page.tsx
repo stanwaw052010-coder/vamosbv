@@ -12,7 +12,7 @@ import { site } from "@/config/site";
 import { ephemeralStorage, ephemeralUploads } from "@/lib/storage";
 import { AdminPage, Card, Pill, Table, ORDER_LABEL, ORDER_TONE, euro, dt } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Обзор" };
 
 export default async function Dashboard() {
   const user = await requireStaff();
@@ -41,30 +41,30 @@ export default async function Dashboard() {
   const cfg = await getSettings();
 
   const checklist = [
-    { done: !ephemeralStorage && !ephemeralUploads, label: "Keep data: a hosted database (Turso) and photo storage (Vercel Blob), or a server with a persistent disk", href: null },
-    { done: !!cfg.store.legalName && !!cfg.store.email && !!cfg.store.address && !!cfg.store.vatNumber, label: "Store details (legal name, address, VAT number, email)", href: "/admin/settings" },
-    { done: cfg.stringing.confirmed, label: "Confirm stringing prices and turnaround", href: "/admin/settings#stringing" },
-    { done: cfg.shipping.confirmed, label: "Confirm shipping rates and free-delivery threshold", href: "/admin/settings#shipping" },
-    { done: !!cfg.policies.returns && !!cfg.policies.terms && !!cfg.policies.privacy, label: "Publish returns policy, terms and privacy policy", href: "/admin/settings#policies" },
-    { done: activeProvider() === "stripe", label: "Connect payments (Stripe keys in the server environment)", href: null },
-    { done: smtpConfigured(), label: "Connect email delivery (SMTP settings in the server environment)", href: "/admin/emails" },
-    { done: !!process.env.INSTAGRAM_ACCESS_TOKEN, label: "Connect Instagram feed (access token)", href: null },
-    { done: unpriced === 0, label: `Enter prices and stock for products shown as “price on request” (${unpriced})`, href: "/admin/products" },
-    { done: demoProducts === 0, label: `Replace demo catalogue with real products (${demoProducts} demo products left)`, href: "/admin/products?demo=1" },
-    { done: !site.demoMode, label: "Switch off demo mode (NEXT_PUBLIC_DEMO_MODE=false)", href: null },
+    { done: !ephemeralStorage && !ephemeralUploads, label: "Хранение данных: база (Turso) и хранилище фото (Vercel Blob) или сервер с постоянным диском", href: null },
+    { done: !!cfg.store.legalName && !!cfg.store.email && !!cfg.store.address && !!cfg.store.vatNumber, label: "Данные магазина (юр. название, адрес, номер НДС, e-mail)", href: "/admin/settings" },
+    { done: cfg.stringing.confirmed, label: "Подтвердить цены и сроки перетяжки", href: "/admin/settings#stringing" },
+    { done: cfg.shipping.confirmed, label: "Подтвердить тарифы доставки и порог бесплатной доставки", href: "/admin/settings#shipping" },
+    { done: !!cfg.policies.returns && !!cfg.policies.terms && !!cfg.policies.privacy, label: "Опубликовать условия возврата, условия продажи и политику конфиденциальности", href: "/admin/settings#policies" },
+    { done: activeProvider() === "stripe", label: "Подключить оплату (ключи Stripe в переменных окружения сервера)", href: null },
+    { done: smtpConfigured(), label: "Подключить отправку писем (настройки SMTP в переменных окружения сервера)", href: "/admin/emails" },
+    { done: !!process.env.INSTAGRAM_ACCESS_TOKEN, label: "Подключить ленту Instagram (токен доступа)", href: null },
+    { done: unpriced === 0, label: `Указать цены и остатки для товаров «цена по запросу» (${unpriced})`, href: "/admin/products" },
+    { done: demoProducts === 0, label: `Заменить демо-каталог настоящими товарами (осталось демо-товаров: ${demoProducts})`, href: "/admin/products?demo=1" },
+    { done: !site.demoMode, label: "Выключить демо-режим (NEXT_PUBLIC_DEMO_MODE=false)", href: null },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
 
   const stats = [
-    { label: "Revenue · 30 days", value: euro(paid.revenue), sub: `${paid.n} paid orders` },
-    { label: "To fulfil", value: String(toFulfil), sub: "Paid or processing", href: "/admin/orders?status=paid" },
-    { label: "Stringing to do", value: String(stringingOpen), sub: `${stringingReady} ready for pick-up`, href: "/admin/stringing" },
-    { label: "Awaiting payment", value: String(awaiting), sub: "Not yet paid", href: "/admin/orders?status=pending_payment" },
-    { label: "Customers", value: String(customers), sub: "Registered accounts", href: user.role === "admin" ? "/admin/users" : undefined },
+    { label: "Выручка · 30 дней", value: euro(paid.revenue), sub: `оплаченных заказов: ${paid.n}` },
+    { label: "К отправке", value: String(toFulfil), sub: "Оплачены или собираются", href: "/admin/orders?status=paid" },
+    { label: "Перетяжка в работе", value: String(stringingOpen), sub: `готово к выдаче: ${stringingReady}`, href: "/admin/stringing" },
+    { label: "Ожидают оплаты", value: String(awaiting), sub: "Ещё не оплачены", href: "/admin/orders?status=pending_payment" },
+    { label: "Покупатели", value: String(customers), sub: "Зарегистрированные аккаунты", href: user.role === "admin" ? "/admin/users" : undefined },
   ];
 
   return (
-    <AdminPage title={`Hello, ${user.name.split(" ")[0]}`} description="Overview of orders, stock and what is still needed before launch.">
+    <AdminPage title={`Здравствуйте, ${user.name.split(" ")[0]}`} description="Заказы, остатки и что ещё нужно сделать перед запуском.">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {stats.map((st) => {
           const body = (
@@ -84,10 +84,10 @@ export default async function Dashboard() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
-          <Card title="Recent orders" actions={<Link href="/admin/orders" className="text-sm text-ink-soft hover:text-ink">All orders →</Link>} pad={false}>
+          <Card title="Последние заказы" actions={<Link href="/admin/orders" className="text-sm text-ink-soft hover:text-ink">Все заказы →</Link>} pad={false}>
             {recent.length ? (
               <table className="admin-table w-full text-sm">
-                <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Status</th><th className="!text-right">Total</th></tr></thead>
+                <thead><tr><th>Заказ</th><th>Покупатель</th><th>Дата</th><th>Статус</th><th className="!text-right">Сумма</th></tr></thead>
                 <tbody>
                   {recent.map((o) => (
                     <tr key={o.id}>
@@ -101,17 +101,17 @@ export default async function Dashboard() {
                 </tbody>
               </table>
             ) : (
-              <p className="p-5 text-sm text-ink-mute">No orders yet.</p>
+              <p className="p-5 text-sm text-ink-mute">Заказов пока нет.</p>
             )}
           </Card>
-          <Card title="Low stock" description={`Active variants with ${LOW_STOCK} or fewer in stock.`} actions={<Link href="/admin/inventory?low=1" className="text-sm text-ink-soft hover:text-ink">Inventory →</Link>} pad={false}>
+          <Card title="Заканчиваются" description={`Активные варианты с остатком ${LOW_STOCK} шт. или меньше.`} actions={<Link href="/admin/inventory?low=1" className="text-sm text-ink-soft hover:text-ink">Склад →</Link>} pad={false}>
             {low.length ? (
               <Table className="rounded-none border-0">
-                <thead><tr><th>Product</th><th>SKU</th><th className="!text-right">Stock</th></tr></thead>
+                <thead><tr><th>Товар</th><th>Артикул</th><th className="!text-right">Остаток</th></tr></thead>
                 <tbody>
                   {low.map((v) => (
                     <tr key={v.id}>
-                      <td><Link href={`/admin/products/${v.productId}`} className="hover:underline">{v.name}</Link>{v.value && <span className="text-ink-mute"> · {v.value}</span>} {v.demo && <Pill className="ml-1">demo</Pill>}</td>
+                      <td><Link href={`/admin/products/${v.productId}`} className="hover:underline">{v.name}</Link>{v.value && <span className="text-ink-mute"> · {v.value}</span>} {v.demo && <Pill className="ml-1">демо</Pill>}</td>
                       <td className="font-mono text-xs text-ink-mute">{v.sku}</td>
                       <td className="text-right"><Pill tone={v.stock === 0 ? "clay" : "optic"}>{v.stock}</Pill></td>
                     </tr>
@@ -119,11 +119,11 @@ export default async function Dashboard() {
                 </tbody>
               </Table>
             ) : (
-              <p className="p-5 text-sm text-ink-mute">All active variants are above the threshold.</p>
+              <p className="p-5 text-sm text-ink-mute">У всех активных вариантов остаток выше порога.</p>
             )}
           </Card>
         </div>
-        <Card title="Go-live checklist" description={`${doneCount} of ${checklist.length} done`}>
+        <Card title="Чек-лист запуска" description={`Готово ${doneCount} из ${checklist.length}`}>
           <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-court-700" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
           <ul className="space-y-1">
             {checklist.map((c) => {
@@ -146,7 +146,7 @@ export default async function Dashboard() {
               );
             })}
           </ul>
-          <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-ink-mute">Keys and passwords are set as server environment variables (see README), never in this panel or in the browser.</p>
+          <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-ink-mute">Ключи и пароли задаются в переменных окружения сервера (см. README), а не в этой панели и не в браузере.</p>
         </Card>
       </div>
     </AdminPage>

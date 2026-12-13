@@ -4,12 +4,12 @@ import { attributeMeta, brandOptions, categoryOptions } from "@/lib/admin/catalo
 import { AdminPage } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/ProductForm";
 
-export const metadata: Metadata = { title: "New product" };
+export const metadata: Metadata = { title: "Новый товар" };
 
 export default async function NewProduct() {
   await requireStaff();
   return (
-    <AdminPage title="New product" back={{ href: "/admin/products", label: "Products" }} description="Save first, then add images. New products start as drafts.">
+    <AdminPage title="Новый товар" back={{ href: "/admin/products", label: "Товары" }} description="Сначала сохраните, потом добавьте фото. Новый товар создаётся как черновик.">
       <ProductForm
         brands={await brandOptions()}
         categories={await categoryOptions()}

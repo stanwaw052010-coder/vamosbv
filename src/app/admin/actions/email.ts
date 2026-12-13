@@ -12,11 +12,11 @@ export type TestEmailState = { ok: boolean; to: string; message: string; error?:
 export async function sendTestEmail(_prev: TestEmailState, form: FormData): Promise<TestEmailState> {
   const user = await requireStaff();
   const to = String(form.get("to") ?? "").trim();
-  if (!z.email().safeParse(to).success) return { ok: false, to, message: "Enter a valid email address." };
-  if (!limit(`test-email:${user.id}`, 6, 10 * 60_000)) return { ok: false, to, message: "Too many test emails. Try again in a few minutes." };
+  if (!z.email().safeParse(to).success) return { ok: false, to, message: "Введите правильный e-mail." };
+  if (!limit(`test-email:${user.id}`, 6, 10 * 60_000)) return { ok: false, to, message: "Слишком много тестовых писем. Попробуйте через несколько минут." };
   const { status, error } = await deliverEmail({ to, ...await testEmail(user.name), kind: "test" });
-  if (status === "sent") return { ok: true, to, message: `Sent to ${to}. Check the inbox and the Spam folder.` };
+  if (status === "sent") return { ok: true, to, message: `Отправлено на ${to}. Проверьте «Входящие» и папку «Спам».` };
   if (status === "logged")
-    return { ok: false, to, message: "Not sent: this server has no SMTP settings.", hint: "Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD in the hosting settings (on Vercel: Settings → Environment Variables, environment Production), then redeploy." };
-  return { ok: false, to, message: "The email was not sent.", error: error ?? "Unknown error", hint: emailErrorHint(error ?? "") };
+    return { ok: false, to, message: "Не отправлено: на сервере нет настроек SMTP.", hint: "Добавьте SMTP_HOST, SMTP_PORT, SMTP_USER и SMTP_PASSWORD в настройках хостинга (Vercel: Settings → Environment Variables, окружение Production) и сделайте Redeploy." };
+  return { ok: false, to, message: "Письмо не отправлено.", error: error ?? "Неизвестная ошибка", hint: emailErrorHint(error ?? "") };
 }

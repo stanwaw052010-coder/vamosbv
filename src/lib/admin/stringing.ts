@@ -2,12 +2,22 @@ import type { StringingStatus } from "@/lib/db/schema";
 import type { Tone } from "@/components/admin/ui";
 
 export const JOB_LABEL: Record<StringingStatus, string> = {
-  requested: "Booked",
-  received: "Received",
-  in_progress: "Stringing",
-  ready: "Ready",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  requested: "Новая запись",
+  received: "Ракетка получена",
+  in_progress: "В работе",
+  ready: "Готова к выдаче",
+  completed: "Выдана",
+  cancelled: "Отменена",
+};
+
+/** Button text for moving a booking to this status. */
+export const JOB_ACTION: Record<StringingStatus, string> = {
+  requested: "Новая запись",
+  received: "Ракетка получена",
+  in_progress: "Начать перетяжку",
+  ready: "Готова к выдаче",
+  completed: "Выдана клиенту",
+  cancelled: "Отменить запись",
 };
 
 export const JOB_TONE: Record<StringingStatus, Tone> = {

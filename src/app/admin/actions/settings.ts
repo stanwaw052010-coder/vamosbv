@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { count, eq } from "drizzle-orm";
 import { z } from "zod";
+import { ROLE_LABEL } from "@/components/admin/ui";
 import { db, schema as s } from "@/lib/db";
 import { requireAdminRole, requireStaff } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
@@ -16,7 +17,7 @@ const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim()
 export async function saveStoreInfo(form: FormData) {
   await requireAdminRole();
   const email = str(form, "email", 200);
-  if (email && !z.string().email().safeParse(email).success) done("/admin/settings", "The store email address is not valid.", true);
+  if (email && !z.string().email().safeParse(email).success) done("/admin/settings", "E-mail магазина указан неверно.", true);
   await saveSetting("store", {
     legalName: str(form, "legalName", 120),
     email,
@@ -29,7 +30,7 @@ export async function saveStoreInfo(form: FormData) {
     about: readLocalized(form, "about"),
   });
   revalidatePath("/", "layout");
-  done("/admin/settings", "Store details saved.");
+  done("/admin/settings", "Данные магазина сохранены.");
 }
 
 export async function saveShipping(form: FormData) {
@@ -37,7 +38,7 @@ export async function saveShipping(form: FormData) {
   const cfg = (await getSettings()).shipping;
   const threshold = str(form, "threshold");
   const freeShippingThreshold = threshold ? toCents(threshold) : null;
-  if (threshold && freeShippingThreshold == null) done("/admin/settings", "Free-delivery threshold: enter an amount like 100 or leave empty.", true);
+  if (threshold && freeShippingThreshold == null) done("/admin/settings", "Порог бесплатной доставки: введите сумму, например 100, или оставьте пустым.", true);
   const valid = new Set<string>(shippingCountries);
   const zones = cfg.zones.map((z) => ({
     ...z,
@@ -46,7 +47,7 @@ export async function saveShipping(form: FormData) {
   }));
   const seen = new Set<string>();
   for (const z of zones) for (const c of z.countries) {
-    if (seen.has(c)) done("/admin/settings", `${c} is listed in more than one zone.`, true);
+    if (seen.has(c)) done("/admin/settings", `${c} указана больше чем в одной зоне.`, true);
     seen.add(c);
   }
   const methods = cfg.methods.map((m) => {
@@ -54,7 +55,7 @@ export async function saveShipping(form: FormData) {
     for (const z of zones) {
       const v = str(form, `rate:${m.id}:${z.id}`);
       const c = v ? toCents(v) : null;
-      if (v && c == null) done("/admin/settings", `Check the rate for ${m.label.en} / ${z.name}.`, true);
+      if (v && c == null) done("/admin/settings", `Проверьте тариф: ${m.label.ru || m.label.en} / ${z.name}.`, true);
       rates[z.id] = c;
     }
     return {
@@ -68,27 +69,27 @@ export async function saveShipping(form: FormData) {
   });
   await saveSetting("shipping", { ...cfg, freeShippingThreshold, zones, methods, confirmed: form.get("confirmed") === "on" });
   revalidatePath("/", "layout");
-  done("/admin/settings", "Shipping saved.");
+  done("/admin/settings", "Доставка сохранена.");
 }
 
 export async function savePolicies(form: FormData) {
   await requireAdminRole();
   await saveSetting("policies", { returns: readLocalized(form, "returns"), privacy: readLocalized(form, "privacy", 60000), terms: readLocalized(form, "terms", 60000) });
   revalidatePath("/", "layout");
-  done("/admin/settings", "Policies saved.");
+  done("/admin/settings", "Правила сохранены.");
 }
 
 export async function setUserRole(form: FormData) {
   const me = await requireAdminRole();
   const id = Number(form.get("id"));
   const role = z.enum(["customer", "staff", "admin"]).parse(form.get("role"));
-  if (id === me.id) done("/admin/users", "You cannot change your own role.", true);
+  if (id === me.id) done("/admin/users", "Нельзя менять свою собственную роль.", true);
   const admins = (await db.select({ n: count() }).from(s.users).where(eq(s.users.role, "admin")).get())!.n;
   const target = await db.select({ role: s.users.role }).from(s.users).where(eq(s.users.id, id)).get();
-  if (target?.role === "admin" && role !== "admin" && admins <= 1) done("/admin/users", "At least one admin must remain.", true);
+  if (target?.role === "admin" && role !== "admin" && admins <= 1) done("/admin/users", "Должен остаться хотя бы один администратор.", true);
   await db.update(s.users).set({ role, updatedAt: new Date() }).where(eq(s.users.id, id)).run();
   if (role === "customer") await db.delete(s.sessions).where(eq(s.sessions.userId, id)).run();
-  done("/admin/users", `Role changed to ${role}.`);
+  done("/admin/users", `Роль изменена: ${ROLE_LABEL[role] ?? role}.`);
 }
 
 export async function createStaff(form: FormData) {
@@ -99,17 +100,17 @@ export async function createStaff(form: FormData) {
     password: form.get("password"),
     role: form.get("role"),
   });
-  if (!parsed.success) done("/admin/users", "Enter a name, a valid email and a password of at least 10 characters.", true);
+  if (!parsed.success) done("/admin/users", "Введите имя, правильный e-mail и пароль не короче 10 символов.", true);
   const p = parsed.data!;
-  if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "An account with this email already exists — change its role instead.", true);
+  if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "Аккаунт с таким e-mail уже есть — просто смените ему роль.", true);
   await db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role, emailVerifiedAt: new Date() }).run();
-  done("/admin/users", `${p.role === "admin" ? "Admin" : "Staff"} account created. Share the password securely and ask them to change it.`);
+  done("/admin/users", `Аккаунт создан (${ROLE_LABEL[p.role] ?? p.role}). Передайте пароль надёжным способом и попросите его сменить.`);
 }
 
 export async function changeOwnPassword(form: FormData) {
   const me = await requireStaff();
   const pw = String(form.get("password") ?? "");
-  if (pw.length < 10) done("/admin/account", "Use at least 10 characters.", true);
+  if (pw.length < 10) done("/admin/account", "Пароль должен быть не короче 10 символов.", true);
   await db.update(s.users).set({ passwordHash: hashPassword(pw), updatedAt: new Date() }).where(eq(s.users.id, me.id)).run();
-  done("/admin/account", "Your password was changed.");
+  done("/admin/account", "Пароль изменён.");
 }

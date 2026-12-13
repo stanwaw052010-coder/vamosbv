@@ -5,11 +5,11 @@ import { db, schema as s } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/session";
 import { formatOptionValue } from "@/lib/catalog/attributes";
 import { LOW_STOCK } from "@/lib/admin/guard";
-import { AdminPage, Empty, Flash, Pager, Pill, Table } from "@/components/admin/ui";
+import { AdminPage, Empty, Flash, Pager, Pill, Table, PRODUCT_STATUS_LABEL } from "@/components/admin/ui";
 import { Submit } from "@/components/admin/client";
 import { saveStock } from "@/app/admin/actions/catalog";
 
-export const metadata: Metadata = { title: "Inventory" };
+export const metadata: Metadata = { title: "Склад" };
 const PER = 60;
 
 export default async function Inventory({ searchParams }: PageProps<"/admin/inventory">) {
@@ -39,40 +39,40 @@ export default async function Inventory({ searchParams }: PageProps<"/admin/inve
     return `/admin/inventory${u.size ? `?${u}` : ""}`;
   };
   return (
-    <AdminPage title="Inventory" description="Stock per variant. Paid orders decrease stock automatically; cancelled or refunded orders can return it.">
+    <AdminPage title="Склад" description="Остатки по вариантам. Оплаченные заказы списывают товар автоматически; при отмене или возврате его можно вернуть на склад.">
       <Flash sp={sp} />
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <form action="/admin/inventory" className="flex gap-2">
           {low && <input type="hidden" name="low" value="1" />}
-          <input name="q" defaultValue={q} placeholder="Product or SKU" className="field !w-60 !py-2 text-sm" aria-label="Search" />
+          <input name="q" defaultValue={q} placeholder="Товар или артикул" className="field !w-60 !py-2 text-sm" aria-label="Поиск" />
         </form>
-        <Link href={url({ low: low ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${low ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Low stock (≤ {LOW_STOCK})</Link>
-        <Link href={url({ all: sp.all === "1" ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${sp.all === "1" ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Include drafts &amp; archived</Link>
+        <Link href={url({ low: low ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${low ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Заканчиваются (≤ {LOW_STOCK})</Link>
+        <Link href={url({ all: sp.all === "1" ? "" : "1", p: 1 })} className={`rounded-full px-3 py-1.5 text-sm ${sp.all === "1" ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>Показать черновики и архив</Link>
       </div>
       {rows.length ? (
         <form action={saveStock}>
           <input type="hidden" name="back" value={url({ p: page })} />
           <Table>
-            <thead><tr><th>Product</th><th>Variant</th><th>SKU</th><th>Status</th><th className="!text-right">Stock</th></tr></thead>
+            <thead><tr><th>Товар</th><th>Вариант</th><th>Артикул</th><th>Статус</th><th className="!text-right">Остаток</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td><Link href={`/admin/products/${r.productId}`} className="hover:underline">{r.name}</Link>{r.demo && <Pill className="ml-2">demo</Pill>}</td>
-                  <td className="text-ink-soft">{r.value ? formatOptionValue(r.optionKey, r.value, "en") : "—"}</td>
+                  <td><Link href={`/admin/products/${r.productId}`} className="hover:underline">{r.name}</Link>{r.demo && <Pill className="ml-2">демо</Pill>}</td>
+                  <td className="text-ink-soft">{r.value ? formatOptionValue(r.optionKey, r.value, "ru") : "—"}</td>
                   <td className="font-mono text-xs text-ink-mute">{r.sku}</td>
-                  <td>{r.stock === 0 ? <Pill tone="clay">sold out</Pill> : r.stock <= LOW_STOCK ? <Pill tone="optic">low</Pill> : <Pill tone="green">in stock</Pill>}{r.status !== "active" && <Pill className="ml-1.5">{r.status}</Pill>}</td>
+                  <td>{r.stock === 0 ? <Pill tone="clay">нет в наличии</Pill> : r.stock <= LOW_STOCK ? <Pill tone="optic">мало</Pill> : <Pill tone="green">в наличии</Pill>}{r.status !== "active" && <Pill className="ml-1.5">{PRODUCT_STATUS_LABEL[r.status] ?? r.status}</Pill>}</td>
                   <td className="text-right">
                     <input type="hidden" name={`prev:${r.id}`} value={r.stock} />
-                    <input name={`stock:${r.id}`} defaultValue={r.stock} inputMode="numeric" className="field !w-24 !py-1.5 text-right tabular" aria-label={`Stock for ${r.sku}`} />
+                    <input name={`stock:${r.id}`} defaultValue={r.stock} inputMode="numeric" className="field !w-24 !py-1.5 text-right tabular" aria-label={`Остаток: ${r.sku}`} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </Table>
-          <div className="sticky bottom-4 mt-4 flex justify-end"><Submit>Save stock</Submit></div>
+          <div className="sticky bottom-4 mt-4 flex justify-end"><Submit>Сохранить остатки</Submit></div>
         </form>
       ) : (
-        <Empty>No variants match.</Empty>
+        <Empty>Ничего не найдено.</Empty>
       )}
       <Pager page={page} pages={Math.ceil(total / PER)} href={(p) => url({ p })} />
     </AdminPage>

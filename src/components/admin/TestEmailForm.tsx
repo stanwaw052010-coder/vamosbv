@@ -11,10 +11,10 @@ export function TestEmailForm({ defaultTo }: { defaultTo: string }) {
     <form action={action} className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-0 flex-1 basis-64">
-          <span className="mb-1.5 block text-sm font-medium">Send a test email to</span>
+          <span className="mb-1.5 block text-sm font-medium">Отправить тестовое письмо на</span>
           <input name="to" type="email" required defaultValue={state?.to ?? defaultTo} placeholder="you@example.com" className="field" />
         </label>
-        <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Send test email"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Отправляем…" : "Отправить тест"}</Button>
       </div>
       {state && (
         <div role={state.ok ? "status" : "alert"} className={cn("rounded-[8px] px-4 py-3 text-sm", state.ok ? "bg-court-100/70 text-court-800" : "bg-clay-soft text-clay-deep")}>

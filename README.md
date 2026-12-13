@@ -222,7 +222,7 @@ The admin dashboard shows a checklist that tracks most of these steps.
 ```
 src/
   app/[locale]/        storefront pages (home, shop, product, cart, checkout, account, content…)
-  app/admin/           admin panel (own root layout, English UI)
+  app/admin/           admin panel (own root layout, Russian UI)
   app/api/             search, cart pricing, checkout, pickup points, wishlist, Stripe webhook
   app/actions/         server actions (auth, payment, contact, reviews)
   components/          UI by area (layout, catalog, product, cart, checkout, account, stringing, admin…)
@@ -250,7 +250,7 @@ storage/uploads/       uploaded images (not in git)
 
 - The bpost pick-up point lookup is a stub (demo points) until bpost partner API access is available. The DHL lookup works with `DHL_API_KEY`.
 - Shipping costs come from the rate table in Settings, not from live carrier quotes, and labels are not generated (no carrier contract API yet).
-- The admin UI is English only (the storefront and emails are in 5 languages).
+- The admin UI is in Russian only, and so are the store's own notification emails (new order, stringing booking, contact message, test email). The storefront and customer emails are in 5 languages; product, category and blog texts are still entered per language in the admin.
 - The rate limiter (login, contact form, test email) is in-memory. On a single server it is exact; on Vercel each server instance counts on its own, so the limits are looser.
 - Customers can delete their account themselves, but there is no self-service data export yet: handle such GDPR requests manually. Customers cannot change the email of their account themselves (they write to the store).
 - VAT uses one rate, Belgian 21% (`src/config/site.ts`). Cross-border EU B2C sales above the €10,000 OSS threshold need destination-country VAT, which is not computed yet.

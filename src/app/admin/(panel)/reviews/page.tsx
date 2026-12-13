@@ -7,8 +7,10 @@ import { AdminPage, Empty, Flash, Pill, dt } from "@/components/admin/ui";
 import { Submit } from "@/components/admin/client";
 import { moderateReview } from "@/app/admin/actions/catalog";
 
-export const metadata: Metadata = { title: "Reviews" };
+export const metadata: Metadata = { title: "Отзывы" };
 const TABS = ["pending", "approved", "rejected"] as const;
+const TAB_LABEL: Record<(typeof TABS)[number], string> = { pending: "На проверке", approved: "Одобренные", rejected: "Отклонённые" };
+const EMPTY: Record<(typeof TABS)[number], string> = { pending: "Нет отзывов на проверке.", approved: "Нет одобренных отзывов.", rejected: "Нет отклонённых отзывов." };
 
 export default async function Reviews({ searchParams }: PageProps<"/admin/reviews">) {
   await requireStaff();
@@ -24,12 +26,12 @@ export default async function Reviews({ searchParams }: PageProps<"/admin/review
     .limit(100)
     .all();
   return (
-    <AdminPage title="Reviews" description="Customer reviews appear in the store only after approval. Reviews from customers who bought the product are marked “verified”.">
+    <AdminPage title="Отзывы" description="Отзывы появляются на сайте только после одобрения. Отзывы покупателей, которые купили товар, отмечены как «подтверждённая покупка».">
       <Flash sp={sp} />
       <nav className="mb-5 flex gap-1.5">
         {TABS.map((t) => (
-          <Link key={t} href={`/admin/reviews?status=${t}`} className={`rounded-full px-3 py-1.5 text-sm capitalize ${tab === t ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>
-            {t} <span className="ml-1 opacity-60">{counts.get(t) ?? 0}</span>
+          <Link key={t} href={`/admin/reviews?status=${t}`} className={`rounded-full px-3 py-1.5 text-sm ${tab === t ? "bg-court-900 text-chalk" : "border border-line text-ink-soft hover:border-ink"}`}>
+            {TAB_LABEL[t]} <span className="ml-1 opacity-60">{counts.get(t) ?? 0}</span>
           </Link>
         ))}
       </nav>
@@ -39,25 +41,25 @@ export default async function Reviews({ searchParams }: PageProps<"/admin/review
             <li key={r.id} className="rounded-[10px] border border-line bg-paper p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm"><span className="text-optic-deep tracking-[0.1em]" aria-label={`${r.rating} of 5`}>{"★".repeat(r.rating)}<span className="text-line-strong">{"★".repeat(5 - r.rating)}</span></span> <span className="ml-2 font-medium">{r.title}</span></p>
-                  <p className="mt-1 text-xs text-ink-mute">{r.authorName} · {dt(r.createdAt)} · {r.locale.toUpperCase()} · on <Link href={`/admin/products/${productId}`} className="underline">{product}</Link> <a href={`/${r.locale}/product/${slug}#reviews`} target="_blank" className="ml-1">↗</a></p>
+                  <p className="text-sm"><span className="text-optic-deep tracking-[0.1em]" aria-label={`${r.rating} из 5`}>{"★".repeat(r.rating)}<span className="text-line-strong">{"★".repeat(5 - r.rating)}</span></span> <span className="ml-2 font-medium">{r.title}</span></p>
+                  <p className="mt-1 text-xs text-ink-mute">{r.authorName} · {dt(r.createdAt)} · {r.locale.toUpperCase()} · товар: <Link href={`/admin/products/${productId}`} className="underline">{product}</Link> <a href={`/${r.locale}/product/${slug}#reviews`} target="_blank" className="ml-1">↗</a></p>
                 </div>
-                {r.verifiedPurchase ? <Pill tone="green">verified purchase</Pill> : <Pill>not verified</Pill>}
+                {r.verifiedPurchase ? <Pill tone="green">подтверждённая покупка</Pill> : <Pill>покупка не подтверждена</Pill>}
               </div>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{r.body}</p>
               <form action={moderateReview} className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="back" value={`/admin/reviews?status=${tab}`} />
-                {tab !== "approved" && <Submit size="sm" name="op" value="approved">Approve</Submit>}
-                {tab !== "rejected" && <Submit size="sm" variant="outline" name="op" value="rejected">Reject</Submit>}
-                {tab !== "pending" && <Submit size="sm" variant="ghost" name="op" value="pending">Back to pending</Submit>}
-                <Submit size="sm" variant="ghost" name="op" value="delete" confirm="Delete this review permanently?">Delete</Submit>
+                {tab !== "approved" && <Submit size="sm" name="op" value="approved">Одобрить</Submit>}
+                {tab !== "rejected" && <Submit size="sm" variant="outline" name="op" value="rejected">Отклонить</Submit>}
+                {tab !== "pending" && <Submit size="sm" variant="ghost" name="op" value="pending">Вернуть на проверку</Submit>}
+                <Submit size="sm" variant="ghost" name="op" value="delete" confirm="Удалить этот отзыв навсегда?">Удалить</Submit>
               </form>
             </li>
           ))}
         </ul>
       ) : (
-        <Empty>No {tab} reviews.</Empty>
+        <Empty>{EMPTY[tab]}</Empty>
       )}
     </AdminPage>
   );

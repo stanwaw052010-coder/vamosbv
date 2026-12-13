@@ -16,10 +16,10 @@ export async function savePost(form: FormData) {
   const title = readLocalized(form, "title", 200);
   const excerpt = readLocalized(form, "excerpt", 400);
   const body = readLocalized(form, "body", 60000);
-  if (!title || !excerpt || !body) back(self, "Title, excerpt and text are required (at least in English).", true);
+  if (!title || !excerpt || !body) back(self, "Заголовок, краткое описание и текст обязательны (хотя бы на английском).", true);
   const slug = slugify(String(form.get("slug") || title!.en));
   const clash = await db.select({ id: s.posts.id }).from(s.posts).where(eq(s.posts.slug, slug)).get();
-  if (clash && clash.id !== id) back(self, "Another article uses this slug.", true);
+  if (clash && clash.id !== id) back(self, "Этот адрес уже занят другой статьёй.", true);
   const date = String(form.get("publishedAt") ?? "");
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T08:00:00Z`) : new Date();
   const words = body!.en.split(/\s+/).length;
@@ -48,7 +48,7 @@ export async function savePost(form: FormData) {
     }
   }
   revalidatePath("/", "layout");
-  back(`/admin/journal/${postId}`, "Article saved.");
+  back(`/admin/journal/${postId}`, "Статья сохранена.");
 }
 
 export async function deletePost(form: FormData) {
@@ -58,5 +58,5 @@ export async function deletePost(form: FormData) {
   await db.delete(s.posts).where(eq(s.posts.id, id)).run();
   if (prev) await deleteUpload(prev);
   revalidatePath("/", "layout");
-  back("/admin/journal", "Article deleted.");
+  back("/admin/journal", "Статья удалена.");
 }

@@ -14,7 +14,7 @@ export async function completeDemoPayment(form: FormData) {
   if (!order || order.accessToken !== token || order.paymentProvider !== "demo" || !demoPaymentsAllowed()) throw new Error("Not allowed");
   if (order.paymentStatus !== "paid") {
     if (outcome === "approve") await markOrderPaid(order.id, `DEMO-${Date.now().toString(36).toUpperCase()}`, "demo");
-    else await markPaymentFailed(order.id, "Payment declined (demo simulation)");
+    else await markPaymentFailed(order.id, "Оплата отклонена (демо-симуляция)");
   }
   const locale = isLocale(order.locale) ? order.locale : "en";
   redirect(`${lp(locale, `/order/${order.number}`)}?t=${order.accessToken}`);
