@@ -58,6 +58,7 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | on Vercel | Hosted Turso (libSQL) database, e.g. `libsql://vamos-<org>.turso.io`. Added by Vercel → Storage → Turso. Without it, Vercel runs the self-resetting preview. |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store (public or private) for photos uploaded in the admin. Added when the store is connected to the project with *Add a read-write token env var* ticked. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account, created once while the store has no admin. Set before `npm run setup` or the first Turso deployment. With Turso or demo mode off, the password must be your own, 12+ characters (the default is public). |
+| `ADMIN_RESET` | no | Access recovery. Any new value (`1`, then `2`, …) makes the next seed or deployment give `ADMIN_EMAIL` admin access with `ADMIN_PASSWORD` (12+ characters), creating the account if needed and signing out its old sessions. Applied once per value, so it can stay set. |
 | `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | for Stripe | `whsec_…` of the webhook endpoint (see below) |

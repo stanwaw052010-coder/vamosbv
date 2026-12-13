@@ -32,7 +32,7 @@ const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug"
 const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
 
 /** What a seed already added once (settings key `seed`). */
-type SeedState = { demo?: boolean; storeProducts?: string[] };
+type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string };
 const SEED_KEY = "seed";
 
 /**
@@ -190,15 +190,32 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   if (missing.length) await db.insert(s.settings).values(missing.map(([key, value]) => ({ key, value }))).run();
   const state = (settingRows.find((r) => r.key === SEED_KEY)?.value ?? {}) as SeedState;
 
-  // First admin: only while the store has none, so an admin renamed or removed in the panel stays so.
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@store.local").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+  const strongPassword = adminPassword !== DEFAULT_ADMIN_PASSWORD && adminPassword.length >= 12;
+
+  // Access recovery: a new ADMIN_RESET value gives ADMIN_EMAIL admin access with ADMIN_PASSWORD, once
+  // per value (the value is remembered, so later runs do not undo a password changed in the admin).
+  const adminReset = process.env.ADMIN_RESET?.trim() || undefined;
+  if (adminReset && adminReset !== state.adminReset) {
+    if (!strongPassword) throw new Error("ADMIN_RESET needs ADMIN_EMAIL and an ADMIN_PASSWORD of 12+ characters (not the default).");
+    const existing = await db.select({ id: s.users.id, emailVerifiedAt: s.users.emailVerifiedAt }).from(s.users).where(eq(s.users.email, adminEmail)).get();
+    if (existing) {
+      await db.update(s.users).set({ role: "admin", passwordHash: hashPassword(adminPassword), emailVerifiedAt: existing.emailVerifiedAt ?? new Date(), updatedAt: new Date() }).where(eq(s.users.id, existing.id)).run();
+      await db.delete(s.sessions).where(eq(s.sessions.userId, existing.id)).run();
+    } else {
+      await db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
+    }
+    log(`✓ Admin access reset (ADMIN_RESET=${adminReset}): ${adminEmail} can sign in with ADMIN_PASSWORD`);
+  }
+
+  // First admin: only while the store has none, so an admin renamed or removed in the panel stays so.
   if (!(await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.role, "admin")).limit(1).get())) {
     if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, adminEmail)).get()) {
       log(`• No admin account, but ${adminEmail} is already registered: set ADMIN_EMAIL to another address to create the first admin.`);
     } else {
       // The default password is published in this repository: never use it outside a throwaway demo.
-      if ((opts.hosted || process.env.NEXT_PUBLIC_DEMO_MODE === "false") && (adminPassword === DEFAULT_ADMIN_PASSWORD || adminPassword.length < 12)) {
+      if ((opts.hosted || process.env.NEXT_PUBLIC_DEMO_MODE === "false") && !strongPassword) {
         throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters, not the default) before creating the first admin of a store that keeps its data.");
       }
       await db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
@@ -220,8 +237,8 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   }
   const storeProducts = await seedStoreCatalog(db, new Set(state.storeProducts), log);
 
-  const next: SeedState = { demo, storeProducts };
-  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [] })) {
+  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset })) {
     await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
   }
   log("✓ Seed complete");
