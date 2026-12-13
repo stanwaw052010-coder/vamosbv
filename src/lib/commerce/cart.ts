@@ -31,7 +31,7 @@ export type PricedLine = {
  * Re-prices a cart against the database. The client cart is only a convenience copy —
  * every total shown at checkout and stored on an order comes from here.
  */
-export function priceCart(locale: Locale, input: CartInput) {
+export async function priceCart(locale: Locale, input: CartInput) {
   const wanted = new Map<number, number>();
   for (const l of input) {
     const id = Math.trunc(Number(l.variantId));
@@ -39,8 +39,8 @@ export function priceCart(locale: Locale, input: CartInput) {
     if (id > 0 && qty > 0) wanted.set(id, (wanted.get(id) ?? 0) + qty);
   }
   const ids = [...wanted.keys()];
-  const variants = ids.length ? db.select().from(s.productVariants).where(inArray(s.productVariants.id, ids)).all() : [];
-  const products = new Map(getAllProducts(locale).map((p) => [p.id, p]));
+  const variants = ids.length ? await db.select().from(s.productVariants).where(inArray(s.productVariants.id, ids)).all() : [];
+  const products = new Map((await getAllProducts(locale)).map((p) => [p.id, p]));
 
   const lines: PricedLine[] = [];
   const removed: number[] = [];
@@ -77,7 +77,7 @@ export function priceCart(locale: Locale, input: CartInput) {
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const savings = lines.reduce((a, l) => a + (l.compareAtPrice && l.compareAtPrice > l.price ? (l.compareAtPrice - l.price) * l.qty : 0), 0);
-  const { shipping } = getSettings();
+  const { shipping } = await getSettings();
   const threshold = shipping.freeShippingThreshold;
   return {
     lines,
@@ -91,4 +91,4 @@ export function priceCart(locale: Locale, input: CartInput) {
     ratesConfirmed: shipping.confirmed,
   };
 }
-export type CartQuote = ReturnType<typeof priceCart> & { shipping?: import("./shipping").ShippingOption[] | null };
+export type CartQuote = Awaited<ReturnType<typeof priceCart>> & { shipping?: import("./shipping").ShippingOption[] | null };

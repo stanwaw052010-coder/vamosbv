@@ -11,10 +11,10 @@ export async function POST(req: Request) {
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid", fields: [...new Set(parsed.error.issues.map((i) => String(i.path[0])))] }, { status: 400 });
   const user = await getCurrentUser();
-  const result = createOrder(parsed.data, user?.id ?? null, activeProvider());
+  const result = await createOrder(parsed.data, user?.id ?? null, activeProvider());
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 409 });
   try {
-    const url = await startPayment(result.order, getOrderItems(result.order.id));
+    const url = await startPayment(result.order, await getOrderItems(result.order.id));
     return NextResponse.json({ url, number: result.order.number }, { headers: noStore });
   } catch (e) {
     console.error("[checkout] payment start failed", e);

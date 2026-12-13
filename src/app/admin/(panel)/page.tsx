@@ -9,7 +9,7 @@ import { activeProvider } from "@/lib/payments";
 import { smtpConfigured } from "@/lib/email/send";
 import { LOW_STOCK } from "@/lib/admin/guard";
 import { site } from "@/config/site";
-import { ephemeralStorage } from "@/lib/storage";
+import { ephemeralStorage, ephemeralUploads } from "@/lib/storage";
 import { AdminPage, Card, Pill, Table, ORDER_LABEL, ORDER_TONE, euro, dt } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -17,16 +17,16 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const user = await requireStaff();
   const since30 = new Date(Date.now() - 30 * 86400000);
-  const paid = db
-    .select({ revenue: sql<number>`coalesce(sum(${s.orders.total}),0)`, n: count() })
-    .from(s.orders)
-    .where(and(eq(s.orders.paymentStatus, "paid"), gte(s.orders.createdAt, since30)))
-    .get()!;
-  const toFulfil = db.select({ n: count() }).from(s.orders).where(inArray(s.orders.status, ["paid", "processing"])).get()!.n;
-  const awaiting = db.select({ n: count() }).from(s.orders).where(eq(s.orders.status, "pending_payment")).get()!.n;
-  const customers = db.select({ n: count() }).from(s.users).where(eq(s.users.role, "customer")).get()!.n;
-  const recent = db.select().from(s.orders).orderBy(desc(s.orders.createdAt)).limit(8).all();
-  const low = db
+  const paid = (await db
+      .select({ revenue: sql<number>`coalesce(sum(${s.orders.total}),0)`, n: count() })
+      .from(s.orders)
+      .where(and(eq(s.orders.paymentStatus, "paid"), gte(s.orders.createdAt, since30)))
+      .get())!;
+  const toFulfil = (await db.select({ n: count() }).from(s.orders).where(inArray(s.orders.status, ["paid", "processing"])).get())!.n;
+  const awaiting = (await db.select({ n: count() }).from(s.orders).where(eq(s.orders.status, "pending_payment")).get())!.n;
+  const customers = (await db.select({ n: count() }).from(s.users).where(eq(s.users.role, "customer")).get())!.n;
+  const recent = await db.select().from(s.orders).orderBy(desc(s.orders.createdAt)).limit(8).all();
+  const low = await db
     .select({ id: s.productVariants.id, productId: s.products.id, name: s.products.name, sku: s.productVariants.sku, value: s.productVariants.optionValue, stock: s.productVariants.stock, demo: s.products.isDemo })
     .from(s.productVariants)
     .innerJoin(s.products, eq(s.products.id, s.productVariants.productId))
@@ -34,14 +34,14 @@ export default async function Dashboard() {
     .orderBy(s.productVariants.stock)
     .limit(8)
     .all();
-  const stringingOpen = db.select({ n: count() }).from(s.stringingJobs).where(inArray(s.stringingJobs.status, ["requested", "received", "in_progress"])).get()!.n;
-  const stringingReady = db.select({ n: count() }).from(s.stringingJobs).where(eq(s.stringingJobs.status, "ready")).get()!.n;
-  const demoProducts = db.select({ n: count() }).from(s.products).where(eq(s.products.isDemo, true)).get()!.n;
-  const unpriced = db.select({ n: count() }).from(s.products).where(and(eq(s.products.price, 0), ne(s.products.status, "archived"))).get()!.n;
-  const cfg = getSettings();
+  const stringingOpen = (await db.select({ n: count() }).from(s.stringingJobs).where(inArray(s.stringingJobs.status, ["requested", "received", "in_progress"])).get())!.n;
+  const stringingReady = (await db.select({ n: count() }).from(s.stringingJobs).where(eq(s.stringingJobs.status, "ready")).get())!.n;
+  const demoProducts = (await db.select({ n: count() }).from(s.products).where(eq(s.products.isDemo, true)).get())!.n;
+  const unpriced = (await db.select({ n: count() }).from(s.products).where(and(eq(s.products.price, 0), ne(s.products.status, "archived"))).get())!.n;
+  const cfg = await getSettings();
 
   const checklist = [
-    { done: !ephemeralStorage, label: "Host with a persistent disk for the database and photos (this server resets them)", href: null },
+    { done: !ephemeralStorage && !ephemeralUploads, label: "Keep data: a hosted database (Turso) and photo storage (Vercel Blob), or a server with a persistent disk", href: null },
     { done: !!cfg.store.legalName && !!cfg.store.email && !!cfg.store.address && !!cfg.store.vatNumber, label: "Store details (legal name, address, VAT number, email)", href: "/admin/settings" },
     { done: cfg.stringing.confirmed, label: "Confirm stringing prices and turnaround", href: "/admin/settings#stringing" },
     { done: cfg.shipping.confirmed, label: "Confirm shipping rates and free-delivery threshold", href: "/admin/settings#shipping" },

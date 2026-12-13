@@ -15,7 +15,7 @@ export default async function DemoPayPage({ params, searchParams }: PageProps<"/
   const { number } = await params;
   const t = (await searchParams).t;
   const token = typeof t === "string" ? t : "";
-  const order = getOrderByNumber(number);
+  const order = await getOrderByNumber(number);
   if (!order || order.accessToken !== token || order.paymentProvider !== "demo" || !demoPaymentsAllowed()) notFound();
   const { d, money, href } = getI18n(locale);
   if (order.paymentStatus === "paid") redirect(`${href(`/order/${order.number}`)}?t=${token}`);

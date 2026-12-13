@@ -18,7 +18,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   const sp = await searchParams;
   const token = typeof sp.t === "string" ? sp.t : null;
   const user = await getCurrentUser();
-  let order = orderForViewer(number, token, user?.id ?? null);
+  let order = await orderForViewer(number, token, user?.id ?? null);
   if (!order) notFound();
   const { d, fmt, href } = getI18n(locale);
 
@@ -29,7 +29,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
       const session = await stripe().checkout.sessions.retrieve(sessionId);
       if (session.metadata?.orderId === String(order.id) && session.payment_status === "paid") {
         await markOrderPaid(order.id, String(session.payment_intent ?? session.id), "stripe");
-        order = orderForViewer(number, token, user?.id ?? null)!;
+        order = (await orderForViewer(number, token, user?.id ?? null))!;
       }
     } catch (e) {
       console.error("[order] stripe session check failed", e);
@@ -65,7 +65,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
         </div>
       </header>
       <div className="container-x">
-        <OrderDetail order={order} items={getOrderItems(order.id)} events={getOrderEvents(order.id)} locale={locale} />
+        <OrderDetail order={order} items={await getOrderItems(order.id)} events={await getOrderEvents(order.id)} locale={locale} />
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export default async function AccountOrderPage({ params }: PageProps<"/[locale]/
   const { number } = await params;
   const { d, href } = getI18n(locale);
   const user = await requireAccountUser(locale, `/account/orders/${number}`);
-  const order = orderForViewer(number, null, user.id);
+  const order = await orderForViewer(number, null, user.id);
   if (!order) notFound();
   return (
     <section>
@@ -27,7 +27,7 @@ export default async function AccountOrderPage({ params }: PageProps<"/[locale]/
         <StatusPill status={order.status} locale={locale} />
       </div>
       <div className="mt-8">
-        <OrderDetail order={order} items={getOrderItems(order.id)} events={getOrderEvents(order.id)} locale={locale} />
+        <OrderDetail order={order} items={await getOrderItems(order.id)} events={await getOrderEvents(order.id)} locale={locale} />
       </div>
     </section>
   );

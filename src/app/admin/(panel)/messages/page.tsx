@@ -13,9 +13,9 @@ export default async function Messages({ searchParams }: PageProps<"/admin/messa
   await requireStaff();
   const sp = await searchParams;
   const showAll = sp.all === "1";
-  const rows = db.select().from(s.contactMessages).where(showAll ? undefined : eq(s.contactMessages.handled, false)).orderBy(desc(s.contactMessages.createdAt)).limit(200).all();
+  const rows = await db.select().from(s.contactMessages).where(showAll ? undefined : eq(s.contactMessages.handled, false)).orderBy(desc(s.contactMessages.createdAt)).limit(200).all();
   const orderIds = new Map(
-    db.select({ id: s.orders.id, number: s.orders.number }).from(s.orders).all().map((o) => [o.number, o.id]),
+    (await db.select({ id: s.orders.id, number: s.orders.number }).from(s.orders).all()).map((o) => [o.number, o.id]),
   );
   return (
     <AdminPage title="Messages" description="Sent from the contact form. Reply by email; the customer’s language is shown with each message.">

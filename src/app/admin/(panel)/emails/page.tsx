@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Email log" };
 
 export default async function Emails() {
   const user = await requireStaff();
-  const mail = emailSetup();
+  const mail = await emailSetup();
   const selfNotify = !!mail.notifyTo && !!mail.user && mail.notifyTo.toLowerCase() === mail.user.toLowerCase();
-  const rows = db.select({ id: s.emailOutbox.id, to: s.emailOutbox.to, subject: s.emailOutbox.subject, kind: s.emailOutbox.kind, status: s.emailOutbox.status, error: s.emailOutbox.error, createdAt: s.emailOutbox.createdAt, orderId: s.emailOutbox.orderId }).from(s.emailOutbox).orderBy(desc(s.emailOutbox.id)).limit(200).all();
+  const rows = await db.select({ id: s.emailOutbox.id, to: s.emailOutbox.to, subject: s.emailOutbox.subject, kind: s.emailOutbox.kind, status: s.emailOutbox.status, error: s.emailOutbox.error, createdAt: s.emailOutbox.createdAt, orderId: s.emailOutbox.orderId }).from(s.emailOutbox).orderBy(desc(s.emailOutbox.id)).limit(200).all();
   return (
     <AdminPage
       title="Email log"

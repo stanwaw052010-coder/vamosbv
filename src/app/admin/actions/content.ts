@@ -18,7 +18,7 @@ export async function savePost(form: FormData) {
   const body = readLocalized(form, "body", 60000);
   if (!title || !excerpt || !body) back(self, "Title, excerpt and text are required (at least in English).", true);
   const slug = slugify(String(form.get("slug") || title!.en));
-  const clash = db.select({ id: s.posts.id }).from(s.posts).where(eq(s.posts.slug, slug)).get();
+  const clash = await db.select({ id: s.posts.id }).from(s.posts).where(eq(s.posts.slug, slug)).get();
   if (clash && clash.id !== id) back(self, "Another article uses this slug.", true);
   const date = String(form.get("publishedAt") ?? "");
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T08:00:00Z`) : new Date();
@@ -35,15 +35,15 @@ export async function savePost(form: FormData) {
     updatedAt: new Date(),
   };
   let postId = id;
-  if (id) db.update(s.posts).set(values).where(eq(s.posts.id, id)).run();
-  else postId = db.insert(s.posts).values(values).returning({ id: s.posts.id }).get().id;
+  if (id) await db.update(s.posts).set(values).where(eq(s.posts.id, id)).run();
+  else postId = (await db.insert(s.posts).values(values).returning({ id: s.posts.id }).get()).id;
   const file = form.get("cover");
   if (file instanceof File && file.size > 0) {
     const res = await saveImageUpload(file, "journal");
     if ("error" in res) back(`/admin/journal/${postId}`, `Cover: ${res.error}`, true);
     else {
-      const prev = db.select({ c: s.posts.coverImage }).from(s.posts).where(eq(s.posts.id, postId!)).get()?.c;
-      db.update(s.posts).set({ coverImage: res.url }).where(eq(s.posts.id, postId!)).run();
+      const prev = (await db.select({ c: s.posts.coverImage }).from(s.posts).where(eq(s.posts.id, postId!)).get())?.c;
+      await db.update(s.posts).set({ coverImage: res.url }).where(eq(s.posts.id, postId!)).run();
       if (prev) await deleteUpload(prev);
     }
   }
@@ -54,8 +54,8 @@ export async function savePost(form: FormData) {
 export async function deletePost(form: FormData) {
   await requireStaff();
   const id = Number(form.get("id"));
-  const prev = db.select({ c: s.posts.coverImage }).from(s.posts).where(eq(s.posts.id, id)).get()?.c;
-  db.delete(s.posts).where(eq(s.posts.id, id)).run();
+  const prev = (await db.select({ c: s.posts.coverImage }).from(s.posts).where(eq(s.posts.id, id)).get())?.c;
+  await db.delete(s.posts).where(eq(s.posts.id, id)).run();
   if (prev) await deleteUpload(prev);
   revalidatePath("/", "layout");
   back("/admin/journal", "Article deleted.");

@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Stringing ticket" };
 /** A4 work ticket: one tag per racket, to keep with the racket while it is in the shop. */
 export default async function Ticket({ params }: PageProps<"/admin/stringing/[id]/ticket">) {
   await requireStaff();
-  const j = getJobById(Number((await params).id));
+  const j = await getJobById(Number((await params).id));
   if (!j) notFound();
-  const store = getSettings().store;
+  const store = (await getSettings()).store;
   const tags = j.items.flatMap((i) => Array.from({ length: i.quantity }, (_, n) => ({ ...i, n: n + 1 })));
   const t = (kg: number) => `${kg} kg / ${kgToLbs(kg)} lbs`;
   return (

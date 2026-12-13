@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/racket-f
 export default async function RacketFinderPage({ params }: PageProps<"/[locale]/racket-finder">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const rackets = getAllProducts(locale).filter((p) => isAdultRacket(p) || isJuniorRacket(p));
+  const rackets = (await getAllProducts(locale)).filter((p) => isAdultRacket(p) || isJuniorRacket(p));
   return (
     <div className="pb-24">
       <PageIntro title={d.finder.racketTitle} lead={d.finder.racketIntro} crumbs={[{ label: d.product.home, href: href("/") }, { label: d.finder.racketTitle }]} />

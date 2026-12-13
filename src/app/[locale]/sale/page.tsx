@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/sale">):
 export default async function SalePage({ params, searchParams }: PageProps<"/[locale]/sale">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const products = getAllProducts(locale).filter((p) => p.compareAtPrice && p.compareAtPrice > p.price);
+  const products = (await getAllProducts(locale)).filter((p) => p.compareAtPrice && p.compareAtPrice > p.price);
   return (
     <CatalogView
       locale={locale}
@@ -23,7 +23,7 @@ export default async function SalePage({ params, searchParams }: PageProps<"/[lo
       description={products.length ? d.sale.intro : d.sale.empty}
       crumbs={[{ label: d.product.home, href: href("/") }, { label: d.sale.title }]}
       filterKeys={["size", "grip"]}
-      categoryFacet={getCategoryTree(locale)}
+      categoryFacet={await getCategoryTree(locale)}
       tone="sale"
     />
   );

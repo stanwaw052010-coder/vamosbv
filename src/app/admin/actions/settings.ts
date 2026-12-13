@@ -17,7 +17,7 @@ export async function saveStoreInfo(form: FormData) {
   await requireAdminRole();
   const email = str(form, "email", 200);
   if (email && !z.string().email().safeParse(email).success) done("/admin/settings", "The store email address is not valid.", true);
-  saveSetting("store", {
+  await saveSetting("store", {
     legalName: str(form, "legalName", 120),
     email,
     phone: str(form, "phone", 40),
@@ -34,7 +34,7 @@ export async function saveStoreInfo(form: FormData) {
 
 export async function saveShipping(form: FormData) {
   await requireAdminRole();
-  const cfg = getSettings().shipping;
+  const cfg = (await getSettings()).shipping;
   const threshold = str(form, "threshold");
   const freeShippingThreshold = threshold ? toCents(threshold) : null;
   if (threshold && freeShippingThreshold == null) done("/admin/settings", "Free-delivery threshold: enter an amount like 100 or leave empty.", true);
@@ -66,14 +66,14 @@ export async function saveShipping(form: FormData) {
       eta: readLocalized(form, `eta:${m.id}`, 80) ?? m.eta,
     };
   });
-  saveSetting("shipping", { ...cfg, freeShippingThreshold, zones, methods, confirmed: form.get("confirmed") === "on" });
+  await saveSetting("shipping", { ...cfg, freeShippingThreshold, zones, methods, confirmed: form.get("confirmed") === "on" });
   revalidatePath("/", "layout");
   done("/admin/settings", "Shipping saved.");
 }
 
 export async function savePolicies(form: FormData) {
   await requireAdminRole();
-  saveSetting("policies", { returns: readLocalized(form, "returns"), privacy: readLocalized(form, "privacy", 60000), terms: readLocalized(form, "terms", 60000) });
+  await saveSetting("policies", { returns: readLocalized(form, "returns"), privacy: readLocalized(form, "privacy", 60000), terms: readLocalized(form, "terms", 60000) });
   revalidatePath("/", "layout");
   done("/admin/settings", "Policies saved.");
 }
@@ -83,11 +83,11 @@ export async function setUserRole(form: FormData) {
   const id = Number(form.get("id"));
   const role = z.enum(["customer", "staff", "admin"]).parse(form.get("role"));
   if (id === me.id) done("/admin/users", "You cannot change your own role.", true);
-  const admins = db.select({ n: count() }).from(s.users).where(eq(s.users.role, "admin")).get()!.n;
-  const target = db.select({ role: s.users.role }).from(s.users).where(eq(s.users.id, id)).get();
+  const admins = (await db.select({ n: count() }).from(s.users).where(eq(s.users.role, "admin")).get())!.n;
+  const target = await db.select({ role: s.users.role }).from(s.users).where(eq(s.users.id, id)).get();
   if (target?.role === "admin" && role !== "admin" && admins <= 1) done("/admin/users", "At least one admin must remain.", true);
-  db.update(s.users).set({ role, updatedAt: new Date() }).where(eq(s.users.id, id)).run();
-  if (role === "customer") db.delete(s.sessions).where(eq(s.sessions.userId, id)).run();
+  await db.update(s.users).set({ role, updatedAt: new Date() }).where(eq(s.users.id, id)).run();
+  if (role === "customer") await db.delete(s.sessions).where(eq(s.sessions.userId, id)).run();
   done("/admin/users", `Role changed to ${role}.`);
 }
 
@@ -101,8 +101,8 @@ export async function createStaff(form: FormData) {
   });
   if (!parsed.success) done("/admin/users", "Enter a name, a valid email and a password of at least 10 characters.", true);
   const p = parsed.data!;
-  if (db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "An account with this email already exists — change its role instead.", true);
-  db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role, emailVerifiedAt: new Date() }).run();
+  if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, p.email)).get()) done("/admin/users", "An account with this email already exists — change its role instead.", true);
+  await db.insert(s.users).values({ name: p.name, email: p.email, passwordHash: hashPassword(p.password), role: p.role, emailVerifiedAt: new Date() }).run();
   done("/admin/users", `${p.role === "admin" ? "Admin" : "Staff"} account created. Share the password securely and ask them to change it.`);
 }
 
@@ -110,6 +110,6 @@ export async function changeOwnPassword(form: FormData) {
   const me = await requireStaff();
   const pw = String(form.get("password") ?? "");
   if (pw.length < 10) done("/admin/account", "Use at least 10 characters.", true);
-  db.update(s.users).set({ passwordHash: hashPassword(pw), updatedAt: new Date() }).where(eq(s.users.id, me.id)).run();
+  await db.update(s.users).set({ passwordHash: hashPassword(pw), updatedAt: new Date() }).where(eq(s.users.id, me.id)).run();
   done("/admin/account", "Your password was changed.");
 }

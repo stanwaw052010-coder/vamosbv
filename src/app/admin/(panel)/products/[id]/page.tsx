@@ -15,12 +15,12 @@ export const metadata: Metadata = { title: "Edit product" };
 
 export default async function EditProduct({ params, searchParams }: PageProps<"/admin/products/[id]">) {
   await requireStaff();
-  const p = db.select().from(s.products).where(eq(s.products.id, Number((await params).id))).get();
+  const p = await db.select().from(s.products).where(eq(s.products.id, Number((await params).id))).get();
   if (!p) notFound();
   const sp = await searchParams;
-  const variants = db.select().from(s.productVariants).where(eq(s.productVariants.productId, p.id)).orderBy(asc(s.productVariants.position)).all();
-  const images = db.select().from(s.productImages).where(eq(s.productImages.productId, p.id)).orderBy(asc(s.productImages.position), asc(s.productImages.id)).all();
-  const brand = db.select({ name: s.brands.name }).from(s.brands).where(eq(s.brands.id, p.brandId)).get();
+  const variants = await db.select().from(s.productVariants).where(eq(s.productVariants.productId, p.id)).orderBy(asc(s.productVariants.position)).all();
+  const images = await db.select().from(s.productImages).where(eq(s.productImages.productId, p.id)).orderBy(asc(s.productImages.position), asc(s.productImages.id)).all();
+  const brand = await db.select({ name: s.brands.name }).from(s.brands).where(eq(s.brands.id, p.brandId)).get();
   return (
     <AdminPage
       title={p.name}
@@ -30,8 +30,8 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
     >
       <Flash sp={sp} />
       <ProductForm
-        brands={brandOptions()}
-        categories={categoryOptions()}
+        brands={await brandOptions()}
+        categories={await categoryOptions()}
         attributes={attributeMeta()}
         initial={{
           id: p.id,

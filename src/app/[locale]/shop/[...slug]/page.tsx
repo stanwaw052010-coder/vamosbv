@@ -6,9 +6,9 @@ import { alternates } from "@/lib/seo";
 import type { Locale } from "@/lib/i18n/config";
 import { CatalogView } from "@/components/catalog/CatalogView";
 
-function resolve(locale: Locale, slug: string[]) {
+async function resolve(locale: Locale, slug: string[]) {
   if (slug.length > 2) return null;
-  const tree = getCategoryTree(locale);
+  const tree = await getCategoryTree(locale);
   const leaf = findCategory(tree, slug[slug.length - 1]);
   if (!leaf) return null;
   // The URL must match the real hierarchy: /shop/parent or /shop/parent/child.
@@ -20,7 +20,7 @@ function resolve(locale: Locale, slug: string[]) {
 export async function generateMetadata({ params }: PageProps<"/[locale]/shop/[...slug]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const { slug } = await params;
-  const r = resolve(locale, slug);
+  const r = await resolve(locale, slug);
   if (!r) return {};
   return {
     title: r.parent ? `${r.node.name} — ${r.parent.name}` : r.node.name,
@@ -34,13 +34,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
   const locale = await resolveLocale(params);
   const { slug } = await params;
   const sp = await searchParams;
-  const r = resolve(locale, slug);
+  const r = await resolve(locale, slug);
   if (!r) notFound();
   const { d, href } = getI18n(locale);
   const { node, parent } = r;
   const root = parent ?? node;
   const ids = new Set(categoryIdsFor(node));
-  const products = getAllProducts(locale).filter((p) => ids.has(p.categoryId));
+  const products = (await getAllProducts(locale)).filter((p) => ids.has(p.categoryId));
   const filterKeys = node.filters.length ? node.filters : root.filters;
   const crumbs = [
     { label: d.product.home, href: href("/") },

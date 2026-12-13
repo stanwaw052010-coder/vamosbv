@@ -6,10 +6,16 @@
 import { connect } from "./db";
 import { seedDatabase } from "../src/lib/db/seed";
 
-const { db } = connect();
-try {
-  seedDatabase(db, { demo: !process.argv.includes("--empty"), log: console.log });
-} catch (e) {
+async function main() {
+  const { db, client, hosted } = await connect();
+  try {
+    await seedDatabase(db, { demo: !process.argv.includes("--empty"), hosted, log: console.log });
+  } finally {
+    client.close();
+  }
+}
+
+main().catch((e) => {
   console.error(`✗ ${(e as Error).message}`);
   process.exit(1);
-}
+});

@@ -2,14 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { searchCategories, searchProducts } from "@/lib/catalog/queries";
 import { localeOr } from "@/lib/api";
 
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").slice(0, 80);
   const locale = localeOr(req.nextUrl.searchParams.get("locale"));
   if (q.trim().length < 2) return NextResponse.json({ products: [], categories: [], total: 0 });
-  const found = searchProducts(locale, q);
+  const found = await searchProducts(locale, q);
   return NextResponse.json({
     total: found.length,
-    categories: searchCategories(locale, q),
+    categories: await searchCategories(locale, q),
     products: found.slice(0, 6).map((p) => ({
       id: p.id,
       slug: p.slug,

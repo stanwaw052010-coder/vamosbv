@@ -32,14 +32,14 @@ export default async function StringingAdmin({ searchParams }: PageProps<"/admin
   if (tab.statuses) where.push(inArray(s.stringingJobs.status, tab.statuses));
   if (q) where.push(or(like(s.stringingJobs.number, `%${q}%`), like(s.stringingJobs.email, `%${q}%`), like(s.stringingJobs.customerName, `%${q}%`), like(s.stringingJobs.phone, `%${q}%`), like(s.stringingJobs.items, `%${q}%`))!);
   const cond = where.length ? and(...where) : undefined;
-  const total = db.select({ n: count() }).from(s.stringingJobs).where(cond).get()!.n;
+  const total = (await db.select({ n: count() }).from(s.stringingJobs).where(cond).get())!.n;
   // To do: express first, then oldest first (first in, first out). Other tabs: newest first.
   const order = tab.v === "" ? [desc(s.stringingJobs.express), s.stringingJobs.createdAt] : [desc(s.stringingJobs.updatedAt)];
-  const rows = db.select().from(s.stringingJobs).where(cond).orderBy(...order).limit(PER).offset((page - 1) * PER).all();
-  const counts = new Map(db.select({ st: s.stringingJobs.status, n: count() }).from(s.stringingJobs).groupBy(s.stringingJobs.status).all().map((r) => [r.st, r.n]));
+  const rows = await db.select().from(s.stringingJobs).where(cond).orderBy(...order).limit(PER).offset((page - 1) * PER).all();
+  const counts = new Map((await db.select({ st: s.stringingJobs.status, n: count() }).from(s.stringingJobs).groupBy(s.stringingJobs.status).all()).map((r) => [r.st, r.n]));
   const tabCount = (t: (typeof TABS)[number]) => (t.statuses ? t.statuses.reduce((a, st) => a + (counts.get(st) ?? 0), 0) : [...counts.values()].reduce((a, b) => a + b, 0));
   const byStatus = (st: StringingStatus) => counts.get(st) ?? 0;
-  const cfg = getSettings().stringing;
+  const cfg = (await getSettings()).stringing;
   const qs = (o: Record<string, string | number>) => {
     const u = new URLSearchParams();
     for (const [k, v] of Object.entries({ tab: tab.v, q, ...o })) if (v && !(k === "p" && Number(v) === 1)) u.set(k, String(v));

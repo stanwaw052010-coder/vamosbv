@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/journal"
 export default async function JournalPage({ params }: PageProps<"/[locale]/journal">) {
   const locale = await resolveLocale(params);
   const { d, fmt, href } = getI18n(locale);
-  const [lead, ...rest] = getPosts(locale);
+  const [lead, ...rest] = await getPosts(locale);
   return (
     <>
       <PageIntro title={d.blog.title} lead={d.blog.intro} crumbs={[{ label: d.product.home, href: href("/") }, { label: d.blog.title }]} />

@@ -18,13 +18,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
   const sp = await searchParams;
   const token = typeof sp.t === "string" ? sp.t : null;
   const user = await getCurrentUser();
-  const job = jobForViewer(number, token, user?.id ?? null);
+  const job = await jobForViewer(number, token, user?.id ?? null);
   if (!job) notFound();
   const { d, fmt, money, href } = getI18n(locale);
   const t = d.stringing;
   // Internal staff notes (actor "note:…") are not shown to the customer.
-  const events = getJobEvents(job.id).filter((e) => !e.actor?.startsWith("note:"));
-  const address = getSettings().store.address.trim();
+  const events = (await getJobEvents(job.id)).filter((e) => !e.actor?.startsWith("note:"));
+  const address = (await getSettings()).store.address.trim();
   const isNew = sp.new === "1";
   const cancelled = job.status === "cancelled";
   const reachedIdx = STRINGING_FLOW.indexOf(job.status);

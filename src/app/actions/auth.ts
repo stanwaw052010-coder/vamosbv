@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema as s } from "@/lib/db";
+import { batch, db, schema as s } from "@/lib/db";
 import { createSession, destroySession, getCurrentUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { localeOr } from "@/lib/api";
@@ -40,7 +40,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!mail.success || !pw) return { error: d.account.invalid, values };
   const ip = await clientIp();
   if (!limit(`login:${ip}`, 20, 15 * 60_000) || !limit(`login:${mail.data}`, 8, 15 * 60_000)) return { error: d.account.tooMany, values };
-  const user = db.select().from(s.users).where(eq(s.users.email, mail.data)).get();
+  const user = await db.select().from(s.users).where(eq(s.users.email, mail.data)).get();
   const ok = verifyPassword(pw, user?.passwordHash ?? DUMMY_HASH) && !!user;
   if (!ok || !user) return { error: d.account.invalid, values };
   clearLimit(`login:${mail.data}`);
@@ -65,9 +65,9 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
     return { fields, values };
   }
   if (!limit(`register:${await clientIp()}`, 10, 60 * 60_000)) return { error: d.account.tooMany, values };
-  const exists = db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, parsed.data.email)).get();
+  const exists = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, parsed.data.email)).get();
   if (exists) return { fields: { email: d.account.exists }, values };
-  const user = db
+  const user = await db
     .insert(s.users)
     .values({ email: parsed.data.email, name: parsed.data.name, passwordHash: hashPassword(parsed.data.password), locale, role: "customer" })
     .returning({ id: s.users.id, email: s.users.email, name: s.users.name, locale: s.users.locale })
@@ -96,12 +96,23 @@ export async function deleteAccount(_: FormState, form: FormData): Promise<FormS
   const user = await requireUser();
   if (user.role !== "customer") return { error: d.account.deleteStaff };
   if (!limit(`delete:${user.id}`, 5, 15 * 60_000)) return { error: d.account.tooMany };
-  const row = db.select({ hash: s.users.passwordHash }).from(s.users).where(eq(s.users.id, user.id)).get();
+  const row = await db.select({ hash: s.users.passwordHash }).from(s.users).where(eq(s.users.id, user.id)).get();
   if (!row || !verifyPassword(str(form, "password"), row.hash)) return { fields: { password: d.account.wrongPassword } };
   if (form.get("confirm") !== "on") return { fields: { confirm: d.account.deleteConfirmError } };
-  // Sessions, addresses, wishlist and pending links are removed with the user (ON DELETE CASCADE);
-  // orders, stringing bookings and reviews stay for the store's records, unlinked (ON DELETE SET NULL).
-  db.delete(s.users).where(eq(s.users.id, user.id)).run();
+  // Sessions, addresses, wishlist and pending links go with the user; orders, stringing bookings and
+  // reviews stay for the store's records, unlinked. Spelled out (the schema's ON DELETE rules say the
+  // same) so it holds whether or not the database host enforces foreign keys.
+  await batch([
+    db.delete(s.sessions).where(eq(s.sessions.userId, user.id)),
+    db.delete(s.passwordResets).where(eq(s.passwordResets.userId, user.id)),
+    db.delete(s.emailVerifications).where(eq(s.emailVerifications.userId, user.id)),
+    db.delete(s.addresses).where(eq(s.addresses.userId, user.id)),
+    db.delete(s.wishlistItems).where(eq(s.wishlistItems.userId, user.id)),
+    db.update(s.reviews).set({ userId: null }).where(eq(s.reviews.userId, user.id)),
+    db.update(s.orders).set({ userId: null }).where(eq(s.orders.userId, user.id)),
+    db.update(s.stringingJobs).set({ userId: null }).where(eq(s.stringingJobs.userId, user.id)),
+    db.delete(s.users).where(eq(s.users.id, user.id)),
+  ]);
   (await cookies()).delete(SESSION_COOKIE);
   redirect(`${lp(locale, "/account/login")}?deleted=1`);
 }
@@ -127,7 +138,7 @@ export async function updateProfile(_: FormState, form: FormData): Promise<FormS
   const values = { name, phone };
   if (name.length < 2 || name.length > 80) return { fields: { name: d.account.nameError }, values };
   if (phone && !/^[+()\d\s./-]{6,24}$/.test(phone)) return { fields: { phone: d.checkout.errors.phone }, values };
-  db.update(s.users).set({ name, phone: phone || null, locale, updatedAt: new Date() }).where(eq(s.users.id, user.id)).run();
+  await db.update(s.users).set({ name, phone: phone || null, locale, updatedAt: new Date() }).where(eq(s.users.id, user.id)).run();
   revalidatePath(`/${locale}/account`, "layout");
   return { ok: true, values };
 }
@@ -137,14 +148,14 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   const d = getDictionary(locale);
   const user = await requireUser();
   if (!limit(`pw:${user.id}`, 6, 15 * 60_000)) return { error: d.account.tooMany };
-  const row = db.select({ hash: s.users.passwordHash }).from(s.users).where(eq(s.users.id, user.id)).get();
+  const row = await db.select({ hash: s.users.passwordHash }).from(s.users).where(eq(s.users.id, user.id)).get();
   if (!row || !verifyPassword(str(form, "current"), row.hash)) return { fields: { current: d.account.wrongPassword } };
   const next = password.safeParse(form.get("password"));
   if (!next.success) return { fields: { password: d.account.passwordError } };
-  db.update(s.users).set({ passwordHash: hashPassword(next.data), updatedAt: new Date() }).where(eq(s.users.id, user.id)).run();
+  await db.update(s.users).set({ passwordHash: hashPassword(next.data), updatedAt: new Date() }).where(eq(s.users.id, user.id)).run();
   // Sign out every other device.
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (token) db.delete(s.sessions).where(and(eq(s.sessions.userId, user.id), ne(s.sessions.id, sha(token)))).run();
+  if (token) await db.delete(s.sessions).where(and(eq(s.sessions.userId, user.id), ne(s.sessions.id, sha(token)))).run();
   return { ok: true };
 }
 
@@ -169,9 +180,9 @@ export async function saveAddress(_: FormState, form: FormData): Promise<FormSta
     return { fields: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), msg[String(i.path[0])] ?? msg.generic])), values: raw };
   }
   const a = { ...parsed.data, line2: parsed.data.line2 || null, phone: parsed.data.phone || null };
-  const current = db.select({ id: s.addresses.id }).from(s.addresses).where(and(eq(s.addresses.userId, user.id), eq(s.addresses.isDefault, true))).get();
-  if (current) db.update(s.addresses).set({ ...a, updatedAt: new Date() }).where(eq(s.addresses.id, current.id)).run();
-  else db.insert(s.addresses).values({ ...a, userId: user.id, isDefault: true }).run();
+  const current = await db.select({ id: s.addresses.id }).from(s.addresses).where(and(eq(s.addresses.userId, user.id), eq(s.addresses.isDefault, true))).get();
+  if (current) await db.update(s.addresses).set({ ...a, updatedAt: new Date() }).where(eq(s.addresses.id, current.id)).run();
+  else await db.insert(s.addresses).values({ ...a, userId: user.id, isDefault: true }).run();
   return { ok: true, values: raw };
 }
 
@@ -181,13 +192,13 @@ export async function requestPasswordReset(_: FormState, form: FormData): Promis
   const mail = email.safeParse(form.get("email"));
   if (!mail.success) return { fields: { email: d.checkout.errors.email }, values: { email: str(form, "email") } };
   if (!limit(`reset:${await clientIp()}`, 5, 15 * 60_000) || !limit(`reset:${mail.data}`, 3, 60 * 60_000)) return { error: d.account.tooMany };
-  const user = db.select().from(s.users).where(eq(s.users.email, mail.data)).get();
+  const user = await db.select().from(s.users).where(eq(s.users.email, mail.data)).get();
   if (user) {
     const token = randomBytes(32).toString("base64url");
-    db.insert(s.passwordResets).values({ id: sha(token), userId: user.id, expiresAt: new Date(Date.now() + 3600_000) }).run();
+    await db.insert(s.passwordResets).values({ id: sha(token), userId: user.id, expiresAt: new Date(Date.now() + 3600_000) }).run();
     const userLocale = localeOr(user.locale);
     const url = `${site.url}${lp(userLocale, "/account/reset")}?token=${token}`;
-    const m = passwordResetEmail(userLocale, user.name, url);
+    const m = await passwordResetEmail(userLocale, user.name, url);
     await sendEmail({ to: user.email, ...m, kind: "password_reset", secret: token });
   }
   // Same answer whether or not the account exists.
@@ -200,20 +211,20 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   const token = str(form, "token");
   const next = password.safeParse(form.get("password"));
   if (!next.success) return { fields: { password: d.account.passwordError } };
-  const row = db
+  const row = await db
     .select()
     .from(s.passwordResets)
     .where(and(eq(s.passwordResets.id, sha(token)), isNull(s.passwordResets.usedAt), gt(s.passwordResets.expiresAt, new Date())))
     .get();
   if (!row) return { error: d.account.resetInvalid };
-  const user = db.select({ id: s.users.id, email: s.users.email }).from(s.users).where(eq(s.users.id, row.userId)).get();
+  const user = await db.select({ id: s.users.id, email: s.users.email }).from(s.users).where(eq(s.users.id, row.userId)).get();
   if (!user) return { error: d.account.resetInvalid };
-  db.transaction((tx) => {
-    tx.update(s.users).set({ passwordHash: hashPassword(next.data), updatedAt: new Date() }).where(eq(s.users.id, row.userId)).run();
-    tx.update(s.passwordResets).set({ usedAt: new Date() }).where(eq(s.passwordResets.userId, row.userId)).run();
-    tx.delete(s.sessions).where(eq(s.sessions.userId, row.userId)).run();
+  await db.transaction(async (tx) => {
+    await tx.update(s.users).set({ passwordHash: hashPassword(next.data), updatedAt: new Date() }).where(eq(s.users.id, row.userId)).run();
+    await tx.update(s.passwordResets).set({ usedAt: new Date() }).where(eq(s.passwordResets.userId, row.userId)).run();
+    await tx.delete(s.sessions).where(eq(s.sessions.userId, row.userId)).run();
     // The reset link arrived by email, so the address is proven as well.
-    markEmailVerified(tx, user);
+    await markEmailVerified(tx, user);
   });
   return { ok: true };
 }

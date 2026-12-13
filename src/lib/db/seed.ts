@@ -1,10 +1,14 @@
 /**
  * Seeds settings, the first admin account and, with `demo`, the demo catalogue.
- * Idempotent: existing settings, the admin and an existing catalogue are left untouched.
- * Used by `npm run db:seed` and by the self-resetting preview on serverless hosts (see lib/storage).
+ * Idempotent: existing settings, the admin and an existing catalogue are left untouched. The
+ * `seed` settings row remembers what was added once, so rows an admin deleted are not brought back
+ * by a later run (a hosted store runs this on every deployment).
+ * Used by `npm run db:seed`, by `scripts/prepare-db.ts` (hosted database, at build time) and by the
+ * self-resetting preview on serverless hosts (see lib/storage).
  */
-import { and, eq } from "drizzle-orm";
-import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as s from "./schema";
 import { demoBrands, demoCategories, demoProducts } from "../demo/catalog";
 import { demoPosts } from "../demo/posts";
@@ -13,182 +17,212 @@ import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
 import { storeBrands, storeDescription, storeProducts, storeTagline } from "../catalog/store-catalog";
 
+type DB = LibSQLDatabase<typeof s>;
+
+type BatchStatement = BatchItem<"sqlite">;
+
+/** Runs statements in one round trip and one transaction (fast on a hosted database too). */
+async function runBatch(db: DB, statements: BatchStatement[]) {
+  if (statements.length) await db.batch(statements as [BatchStatement, ...BatchStatement[]]);
+}
+
+// Foreign keys are looked up by slug inside the statement, so a whole catalogue goes in one batch.
+const categoryId = (slug: string) => sql`(select "id" from ${s.categories} where "slug" = ${slug})`;
+const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug" = ${slug})`;
+const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
+
+/** What a seed already added once (settings key `seed`). */
+type SeedState = { demo?: boolean; storeProducts?: string[] };
+const SEED_KEY = "seed";
+
 /**
  * The store's real products (own photos, details from the packaging). Added as active products
  * without a price, so the shop shows them as "price on request" until the store enters a price and
- * stock. Existing rows (matched by slug) are never touched, so admin edits survive a re-seed.
+ * stock. Existing rows (matched by slug) are never touched, so admin edits survive a re-seed, and a
+ * product added once (`done`) is not added again after an admin deleted it.
+ * Returns the slugs that are now seeded.
  */
-function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: string) => void) {
-  let added = 0;
-  db.transaction((tx) => {
-    const catId = (slug: string): number | null => {
-      const found = tx.select({ id: s.categories.id }).from(s.categories).where(eq(s.categories.slug, slug)).get();
-      if (found) return found.id;
-      const def = demoCategories.find((c) => c.slug === slug);
-      if (!def) return null;
-      const parentId = def.parent ? catId(def.parent) : null;
-      const position = demoCategories.indexOf(def);
-      return tx.insert(s.categories).values({ slug, parentId, name: def.name, description: def.description ?? null, filters: def.filters, art: def.art ?? null, position }).returning({ id: s.categories.id }).get().id;
-    };
-    const brandId = (slug: string) => {
-      const found = tx.select({ id: s.brands.id }).from(s.brands).where(eq(s.brands.slug, slug)).get();
-      if (found) return found.id;
-      const b = storeBrands.find((x) => x.slug === slug)!;
-      return tx.insert(s.brands).values({ slug, name: b.name, position: 100 + storeBrands.indexOf(b) }).returning({ id: s.brands.id }).get().id;
-    };
-    storeProducts.forEach((p, i) => {
-      const existing = tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.slug, p.slug)).get();
-      if (existing) {
-        // The photos were re-cut and renamed (<slug>-1.webp -> <slug>.webp): point old rows at the new files.
-        p.images.forEach((url) =>
-          tx.update(s.productImages).set({ url }).where(and(eq(s.productImages.productId, existing.id), eq(s.productImages.url, url.replace(/\.webp$/, "-1.webp")))).run(),
-        );
-        return;
+async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string) => void): Promise<string[]> {
+  const slugs = storeProducts.map((p) => p.slug);
+  const existing = await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.slug, slugs)).all();
+  const existingId = new Map(existing.map((r) => [r.slug, r.id]));
+  const knownCategories = new Set((await db.select({ slug: s.categories.slug }).from(s.categories).all()).map((r) => r.slug));
+  const statements: BatchStatement[] = [];
+
+  // Categories a store product needs, parents first (created only when missing).
+  const addCategory = (slug: string): boolean => {
+    if (knownCategories.has(slug)) return true;
+    const def = demoCategories.find((c) => c.slug === slug);
+    if (!def) return false;
+    if (def.parent && !addCategory(def.parent)) return false;
+    statements.push(
+      db.insert(s.categories).values({ slug, parentId: def.parent ? categoryId(def.parent) : null, name: def.name, description: def.description ?? null, filters: def.filters, art: def.art ?? null, position: demoCategories.indexOf(def) }).onConflictDoNothing(),
+    );
+    knownCategories.add(slug);
+    return true;
+  };
+
+  const added: string[] = [];
+  for (const [i, p] of storeProducts.entries()) {
+    const id = existingId.get(p.slug);
+    if (id) {
+      // The photos were re-cut and renamed (<slug>-1.webp -> <slug>.webp): point old rows at the new files.
+      for (const url of p.images) {
+        statements.push(db.update(s.productImages).set({ url }).where(and(eq(s.productImages.productId, id), eq(s.productImages.url, url.replace(/\.webp$/, "-1.webp")))));
       }
-      const categoryId = catId(p.category);
-      if (!categoryId) return;
-      const row = tx
-        .insert(s.products)
-        .values({
-          slug: p.slug,
-          sku: p.sku,
-          name: p.name,
-          brandId: brandId(p.brand),
-          categoryId,
-          tagline: storeTagline(p),
-          description: storeDescription(p),
-          // No price was supplied: 0 shows "price on request" until an admin enters one.
-          price: 0,
-          specs: p.specs,
-          optionKey: "length",
-          colorName: p.colorName,
-          colorHex: p.colorHex,
-          styleGroup: p.styleGroup ?? null,
-          status: "active",
-          isDemo: false,
-          position: 200 + i,
-        })
-        .returning({ id: s.products.id })
-        .get();
-      tx.insert(s.productVariants).values({ productId: row.id, sku: `${p.sku}-reel`, optionValue: "reel", price: null, stock: 0, position: 0 }).run();
-      p.images.forEach((url, j) => tx.insert(s.productImages).values({ productId: row.id, url, alt: p.name, position: j + 1 }).run());
-      added++;
-    });
-  });
-  if (added) log(`✓ Store catalogue: ${added} products added as "price on request" (enter price and stock in Admin → Products)`);
+      continue;
+    }
+    if (done.has(p.slug)) continue; // deleted in the admin: leave it deleted
+    if (!addCategory(p.category)) continue;
+    const brand = storeBrands.find((x) => x.slug === p.brand)!;
+    statements.push(db.insert(s.brands).values({ slug: brand.slug, name: brand.name, position: 100 + storeBrands.indexOf(brand) }).onConflictDoNothing());
+    statements.push(
+      db.insert(s.products).values({
+        slug: p.slug,
+        sku: p.sku,
+        name: p.name,
+        brandId: brandId(p.brand),
+        categoryId: categoryId(p.category),
+        tagline: storeTagline(p),
+        description: storeDescription(p),
+        // No price was supplied: 0 shows "price on request" until an admin enters one.
+        price: 0,
+        specs: p.specs,
+        optionKey: "length",
+        colorName: p.colorName,
+        colorHex: p.colorHex,
+        styleGroup: p.styleGroup ?? null,
+        status: "active",
+        isDemo: false,
+        position: 200 + i,
+      }),
+    );
+    statements.push(db.insert(s.productVariants).values({ productId: productId(p.slug), sku: `${p.sku}-reel`, optionValue: "reel", price: null, stock: 0, position: 0 }));
+    statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: productId(p.slug), url, alt: p.name, position: j + 1 }))));
+    added.push(p.slug);
+  }
+  await runBatch(db, statements);
+  if (added.length) log(`✓ Store catalogue: ${added.length} products added as "price on request" (enter price and stock in Admin → Products)`);
+  return slugs.filter((slug) => done.has(slug) || existingId.has(slug) || added.includes(slug));
 }
 
-export function seedDatabase(db: BetterSQLite3Database<typeof s>, opts: { demo: boolean; log?: (message: string) => void }) {
+/** The demo catalogue and journal, in one batch. */
+function demoStatements(db: DB): BatchStatement[] {
+  const statements: BatchStatement[] = [];
+  // One statement per category, so a parent exists before its children look it up.
+  demoCategories.forEach((c, i) => {
+    statements.push(db.insert(s.categories).values({ slug: c.slug, parentId: c.parent ? categoryId(c.parent) : null, name: c.name, description: c.description ?? null, filters: c.filters, art: c.art ?? null, position: i }));
+  });
+  statements.push(db.insert(s.brands).values(demoBrands.map((b, i) => ({ slug: b.slug, name: b.name, position: i }))));
+  statements.push(
+    db.insert(s.products).values(
+      demoProducts.map((p, i) => ({
+        slug: p.slug,
+        sku: p.sku,
+        name: p.name,
+        brandId: brandId(p.brand),
+        categoryId: categoryId(p.category),
+        tagline: buildTagline(p.archetype),
+        description: buildDescription(p.copy, { name: p.name, specs: p.specs }, p.archetype),
+        price: p.price,
+        compareAtPrice: p.compareAt ?? null,
+        specs: p.specs,
+        optionKey: p.optionKey ?? null,
+        colorName: p.color?.name ?? null,
+        colorHex: p.color?.hex ?? null,
+        styleGroup: p.styleGroup ?? null,
+        featured: !!p.featured,
+        isNew: !!p.isNew,
+        isDemo: true,
+        position: i,
+        // stagger creation dates so "newest" sorting is meaningful
+        createdAt: new Date(Date.now() - (p.isNew ? i : 60 + i) * 86400000),
+      })),
+    ),
+  );
+  statements.push(
+    db.insert(s.productVariants).values(
+      demoProducts.flatMap((p) =>
+        p.variants.map((v, j) => ({
+          productId: productId(p.slug),
+          sku: v.value ? `${p.sku}-${v.value.replace(/[^a-zA-Z0-9]+/g, "")}` : p.sku,
+          optionValue: v.value,
+          price: v.price ?? null,
+          stock: v.stock,
+          position: j,
+        })),
+      ),
+    ),
+  );
+  statements.push(
+    db.insert(s.productImages).values(demoProducts.flatMap((p) => [1, 2, 3, 4].map((view) => ({ productId: productId(p.slug), url: `/demo/products/${p.slug}/${view}.svg`, alt: p.name, position: view })))),
+  );
+  statements.push(
+    db.insert(s.posts).values(
+      demoPosts.map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        excerpt: post.excerpt,
+        body: post.body,
+        topic: post.topic,
+        cover: post.cover,
+        readingMinutes: post.readingMinutes,
+        isDemo: true,
+        publishedAt: new Date(Date.now() - post.daysAgo * 86400000),
+      })),
+    ),
+  );
+  return statements;
+}
+
+export const DEFAULT_ADMIN_PASSWORD = "ChangeMe-2027!";
+
+/**
+ * `hosted`: the database lives on (a hosted database reachable from the internet): the first admin
+ * then needs its own ADMIN_PASSWORD even in demo mode, because the default one is public.
+ */
+export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boolean; log?: (message: string) => void }) {
   const log = opts.log ?? (() => {});
   // Settings (never overwrite values an admin already changed)
-  for (const [key, value] of Object.entries(defaultSettings)) {
-    const existing = db.select().from(s.settings).where(eq(s.settings.key, key)).get();
-    if (!existing) db.insert(s.settings).values({ key, value }).run();
-  }
+  const settingRows = await db.select().from(s.settings).all();
+  const savedKeys = new Set(settingRows.map((r) => r.key));
+  const missing = Object.entries(defaultSettings).filter(([key]) => !savedKeys.has(key));
+  if (missing.length) await db.insert(s.settings).values(missing.map(([key, value]) => ({ key, value }))).run();
+  const state = (settingRows.find((r) => r.key === SEED_KEY)?.value ?? {}) as SeedState;
 
-  // First admin
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@store.local").toLowerCase();
-  const DEFAULT_ADMIN_PASSWORD = "ChangeMe-2027!";
+  // First admin: only while the store has none, so an admin renamed or removed in the panel stays so.
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@store.local").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
-  if (!db.select().from(s.users).where(eq(s.users.email, adminEmail)).get()) {
-    // The default password is published in this repository: never use it outside demo mode.
-    if (process.env.NEXT_PUBLIC_DEMO_MODE === "false" && (adminPassword === DEFAULT_ADMIN_PASSWORD || adminPassword.length < 12)) {
-      throw new Error("Set ADMIN_PASSWORD (12+ characters, not the default) before seeding a live store.");
+  if (!(await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.role, "admin")).limit(1).get())) {
+    if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, adminEmail)).get()) {
+      log(`• No admin account, but ${adminEmail} is already registered: set ADMIN_EMAIL to another address to create the first admin.`);
+    } else {
+      // The default password is published in this repository: never use it outside a throwaway demo.
+      if ((opts.hosted || process.env.NEXT_PUBLIC_DEMO_MODE === "false") && (adminPassword === DEFAULT_ADMIN_PASSWORD || adminPassword.length < 12)) {
+        throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters, not the default) before creating the first admin of a store that keeps its data.");
+      }
+      await db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
+      log(`✓ Admin account created: ${adminEmail}`);
     }
-    db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
-    log(`✓ Admin account created: ${adminEmail}`);
   }
 
-  if (opts.demo) {
-    const hasProducts = db.select({ id: s.products.id }).from(s.products).limit(1).get();
+  // Demo catalogue: once, on an empty store (an emptied store does not get it back).
+  let demo = !!state.demo;
+  if (opts.demo && !demo) {
+    const hasProducts = await db.select({ id: s.products.id }).from(s.products).limit(1).get();
     if (hasProducts) {
       log("• Catalog already present — skipping demo data (use `npm run db:reset` to start over).");
     } else {
-      db.transaction((tx) => {
-        const catIds = new Map<string, number>();
-        demoCategories.forEach((c, i) => {
-          const row = tx
-            .insert(s.categories)
-            .values({
-              slug: c.slug,
-              parentId: c.parent ? catIds.get(c.parent)! : null,
-              name: c.name,
-              description: c.description ?? null,
-              filters: c.filters,
-              art: c.art ?? null,
-              position: i,
-            })
-            .returning({ id: s.categories.id })
-            .get();
-          catIds.set(c.slug, row.id);
-        });
-        const brandIds = new Map<string, number>();
-        demoBrands.forEach((b, i) => {
-          const row = tx.insert(s.brands).values({ slug: b.slug, name: b.name, position: i }).returning({ id: s.brands.id }).get();
-          brandIds.set(b.slug, row.id);
-        });
-        demoProducts.forEach((p, i) => {
-          const row = tx
-            .insert(s.products)
-            .values({
-              slug: p.slug,
-              sku: p.sku,
-              name: p.name,
-              brandId: brandIds.get(p.brand)!,
-              categoryId: catIds.get(p.category)!,
-              tagline: buildTagline(p.archetype),
-              description: buildDescription(p.copy, { name: p.name, specs: p.specs }, p.archetype),
-              price: p.price,
-              compareAtPrice: p.compareAt ?? null,
-              specs: p.specs,
-              optionKey: p.optionKey ?? null,
-              colorName: p.color?.name ?? null,
-              colorHex: p.color?.hex ?? null,
-              styleGroup: p.styleGroup ?? null,
-              featured: !!p.featured,
-              isNew: !!p.isNew,
-              isDemo: true,
-              position: i,
-              // stagger creation dates so "newest" sorting is meaningful
-              createdAt: new Date(Date.now() - (p.isNew ? i : 60 + i) * 86400000),
-            })
-            .returning({ id: s.products.id })
-            .get();
-          p.variants.forEach((v, j) => {
-            tx.insert(s.productVariants)
-              .values({
-                productId: row.id,
-                sku: v.value ? `${p.sku}-${v.value.replace(/[^a-zA-Z0-9]+/g, "")}` : p.sku,
-                optionValue: v.value,
-                price: v.price ?? null,
-                stock: v.stock,
-                position: j,
-              })
-              .run();
-          });
-          [1, 2, 3, 4].forEach((view) => {
-            tx.insert(s.productImages).values({ productId: row.id, url: `/demo/products/${p.slug}/${view}.svg`, alt: p.name, position: view }).run();
-          });
-        });
-        demoPosts.forEach((post) => {
-          tx.insert(s.posts)
-            .values({
-              slug: post.slug,
-              title: post.title,
-              excerpt: post.excerpt,
-              body: post.body,
-              topic: post.topic,
-              cover: post.cover,
-              readingMinutes: post.readingMinutes,
-              isDemo: true,
-              publishedAt: new Date(Date.now() - post.daysAgo * 86400000),
-            })
-            .run();
-        });
-      });
+      await runBatch(db, demoStatements(db));
       log(`✓ Demo catalog: ${demoCategories.length} categories, ${demoBrands.length} brands, ${demoProducts.length} products, ${demoPosts.length} articles`);
     }
+    demo = true;
   }
-  seedStoreCatalog(db, log);
+  const storeProducts = await seedStoreCatalog(db, new Set(state.storeProducts), log);
+
+  const next: SeedState = { demo, storeProducts };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [] })) {
+    await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
+  }
   log("✓ Seed complete");
 }

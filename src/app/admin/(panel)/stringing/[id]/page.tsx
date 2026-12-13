@@ -20,11 +20,11 @@ const tension = (kg: number) => `${kg} kg · ${kgToLbs(kg)} lbs`;
 
 export default async function StringingJobAdmin({ params, searchParams }: PageProps<"/admin/stringing/[id]">) {
   await requireStaff();
-  const j = getJobById(Number((await params).id));
+  const j = await getJobById(Number((await params).id));
   if (!j) notFound();
   const pendingString = j.paymentStatus !== "paid" && hasStringOnRequest(j.items);
   const sp = await searchParams;
-  const events = getJobEvents(j.id);
+  const events = await getJobEvents(j.id);
   const options = JOB_NEXT[j.status];
   const closed = !options.length;
 

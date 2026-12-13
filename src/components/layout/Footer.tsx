@@ -11,9 +11,9 @@ import { InstagramIcon } from "@/components/brand/SocialIcons";
 const PAYMENTS = ["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"];
 const CARRIERS = ["bpost", "DHL"];
 
-export function Footer({ locale, categories }: { locale: Locale; categories: CategoryNode[] }) {
+export async function Footer({ locale, categories }: { locale: Locale; categories: CategoryNode[] }) {
   const { d, href } = getI18n(locale);
-  const { store } = getSettings();
+  const { store } = await getSettings();
   const hasContact = !!(store.email || store.phone || store.address);
   const col = "t-eyebrow mb-5 text-chalk/50";
   const link = "text-[0.9375rem] text-chalk/80 transition-colors hover:text-optic";

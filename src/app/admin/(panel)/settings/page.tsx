@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   await requireAdminRole();
   const sp = await searchParams;
-  const { store, shipping, policies, stringing: st } = getSettings();
+  const { store, shipping, policies, stringing: st } = await getSettings();
   const price = (name: string, label: string, value: number, toggle?: { name: string; on: boolean }) => (
     <div>
       <Label htmlFor={`st-${name}`}>{label}</Label>

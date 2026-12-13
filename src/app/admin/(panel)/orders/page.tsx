@@ -20,9 +20,9 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
   else if (status) where.push(eq(s.orders.status, status as (typeof ORDER_STATUSES)[number]));
   if (q) where.push(or(like(s.orders.number, `%${q}%`), like(s.orders.email, `%${q}%`), like(s.orders.customerName, `%${q}%`))!);
   const cond = where.length ? and(...where) : undefined;
-  const total = db.select({ n: count() }).from(s.orders).where(cond).get()!.n;
-  const rows = db.select().from(s.orders).where(cond).orderBy(desc(s.orders.createdAt)).limit(PER).offset((page - 1) * PER).all();
-  const counts = new Map(db.select({ st: s.orders.status, n: count() }).from(s.orders).groupBy(s.orders.status).all().map((r) => [r.st, r.n]));
+  const total = (await db.select({ n: count() }).from(s.orders).where(cond).get())!.n;
+  const rows = await db.select().from(s.orders).where(cond).orderBy(desc(s.orders.createdAt)).limit(PER).offset((page - 1) * PER).all();
+  const counts = new Map((await db.select({ st: s.orders.status, n: count() }).from(s.orders).groupBy(s.orders.status).all()).map((r) => [r.st, r.n]));
   const tabs = [
     { v: "", label: "All", n: [...counts.values()].reduce((a, b) => a + b, 0) },
     { v: "paid", label: "To fulfil", n: (counts.get("paid") ?? 0) + (counts.get("processing") ?? 0) },

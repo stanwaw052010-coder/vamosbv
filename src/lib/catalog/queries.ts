@@ -11,10 +11,10 @@ const allCategoryRows = cache(() =>
   db.select().from(s.categories).orderBy(s.categories.position).all(),
 );
 
-export const getCategoryTree = cache((locale: Locale): CategoryNode[] => {
-  const rows = allCategoryRows();
+export const getCategoryTree = cache(async (locale: Locale): Promise<CategoryNode[]> => {
+  const rows = await allCategoryRows();
   const counts = new Map<number, number>();
-  for (const r of db
+  for (const r of await db
     .select({ categoryId: s.products.categoryId, n: sql<number>`count(*)` })
     .from(s.products)
     .where(eq(s.products.status, "active"))
@@ -65,21 +65,21 @@ export const getBrands = cache(() => db.select().from(s.brands).orderBy(s.brands
 
 // ─── Products ───────────────────────────────────────────────────────────────
 /** Every active product, summarised for the given locale. Memoised per request. */
-export const getAllProducts = cache((locale: Locale): ProductSummary[] => {
-  const products = db.select().from(s.products).where(eq(s.products.status, "active")).all();
+export const getAllProducts = cache(async (locale: Locale): Promise<ProductSummary[]> => {
+  const products = await db.select().from(s.products).where(eq(s.products.status, "active")).all();
   if (!products.length) return [];
   const ids = products.map((p) => p.id);
-  const brands = new Map(db.select().from(s.brands).all().map((b) => [b.id, b]));
-  const cats = new Map(allCategoryRows().map((c) => [c.id, c]));
-  const variants = db.select().from(s.productVariants).where(inArray(s.productVariants.productId, ids)).orderBy(s.productVariants.position).all();
-  const images = db.select().from(s.productImages).where(inArray(s.productImages.productId, ids)).orderBy(s.productImages.position).all();
-  const ratings = db
+  const brands = new Map((await db.select().from(s.brands).all()).map((b) => [b.id, b]));
+  const cats = new Map((await allCategoryRows()).map((c) => [c.id, c]));
+  const variants = await db.select().from(s.productVariants).where(inArray(s.productVariants.productId, ids)).orderBy(s.productVariants.position).all();
+  const images = await db.select().from(s.productImages).where(inArray(s.productImages.productId, ids)).orderBy(s.productImages.position).all();
+  const ratings = await db
     .select({ productId: s.reviews.productId, avg: sql<number>`avg(${s.reviews.rating})`, n: sql<number>`count(*)` })
     .from(s.reviews)
     .where(eq(s.reviews.status, "approved"))
     .groupBy(s.reviews.productId)
     .all();
-  const sales = db
+  const sales = await db
     .select({ productId: s.orderItems.productId, n: sql<number>`sum(${s.orderItems.quantity})` })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
@@ -159,8 +159,8 @@ function group<T, K>(rows: T[], key: (r: T) => K) {
   return m;
 }
 
-export function productsByIds(locale: Locale, ids: number[]): ProductSummary[] {
-  const all = getAllProducts(locale);
+export async function productsByIds(locale: Locale, ids: number[]): Promise<ProductSummary[]> {
+  const all = await getAllProducts(locale);
   const byId = new Map(all.map((p) => [p.id, p]));
   return ids.map((id) => byId.get(id)).filter((p): p is ProductSummary => !!p);
 }
@@ -173,20 +173,20 @@ export type ProductDetail = ProductSummary & {
   colourways: { slug: string; colorHex: string | null; colorName: string | null; current: boolean }[];
 };
 
-export const getProductDetail = cache((locale: Locale, slug: string): ProductDetail | null => {
-  const row = db.select().from(s.products).where(and(eq(s.products.slug, slug), eq(s.products.status, "active"))).get();
+export const getProductDetail = cache(async (locale: Locale, slug: string): Promise<ProductDetail | null> => {
+  const row = await db.select().from(s.products).where(and(eq(s.products.slug, slug), eq(s.products.status, "active"))).get();
   if (!row) return null;
-  const summary = getAllProducts(locale).find((p) => p.id === row.id);
+  const summary = (await getAllProducts(locale)).find((p) => p.id === row.id);
   if (!summary) return null;
-  const images = db.select().from(s.productImages).where(eq(s.productImages.productId, row.id)).orderBy(s.productImages.position).all();
-  const cats = new Map(allCategoryRows().map((c) => [c.id, c]));
+  const images = await db.select().from(s.productImages).where(eq(s.productImages.productId, row.id)).orderBy(s.productImages.position).all();
+  const cats = new Map((await allCategoryRows()).map((c) => [c.id, c]));
   const cat = cats.get(row.categoryId);
   const parent = cat?.parentId ? cats.get(cat.parentId) : undefined;
   const breadcrumbs = [] as ProductDetail["breadcrumbs"];
   if (parent) breadcrumbs.push({ slug: parent.slug, name: tr(parent.name, locale), path: `/shop/${parent.slug}` });
   if (cat) breadcrumbs.push({ slug: cat.slug, name: tr(cat.name, locale), path: parent ? `/shop/${parent.slug}/${cat.slug}` : `/shop/${cat.slug}` });
   const colourways = row.styleGroup
-    ? getAllProducts(locale)
+    ? (await getAllProducts(locale))
         .filter((p) => p.styleGroup === row.styleGroup)
         .map((p) => ({ slug: p.slug, colorHex: p.colorHex, colorName: p.colorName, current: p.id === row.id }))
     : [];
@@ -209,8 +209,8 @@ export const getApprovedReviews = cache((productId: number) =>
     .all(),
 );
 
-export function relatedProducts(locale: Locale, product: ProductSummary, limit = 8): ProductSummary[] {
-  const all = getAllProducts(locale).filter((p) => p.id !== product.id);
+export async function relatedProducts(locale: Locale, product: ProductSummary, limit = 8): Promise<ProductSummary[]> {
+  const all = (await getAllProducts(locale)).filter((p) => p.id !== product.id);
   const score = (p: ProductSummary) =>
     (p.categoryId === product.categoryId ? 4 : 0) + (p.topCategorySlug === product.topCategorySlug ? 2 : 0) + (p.brandSlug === product.brandSlug ? 1 : 0) + (p.stock > 0 ? 1 : 0);
   return all
@@ -221,8 +221,8 @@ export function relatedProducts(locale: Locale, product: ProductSummary, limit =
     .map((x) => x.p);
 }
 
-export function bestsellers(locale: Locale, limit = 8): ProductSummary[] {
-  const all = getAllProducts(locale);
+export async function bestsellers(locale: Locale, limit = 8): Promise<ProductSummary[]> {
+  const all = await getAllProducts(locale);
   return [...all]
     .sort((a, b) => b.sales - a.sales || Number(b.featured) - Number(a.featured) || a.position - b.position)
     .slice(0, limit);
@@ -238,11 +238,11 @@ function normalize(s: string) {
 }
 
 /** Lightweight relevance search across names, brands, categories, SKUs and taglines in every language. */
-export function searchProducts(locale: Locale, query: string): ProductSummary[] {
+export async function searchProducts(locale: Locale, query: string): Promise<ProductSummary[]> {
   const terms = normalize(query).split(/\s+/).filter((t) => t.length > 0);
   if (!terms.length) return [];
-  const all = getAllProducts(locale);
-  const cats = allCategoryRows();
+  const all = await getAllProducts(locale);
+  const cats = await allCategoryRows();
   const catText = new Map<number, string>();
   for (const c of cats) {
     const parent = c.parentId ? cats.find((x) => x.id === c.parentId) : undefined;
@@ -267,10 +267,10 @@ export function searchProducts(locale: Locale, query: string): ProductSummary[] 
   return scored.map((x) => x.p);
 }
 
-export function searchCategories(locale: Locale, query: string) {
+export async function searchCategories(locale: Locale, query: string) {
   const q = normalize(query).trim();
   if (q.length < 2) return [];
-  const tree = getCategoryTree(locale);
+  const tree = await getCategoryTree(locale);
   const out: { name: string; path: string }[] = [];
   for (const root of tree) {
     if (normalize(root.name).includes(q)) out.push({ name: root.name, path: `/shop/${root.slug}` });

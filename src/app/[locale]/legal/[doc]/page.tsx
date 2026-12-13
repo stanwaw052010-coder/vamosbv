@@ -25,7 +25,7 @@ export default async function LegalPage({ params }: PageProps<"/[locale]/legal/[
   if (!isDoc(doc)) notFound();
   const { d, href } = getI18n(locale);
   const title = doc === "privacy" ? d.legal.privacyTitle : d.legal.termsTitle;
-  const body = getSettings().policies[doc];
+  const body = (await getSettings()).policies[doc];
   return (
     <>
       <PageIntro title={title} crumbs={[{ label: d.product.home, href: href("/") }, { label: title }]} />

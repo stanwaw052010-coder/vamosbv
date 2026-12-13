@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account/
 
 export default async function ProfilePage({ params }: PageProps<"/[locale]/account/profile">) {
   const user = await requireAccountUser(await resolveLocale(params), "/account/profile");
-  const a = defaultAddress(user.id);
+  const a = await defaultAddress(user.id);
   return (
     <div className="space-y-6">
       <ProfileForm user={{ name: user.name, email: user.email, phone: user.phone, verified: !!user.emailVerifiedAt }} />

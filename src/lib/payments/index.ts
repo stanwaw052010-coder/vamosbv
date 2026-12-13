@@ -13,7 +13,7 @@ import { ephemeralStorage } from "@/lib/storage";
 export type ProviderId = "stripe" | "demo";
 
 export function activeProvider(): ProviderId {
-  // Orders on ephemeral storage can vanish, so real payments are never taken there (see lib/storage).
+  // Orders in a self-resetting database can vanish, so real payments are never taken there (see lib/storage).
   if (ephemeralStorage) return "demo";
   return process.env.PAYMENT_PROVIDER === "stripe" && process.env.STRIPE_SECRET_KEY ? "stripe" : "demo";
 }

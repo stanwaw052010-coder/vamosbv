@@ -13,7 +13,7 @@ export default async function PostEditor({ params, searchParams }: PageProps<"/a
   await requireStaff();
   const { id } = await params;
   const sp = await searchParams;
-  const p = id === "new" ? null : db.select().from(s.posts).where(eq(s.posts.id, Number(id))).get();
+  const p = id === "new" ? null : await db.select().from(s.posts).where(eq(s.posts.id, Number(id))).get();
   if (id !== "new" && !p) notFound();
   const cover = p ? p.coverImage || (p.cover ? `/demo/posts/${p.slug}/1.svg` : null) : null;
   return (

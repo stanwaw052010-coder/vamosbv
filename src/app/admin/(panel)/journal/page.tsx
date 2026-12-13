@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Journal" };
 export default async function JournalAdmin({ searchParams }: PageProps<"/admin/journal">) {
   await requireStaff();
   const sp = await searchParams;
-  const rows = db.select().from(s.posts).orderBy(desc(s.posts.publishedAt)).all();
+  const rows = await db.select().from(s.posts).orderBy(desc(s.posts.publishedAt)).all();
   const langs = (t: Record<string, string | undefined>) => ["en", "nl", "de", "fr", "ru"].filter((l) => t[l]?.trim());
   return (
     <AdminPage title="Journal" description="Articles for the blog. Translations are optional — missing languages fall back to English with a notice." actions={<ButtonLink href="/admin/journal/new" size="sm"><Plus className="h-4 w-4" /> New article</ButtonLink>}>

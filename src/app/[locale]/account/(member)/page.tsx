@@ -17,12 +17,12 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
   const user = await requireAccountUser(locale, "/account");
-  const orders = ordersForUser(user.id);
+  const orders = await ordersForUser(user.id);
   const recent = orders.slice(0, 3);
-  const address = defaultAddress(user.id);
+  const address = await defaultAddress(user.id);
   const tiles = [
     { href: href("/account/orders"), icon: Package, label: d.account.orders, value: String(orders.length) },
-    { href: href("/wishlist"), icon: Heart, label: d.wishlist.title, value: String(wishlistCount(user.id)) },
+    { href: href("/wishlist"), icon: Heart, label: d.wishlist.title, value: String(await wishlistCount(user.id)) },
     { href: href("/account/profile"), icon: MapPin, label: d.account.address, value: address ? `${address.city}, ${address.country}` : "—" },
   ];
   return (
@@ -50,7 +50,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
         </div>
         <div className="mt-5">
           {recent.length ? (
-            <OrderList orders={recent} locale={locale} counts={itemCounts(recent.map((o) => o.id))} />
+            <OrderList orders={recent} locale={locale} counts={await itemCounts(recent.map((o) => o.id))} />
           ) : (
             <div className="rounded-[10px] border border-dashed border-line-strong p-10 text-center">
               <p className="text-ink-soft">{d.account.noOrders}</p>

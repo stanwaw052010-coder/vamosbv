@@ -13,7 +13,7 @@ import { site } from "@/config/site";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/journal/[slug]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
-  const post = getPost(locale, (await params).slug);
+  const post = await getPost(locale, (await params).slug);
   if (!post) return {};
   return {
     title: post.title,
@@ -26,10 +26,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/journal/
 export default async function ArticlePage({ params }: PageProps<"/[locale]/journal/[slug]">) {
   const locale = await resolveLocale(params);
   const { slug } = await params;
-  const post = getPost(locale, slug);
+  const post = await getPost(locale, slug);
   if (!post) notFound();
   const { d, fmt, href } = getI18n(locale);
-  const more = getPosts(locale).filter((p) => p.slug !== slug).slice(0, 3);
+  const more = (await getPosts(locale)).filter((p) => p.slug !== slug).slice(0, 3);
   const ld = {
     "@context": "https://schema.org",
     "@type": "Article",

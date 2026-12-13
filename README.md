@@ -8,7 +8,7 @@ Online tennis store with a racket stringing service, built for Belgium and the r
 
 ## Quick start
 
-Requirements: **Node.js 22** (LTS), npm. No external database is needed: the store uses SQLite.
+Requirements: **Node.js 22** (LTS), npm. Locally no external database is needed: the store uses an SQLite file. On Vercel it uses a hosted Turso database and Vercel Blob for photos (see [Deployment](#deployment)).
 
 ```bash
 npm install
@@ -33,13 +33,13 @@ npm start                      # serves on port 3000 (use PORT=8080 npm start to
 | Script | What it does |
 |---|---|
 | `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / server |
+| `npm run build` / `npm start` | Production build / server. With `TURSO_DATABASE_URL` set, the build first migrates and seeds the hosted database (`scripts/prepare-db.ts`) |
 | `npm run typecheck` | Generates route types and runs `tsc` |
 | `npm run setup` | `db:migrate` + `db:seed` |
-| `npm run db:migrate` | Applies SQL migrations in `drizzle/` (also applied automatically on first connection) |
-| `npm run db:seed` | Settings, first admin, demo catalogue (skips the catalogue if products already exist) |
+| `npm run db:migrate` | Applies SQL migrations in `drizzle/` (also applied automatically on first connection to a local file; a Turso database is migrated by the build) |
+| `npm run db:seed` | Settings, first admin (while the store has none), the store's own string reels and the demo catalogue (once, on an empty store). What was added once is not added again after it was deleted in the admin |
 | `npm run db:seed -- --empty` | Settings and admin only: start with an empty catalogue |
-| `npm run db:reset` | **Deletes** the database and seeds it again (`-- --empty` for a clean store) |
+| `npm run db:reset` | **Deletes** the local database and seeds it again (`-- --empty` for a clean store). Refuses to run when `TURSO_DATABASE_URL` is set |
 | `npm run db:generate` | Generates a new migration after changing `src/lib/db/schema.ts` |
 | `npx tsx scripts/og-image.ts` | Regenerates `public/brand/og.png` (social preview image) from the logo |
 
@@ -53,9 +53,11 @@ All secrets are read on the server only. None are exposed to the browser (only `
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | yes | Public URL, e.g. `https://www.example.be`. Used for SEO, sitemap, emails and payment return URLs. |
 | `NEXT_PUBLIC_DEMO_MODE` | yes | `true` shows demo banners and blocks indexing (`robots.txt: Disallow: /`). Set to `false` in production. |
-| `DATABASE_PATH` | no | SQLite file. Default `./data/store.db`. |
-| `UPLOADS_DIR` | no | Folder for uploaded photos. Default `./storage/uploads`. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account. Set before `npm run setup`. |
+| `DATABASE_PATH` | no | SQLite file. Default `./data/store.db`. Not used with Turso. |
+| `UPLOADS_DIR` | no | Folder for uploaded photos. Default `./storage/uploads`. Not used with Vercel Blob. |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | on Vercel | Hosted Turso (libSQL) database, e.g. `libsql://vamos-<org>.turso.io`. Added by Vercel → Storage → Turso. Without it, Vercel runs the self-resetting preview. |
+| `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store (public access) for photos uploaded in the admin. Added by Vercel → Storage → Blob. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account, created once while the store has no admin. Set before `npm run setup` or the first Turso deployment. With Turso or demo mode off, the password must be your own, 12+ characters (the default is public). |
 | `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | for Stripe | `whsec_…` of the webhook endpoint (see below) |
@@ -157,23 +159,39 @@ Roles: **customer** (storefront only), **staff** (everything except settings and
 | Settings *(admin)* | Store details (legal name, VAT, address…), shipping zones and rates, free-shipping threshold, returns/terms/privacy texts |
 | Users *(admin)* | Roles, create staff accounts |
 
-Uploaded images are stored in `storage/uploads/` and served at `/uploads/…`.
+Uploaded images are converted to WebP and stored in Vercel Blob when it is connected (`BLOB_READ_WRITE_TOKEN`), otherwise in `storage/uploads/` and served at `/uploads/…`.
 
 ---
 
 ## Deployment
 
-The app needs a **Node.js server with a persistent disk**, because the SQLite database and uploaded photos are files. Good fits: a VPS (Hetzner, OVH, DigitalOcean) behind Nginx/Caddy, Render or Railway with a volume, Fly.io with a volume, or Docker.
+The store keeps its data either in hosted services (Vercel) or on a server's own disk.
+
+### Vercel + Turso + Vercel Blob
+
+Vercel has no persistent disk, so the data lives in hosted services:
+- **Database: [Turso](https://turso.tech)** (libSQL, SQLite-compatible): `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`.
+- **Photos uploaded in the admin: Vercel Blob** (a store with public access): `BLOB_READ_WRITE_TOKEN`.
+
+Setup:
+1. Vercel → project → **Storage** → create a **Turso** database in a European location and connect it to the project. It adds `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (check Settings → Environment Variables; if the integration used other names, add these two by hand).
+2. **Storage** → create a **Blob** store with **public** access and connect it. It adds `BLOB_READ_WRITE_TOKEN`.
+3. Settings → Environment Variables: `ADMIN_EMAIL` and `ADMIN_PASSWORD` (your own, 12+ characters, not the default). Without them the build stops before creating the first admin and the previous deployment stays live.
+4. Settings → Functions → **Function Region**: the Vercel region in the same city as the Turso database (Frankfurt → `fra1`, Dublin/Ireland → `dub1`, …). A page makes several database queries one after another, so server and database must be close.
+5. Redeploy. The build log shows the `prepare-db` lines: migrations applied, admin created, catalogue seeded.
+
+What the build does: `npm run build` runs `scripts/prepare-db.ts` before `next build`. With `TURSO_DATABASE_URL` set it applies pending migrations and seeds what is missing: settings, the first admin (only while the store has no admin), the store's own string reels and, in demo mode, the demo catalogue (once, on an empty store). A `seed` row in the settings table remembers what was added, so products or admins deleted in the admin do not come back with the next deployment. Every deployment environment whose variables point at this database (Production, Preview) migrates it: connect the database to Production only, or give Preview its own database, if branches change the schema.
+
+Without these services Vercel falls back to a **self-resetting preview**:
+- no Turso: each server instance creates its own database in `/tmp/vamos/` from the demo catalogue; orders, accounts and admin changes last only as long as that instance; real payments are switched off and the admin shows a "Preview hosting" warning;
+- no Blob: uploaded photos are kept only by the instance that received them, and the admin says so.
+
+Backups: the database is in Turso (see the backup and restore options of your Turso plan); the Turso CLI can dump it at any time (`turso db shell <database> .dump > backup.sql`). Uploaded photos are in the Blob store.
+
+### Own server
+
+A Node.js server with a **persistent disk** needs no hosted service: the SQLite database and uploaded photos are files. Good fits: a VPS (Hetzner, OVH, DigitalOcean) behind Nginx/Caddy, Render or Railway with a volume, Fly.io with a volume, or Docker.
 Paths can be changed with `DATABASE_PATH` and `UPLOADS_DIR` (e.g. to a mounted volume).
-
-### Vercel (preview only)
-
-Vercel has no persistent disk: only `/tmp` is writable, it belongs to one server instance and is wiped when that instance stops. On Vercel (`VERCEL` is set) the store therefore runs as a **self-resetting preview**:
-- each new server instance creates its own database in `/tmp/vamos/` and fills it with the demo catalogue;
-- orders, accounts, admin changes and uploaded photos last only as long as that instance, and are not shared between instances;
-- real payments are switched off (Stripe keys are ignored) and the admin shows a "Preview hosting" warning.
-
-This is good for showing the design and the flows. Do **not** run the live store there. A live store on Vercel would first need a hosted database (e.g. Turso or Postgres) and object storage for photos (e.g. Vercel Blob), which is a code change.
 
 Persist and back up:
 - `data/store.db` (plus `-wal`/`-shm` while running). For a consistent online backup run `sqlite3 data/store.db ".backup backup.db"`.
@@ -186,7 +204,7 @@ Run a single instance: the login rate limiter is in-memory.
 ## Going live
 
 1. Settings: fill in **Admin → Settings**: legal name, VAT number, address, email and phone, shipping rates per zone and the free-shipping threshold (tick *confirmed*), returns policy, terms, privacy policy.
-2. Catalogue: start with `npm run db:reset -- --empty` (or archive the demo products), then add real brands, categories and products with real photos. The store's own 9 string reels are seeded in both cases as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
+2. Catalogue: start with `npm run db:reset -- --empty` on your own server, or set `NEXT_PUBLIC_DEMO_MODE=false` before the first deployment with Turso, or archive the demo products later (Admin → Products → filter *Demo products* → tick them → set the status to *archived*). Then add real brands, categories and products with real photos. The store’s own 9 string reels are seeded in every case as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
 3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
 4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
 5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Then open **Admin → Email log → Delivery check** and send a test email: it shows at once whether Gmail accepted it, or the exact error. Gmail often files emails that an account sends to itself under *Sent* rather than the Inbox, so point staff alerts at another address with `STORE_NOTIFICATIONS_EMAIL` if they should land in an inbox. Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
@@ -207,7 +225,7 @@ src/
   app/api/             search, cart pricing, checkout, pickup points, wishlist, Stripe webhook
   app/actions/         server actions (auth, payment, contact, reviews)
   components/          UI by area (layout, catalog, product, cart, checkout, account, stringing, admin…)
-  lib/db/              Drizzle schema + SQLite connection
+  lib/db/              Drizzle schema + libSQL connection (local SQLite file or Turso), seed
   lib/commerce/        pricing, orders, shipping, pickup points
   lib/stringing/       booking pricing, tension maths, string and racket recommendations
   lib/catalog/store-catalog.ts  the store's real products (string reels), seeded as "price on request"
@@ -217,7 +235,7 @@ src/
   lib/demo/            demo catalogue, copy and journal posts
   lib/renders/         SVG render engine for the demo product illustrations
 drizzle/               SQL migrations
-scripts/               migrate, seed, reset, og-image
+scripts/               migrate, seed, reset, prepare-db (build step for Turso), og-image
 storage/uploads/       uploaded images (not in git)
 ```
 
@@ -232,7 +250,7 @@ storage/uploads/       uploaded images (not in git)
 - The bpost pick-up point lookup is a stub (demo points) until bpost partner API access is available. The DHL lookup works with `DHL_API_KEY`.
 - Shipping costs come from the rate table in Settings, not from live carrier quotes, and labels are not generated (no carrier contract API yet).
 - The admin UI is English only (the storefront and emails are in 5 languages).
-- The rate limiter is in-memory, so run a single instance.
+- The rate limiter (login, contact form, test email) is in-memory. On a single server it is exact; on Vercel each server instance counts on its own, so the limits are looser.
 - Customers can delete their account themselves, but there is no self-service data export yet: handle such GDPR requests manually. Customers cannot change the email of their account themselves (they write to the store).
 - VAT uses one rate, Belgian 21% (`src/config/site.ts`). Cross-border EU B2C sales above the €10,000 OSS threshold need destination-country VAT, which is not computed yet.
 - Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products. The real string reels (Luxilon, Babolat, Solinco, Yonex, Signum Pro) use the store's own photos.

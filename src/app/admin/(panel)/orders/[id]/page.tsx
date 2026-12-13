@@ -24,11 +24,11 @@ const NEXT: Record<string, string[]> = {
 
 export default async function OrderAdmin({ params, searchParams }: PageProps<"/admin/orders/[id]">) {
   await requireStaff();
-  const o = getOrderById(Number((await params).id));
+  const o = await getOrderById(Number((await params).id));
   if (!o) notFound();
   const sp = await searchParams;
-  const items = getOrderItems(o.id);
-  const events = getOrderEvents(o.id);
+  const items = await getOrderItems(o.id);
+  const events = await getOrderEvents(o.id);
   const a = o.shippingAddress;
   const options = NEXT[o.status] ?? [];
   return (

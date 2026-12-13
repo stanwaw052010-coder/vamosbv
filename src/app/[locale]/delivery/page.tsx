@@ -28,7 +28,7 @@ function Block({ icon: Icon, title, children }: { icon: typeof Truck; title: str
 export default async function DeliveryPage({ params }: PageProps<"/[locale]/delivery">) {
   const locale = await resolveLocale(params);
   const { d, fmt, money, href } = getI18n(locale);
-  const { shipping, policies } = getSettings();
+  const { shipping, policies } = await getSettings();
   const methods = shipping.methods.filter((m) => m.enabled);
   const regions = new Intl.DisplayNames([intlLocale[locale]], { type: "region" });
   const zoneLabel = (countries: string[]) => (countries.length <= 3 ? countries.map((c) => regions.of(c) ?? c).join(", ") : null);

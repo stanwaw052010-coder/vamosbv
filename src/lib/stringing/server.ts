@@ -61,8 +61,8 @@ function toOption(p: ProductSummary): StringOption {
  * Strings from the live catalogue that can be used for stringing (active products in the Strings category).
  * Order: available first, the store's own strings before demo ones, priced before "price on request", cheapest first.
  */
-export function stringOptions(locale: Locale): StringOption[] {
-  return getAllProducts(locale)
+export async function stringOptions(locale: Locale): Promise<StringOption[]> {
+  return (await getAllProducts(locale))
     .filter(isStringProduct)
     .map(toOption)
     .sort(
@@ -74,8 +74,8 @@ export function stringOptions(locale: Locale): StringOption[] {
     );
 }
 
-export function stringingPricing(): StringingPricing {
-  const c = getSettings().stringing;
+export async function stringingPricing(): Promise<StringingPricing> {
+  const c = (await getSettings()).stringing;
   return {
     confirmed: c.confirmed,
     labour: c.labour,
@@ -88,12 +88,12 @@ export function stringingPricing(): StringingPricing {
   };
 }
 
-function newNumber() {
+async function newNumber() {
   const d = new Date();
   const stamp = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   for (let i = 0; i < 10; i++) {
     const n = `ST${stamp}-${randomInt(1000, 9999)}`;
-    if (!db.select({ id: s.stringingJobs.id }).from(s.stringingJobs).where(eq(s.stringingJobs.number, n)).get()) return n;
+    if (!await db.select({ id: s.stringingJobs.id }).from(s.stringingJobs).where(eq(s.stringingJobs.number, n)).get()) return n;
   }
   return `ST${stamp}-${randomBytes(3).toString("hex").toUpperCase()}`;
 }
@@ -116,19 +116,21 @@ export type CreateJobResult = { ok: true; job: StringingJob } | { ok: false; err
 
 /** Creates a stringing job. Prices are recomputed here from the catalogue and the settings. */
 export async function createStringingJob(input: BookingInput, userId: number | null): Promise<CreateJobResult> {
-  const cfg = getSettings().stringing;
+  const cfg = (await getSettings()).stringing;
   if (!cfg.enabled) return { ok: false, error: "disabled" };
   if ((input.dropOff === "store" && !cfg.dropOff.inStore) || (input.dropOff === "post" && !cfg.dropOff.byPost)) return { ok: false, error: "dropoff" };
-  const strings = new Map(stringOptions(input.locale).map((o) => [o.id, o]));
-  const priced = priceBooking(input, strings, stringingPricing());
+  const strings = new Map((await stringOptions(input.locale)).map((o) => [o.id, o]));
+  const priced = priceBooking(input, strings, await stringingPricing());
   if (!priced.ok) return priced;
   const q = priced.quote;
 
-  const job = db.transaction((tx) => {
-    const row = tx
+  // Picked before the transaction: it reads through its own connection.
+  const number = await newNumber();
+  const job = await db.transaction(async (tx) => {
+    const row = await tx
       .insert(s.stringingJobs)
       .values({
-        number: newNumber(),
+        number,
         accessToken: randomBytes(24).toString("base64url"),
         userId,
         email: input.email.toLowerCase(),
@@ -149,24 +151,24 @@ export async function createStringingJob(input: BookingInput, userId: number | n
       })
       .returning()
       .get();
-    tx.insert(s.stringingEvents).values({ jobId: row.id, status: "requested", note: "Booked online", actor: "customer" }).run();
+    await tx.insert(s.stringingEvents).values({ jobId: row.id, status: "requested", note: "Booked online", actor: "customer" }).run();
     return row;
   });
 
-  await sendEmail({ to: job.email, ...stringingBookedEmail(job), kind: "stringing_booked" });
-  const staff = process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email;
-  if (staff) await sendEmail({ to: staff, ...stringingStaffEmail(job), kind: "staff_stringing", replyTo: job.email });
+  await sendEmail({ to: job.email, ...await stringingBookedEmail(job), kind: "stringing_booked" });
+  const staff = process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email;
+  if (staff) await sendEmail({ to: staff, ...await stringingStaffEmail(job), kind: "staff_stringing", replyTo: job.email });
   return { ok: true, job };
 }
 
-export const getJobByNumber = (number: string) => db.select().from(s.stringingJobs).where(eq(s.stringingJobs.number, number)).get() ?? null;
-export const getJobById = (id: number) => db.select().from(s.stringingJobs).where(eq(s.stringingJobs.id, id)).get() ?? null;
+export const getJobByNumber = async (number: string) => await db.select().from(s.stringingJobs).where(eq(s.stringingJobs.number, number)).get() ?? null;
+export const getJobById = async (id: number) => await db.select().from(s.stringingJobs).where(eq(s.stringingJobs.id, id)).get() ?? null;
 export const getJobEvents = (jobId: number) => db.select().from(s.stringingEvents).where(eq(s.stringingEvents.jobId, jobId)).orderBy(s.stringingEvents.createdAt, s.stringingEvents.id).all();
 export const jobsForUser = (userId: number) => db.select().from(s.stringingJobs).where(eq(s.stringingJobs.userId, userId)).orderBy(desc(s.stringingJobs.createdAt)).all();
 
 /** A job the visitor may see: by its access token, or because it belongs to the signed-in customer. */
-export function jobForViewer(number: string, token: string | null, userId: number | null) {
-  const j = getJobByNumber(number);
+export async function jobForViewer(number: string, token: string | null, userId: number | null) {
+  const j = await getJobByNumber(number);
   if (!j) return null;
   const tokenOk = !!token && token.length === j.accessToken.length && token === j.accessToken;
   if (!tokenOk && !(userId && j.userId === userId)) return null;
@@ -177,16 +179,16 @@ export function jobForViewer(number: string, token: string | null, userId: numbe
 const NOTIFY: StringingStatus[] = ["received", "ready", "completed", "cancelled"];
 
 export async function setJobStatus(id: number, status: StringingStatus, opts: { actor: string; note?: string | null; notify: boolean; tracking?: string | null }) {
-  const j = getJobById(id);
+  const j = await getJobById(id);
   if (!j) return null;
-  db.transaction((tx) => {
-    tx.update(s.stringingJobs)
+  await db.transaction(async (tx) => {
+    await tx.update(s.stringingJobs)
       .set({ status, trackingNumber: opts.tracking ?? j.trackingNumber, updatedAt: new Date() })
       .where(eq(s.stringingJobs.id, id))
       .run();
-    tx.insert(s.stringingEvents).values({ jobId: id, status, note: opts.note || null, actor: opts.actor }).run();
+    await tx.insert(s.stringingEvents).values({ jobId: id, status, note: opts.note || null, actor: opts.actor }).run();
   });
-  const updated = getJobById(id)!;
-  if (opts.notify && NOTIFY.includes(status)) await sendEmail({ to: updated.email, ...stringingStatusEmail(updated), kind: `stringing_${status}` });
+  const updated = (await getJobById(id))!;
+  if (opts.notify && NOTIFY.includes(status)) await sendEmail({ to: updated.email, ...await stringingStatusEmail(updated), kind: `stringing_${status}` });
   return updated;
 }

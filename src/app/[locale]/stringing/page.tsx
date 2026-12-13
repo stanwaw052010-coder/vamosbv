@@ -29,8 +29,8 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
   const locale = await resolveLocale(params);
   const { d, href, money, fmt } = getI18n(locale);
   const t = d.stringing;
-  const cfg = getSettings().stringing;
-  const strings = stringOptions(locale);
+  const cfg = (await getSettings()).stringing;
+  const strings = await stringOptions(locale);
   const cheapest = strings.filter((s) => s.available && !s.priceOnRequest).reduce<number | null>((m, s) => (m == null || s.price < m ? s.price : m), null);
   const turnaround = cfg.turnaround ? tr(cfg.turnaround, locale) : "";
   const instructions = cfg.instructions ? tr(cfg.instructions, locale) : "";

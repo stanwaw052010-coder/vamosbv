@@ -25,12 +25,12 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   const sp = await searchParams;
   const { d, href } = getI18n(locale);
   const t = d.stringing;
-  const settings = getSettings();
+  const settings = await getSettings();
   const cfg = settings.stringing;
   const user = await getCurrentUser();
-  const strings = stringOptions(locale);
+  const strings = await stringOptions(locale);
   const offered = new Set(strings.map((s) => s.id));
-  const all = getAllProducts(locale);
+  const all = await getAllProducts(locale);
 
   // Racket brands: the common ones plus every racket brand the shop sells.
   const shopBrands = all.filter((p) => p.specs.productType === "racket").map((p) => p.brand);
@@ -40,7 +40,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   // Prefill: ?repeat=<number>&t=<token> (book again), ?racket=<slug>, ?string=<slug>, ?tension=<kg>
   let initial: Draft[] = [];
   const repeat = str(sp.repeat);
-  const job = repeat ? jobForViewer(repeat, str(sp.t), user?.id ?? null) : null;
+  const job = repeat ? await jobForViewer(repeat, str(sp.t), user?.id ?? null) : null;
   if (job) {
     initial = job.items.map((i) =>
       newDraft({
@@ -84,7 +84,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
         {cfg.enabled ? (
           <BookingWizard
             strings={strings}
-            pricing={stringingPricing()}
+            pricing={await stringingPricing()}
             brands={brands}
             storeAddress={settings.store.address.trim()}
             turnaround={{ standard: cfg.turnaround ? tr(cfg.turnaround, locale) : "", express: cfg.express.turnaround ? tr(cfg.express.turnaround, locale) : "" }}

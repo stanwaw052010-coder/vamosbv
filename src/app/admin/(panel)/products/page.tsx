@@ -22,7 +22,7 @@ export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/
   const cat = Number(str("category")) || 0;
   const demo = str("demo");
   const page = Math.max(1, Number(sp.p) || 1);
-  const cats = categoryOptions();
+  const cats = await categoryOptions();
   const where: SQL[] = [];
   if (q) where.push(or(like(s.products.name, `%${q}%`), like(s.products.sku, `%${q}%`), like(s.products.slug, `%${q}%`))!);
   if (status === "active" || status === "draft" || status === "archived") where.push(eq(s.products.status, status));
@@ -30,8 +30,8 @@ export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/
   if (demo === "1") where.push(eq(s.products.isDemo, true));
   if (demo === "0") where.push(eq(s.products.isDemo, false));
   const cond = where.length ? and(...where) : undefined;
-  const total = db.select({ n: sql<number>`count(*)` }).from(s.products).where(cond).get()!.n;
-  const rows = db
+  const total = (await db.select({ n: sql<number>`count(*)` }).from(s.products).where(cond).get())!.n;
+  const rows = await db
     .select({
       id: s.products.id,
       name: s.products.name,

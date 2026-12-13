@@ -23,10 +23,10 @@ export async function POST(req: Request) {
       if (session.payment_status === "paid") await markOrderPaid(orderId, String(session.payment_intent ?? session.id), "stripe");
       break;
     case "checkout.session.async_payment_failed":
-      markPaymentFailed(orderId, "Payment failed (Stripe)");
+      await markPaymentFailed(orderId, "Payment failed (Stripe)");
       break;
     case "checkout.session.expired":
-      markPaymentFailed(orderId, "Checkout session expired (Stripe)");
+      await markPaymentFailed(orderId, "Checkout session expired (Stripe)");
       break;
   }
   return NextResponse.json({ received: true });

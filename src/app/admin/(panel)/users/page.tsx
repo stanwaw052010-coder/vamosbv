@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Users & staff" };
 export default async function Users({ searchParams }: PageProps<"/admin/users">) {
   const me = await requireAdminRole();
   const sp = await searchParams;
-  const rows = db
+  const rows = await db
     .select({ id: s.users.id, name: s.users.name, email: s.users.email, role: s.users.role, locale: s.users.locale, verifiedAt: s.users.emailVerifiedAt, createdAt: s.users.createdAt, orders: sql<number>`(select count(*) from orders o where o.user_id = ${s.users.id})` })
     .from(s.users)
     .orderBy(sql`case ${s.users.role} when 'admin' then 0 when 'staff' then 1 else 2 end`, desc(s.users.createdAt))

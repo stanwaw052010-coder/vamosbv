@@ -21,7 +21,7 @@ export async function changeJobStatus(form: FormData) {
   const id = Number(form.get("id"));
   const to = str(form, "return") || `/admin/stringing/${id}`;
   const status = z.enum(STRINGING_STATUSES as [StringingStatus, ...StringingStatus[]]).safeParse(form.get("status"));
-  const job = getJobById(id);
+  const job = await getJobById(id);
   if (!job || !status.success) return back(to, "Invalid status.", true);
   if (job.status === "completed" || job.status === "cancelled") return back(to, "This booking is closed.", true);
   const tracking = str(form, "tracking", 64);
@@ -38,12 +38,12 @@ export async function changeJobStatus(form: FormData) {
 export async function addJobNote(form: FormData) {
   const user = await requireStaff();
   const id = Number(form.get("id"));
-  const job = getJobById(id);
+  const job = await getJobById(id);
   const note = str(form, "note", 1000);
   if (!job) return back("/admin/stringing", "Booking not found.", true);
   if (!note) return back(`/admin/stringing/${id}`, "Write a note first.", true);
   // Notes are stored as an event with the job's current status, marked by the "note:" actor prefix.
-  db.insert(s.stringingEvents).values({ jobId: id, status: job.status, note, actor: `note:${user.name}` }).run();
+  await db.insert(s.stringingEvents).values({ jobId: id, status: job.status, note, actor: `note:${user.name}` }).run();
   back(`/admin/stringing/${id}`, "Note added.");
 }
 
@@ -51,17 +51,17 @@ export async function addJobNote(form: FormData) {
 export async function markJobPaid(form: FormData) {
   const user = await requireStaff();
   const id = Number(form.get("id"));
-  const job = getJobById(id);
+  const job = await getJobById(id);
   if (!job) return back("/admin/stringing", "Booking not found.", true);
   const method = z.enum(["cash", "card", "transfer", "other"]).safeParse(form.get("method"));
   if (!method.success) return back(`/admin/stringing/${id}`, "Choose how the customer paid.", true);
   const amountRaw = str(form, "amount");
   const amount = amountRaw ? toCents(amountRaw) : job.total;
   if (amount == null || amount < 0) return back(`/admin/stringing/${id}`, "Enter the amount paid, e.g. 32.50.", true);
-  db.transaction((tx) => {
-    tx.update(s.stringingJobs).set({ paymentStatus: "paid", paymentMethod: method.data, paidAt: new Date(), total: amount, updatedAt: new Date() }).where(eq(s.stringingJobs.id, id)).run();
+  await db.transaction(async (tx) => {
+    await tx.update(s.stringingJobs).set({ paymentStatus: "paid", paymentMethod: method.data, paidAt: new Date(), total: amount, updatedAt: new Date() }).where(eq(s.stringingJobs.id, id)).run();
     const changed = amount !== job.total ? ` · total changed from €${(job.total / 100).toFixed(2)} to €${(amount / 100).toFixed(2)}` : "";
-    tx.insert(s.stringingEvents).values({ jobId: id, status: job.status, note: `Paid by ${method.data} · €${(amount / 100).toFixed(2)}${changed}`, actor: `note:${user.name}` }).run();
+    await tx.insert(s.stringingEvents).values({ jobId: id, status: job.status, note: `Paid by ${method.data} · €${(amount / 100).toFixed(2)}${changed}`, actor: `note:${user.name}` }).run();
   });
   revalidatePath("/admin", "layout");
   back(`/admin/stringing/${id}`, "Payment recorded.");
@@ -69,7 +69,7 @@ export async function markJobPaid(form: FormData) {
 
 export async function saveStringingSettings(form: FormData) {
   await requireAdminRole();
-  const cfg = getSettings().stringing;
+  const cfg = (await getSettings()).stringing;
   const money = (k: string, label: string) => {
     const v = str(form, k);
     const c = toCents(v);
@@ -79,7 +79,7 @@ export async function saveStringingSettings(form: FormData) {
   const inStore = form.get("dropInStore") === "on";
   const byPost = form.get("dropByPost") === "on";
   if (!inStore && !byPost) back("/admin/settings#stringing", "Allow at least one way to drop off rackets.", true);
-  saveSetting("stringing", {
+  await saveSetting("stringing", {
     ...cfg,
     enabled: form.get("enabled") === "on",
     confirmed: form.get("confirmed") === "on",

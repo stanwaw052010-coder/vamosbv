@@ -1,23 +1,40 @@
 import path from "node:path";
 
 /**
- * Where the store keeps its files: the SQLite database and uploaded images.
+ * Where the store keeps its data: the database and uploaded images.
  *
- * Serverless hosts such as Vercel have a read-only filesystem. Only /tmp is writable there, it is
- * private to one server instance and it is wiped when that instance stops. On such hosts the store
- * runs as a self-resetting preview: each instance starts from the demo catalogue and nothing
- * persists. A live store needs a server with a persistent disk (see README → Deployment).
+ * - Database: a hosted libSQL database (Turso) when `TURSO_DATABASE_URL` is set, otherwise a local
+ *   SQLite file (`DATABASE_PATH`, default ./data/store.db).
+ * - Uploaded images: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise files on disk
+ *   (`UPLOADS_DIR`, default ./storage/uploads).
+ *
+ * Serverless hosts such as Vercel have a read-only filesystem: only /tmp is writable, it is private to
+ * one server instance and wiped when that instance stops. There, a missing hosted database or Blob
+ * store makes that part self-resetting (a preview): each instance starts from the demo catalogue and
+ * nothing persists. With both connected, the store keeps its data.
  */
-export const ephemeralStorage = !!process.env.VERCEL;
+const serverless = !!process.env.VERCEL;
+
+/** Hosted libSQL / Turso database URL (libsql://…), if one is configured. */
+export const databaseUrl = process.env.TURSO_DATABASE_URL?.trim() ?? "";
+export const remoteDatabase = !!databaseUrl;
+
+/** The database is lost when the server instance stops (serverless host without a hosted database). */
+export const ephemeralStorage = serverless && !remoteDatabase;
+
+/** Uploaded images go to Vercel Blob. */
+export const blobStorage = !!process.env.BLOB_READ_WRITE_TOKEN;
+/** Uploaded images are lost when the server instance stops (serverless host without Blob). */
+export const ephemeralUploads = serverless && !blobStorage;
 
 // Runtime configuration, not build inputs: keep these paths out of output file tracing.
 export const databaseFile = path.resolve(
   /* turbopackIgnore: true */ process.cwd(),
-  process.env.DATABASE_PATH || (ephemeralStorage ? "/tmp/vamos/store.db" : "./data/store.db"),
+  process.env.DATABASE_PATH || (serverless ? "/tmp/vamos/store.db" : "./data/store.db"),
 );
 
 export const uploadsRoot = process.env.UPLOADS_DIR
   ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UPLOADS_DIR)
-  : ephemeralStorage
+  : serverless
     ? "/tmp/vamos/uploads"
     : path.join(process.cwd(), "storage", "uploads");

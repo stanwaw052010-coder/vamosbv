@@ -1,3 +1,11 @@
 import { connect } from "./db";
-const { file } = connect();
-console.log(`✓ Database migrated: ${file}`);
+
+connect()
+  .then(({ where, client }) => {
+    console.log(`✓ Database migrated: ${where}`);
+    client.close();
+  })
+  .catch((e) => {
+    console.error(`✗ ${(e as Error).message}`);
+    process.exit(1);
+  });

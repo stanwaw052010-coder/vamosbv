@@ -26,18 +26,18 @@ export async function submitReview(_prev: ReviewState, form: FormData): Promise<
     return { errors: { rating: keys.has("rating") || undefined, body: keys.has("body") || undefined } };
   }
   const v = parsed.data;
-  const product = db.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, v.productId)).get();
+  const product = await db.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, v.productId)).get();
   if (!product) return { errors: { body: true } };
-  const existing = db.select({ id: s.reviews.id }).from(s.reviews).where(and(eq(s.reviews.productId, v.productId), eq(s.reviews.userId, user.id))).get();
+  const existing = await db.select({ id: s.reviews.id }).from(s.reviews).where(and(eq(s.reviews.productId, v.productId), eq(s.reviews.userId, user.id))).get();
   if (existing) return { errors: { duplicate: true } };
   // Verified purchase = the customer has a paid order containing this product.
-  const bought = db
+  const bought = await db
     .select({ id: s.orderItems.id })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
     .where(and(eq(s.orders.userId, user.id), eq(s.orderItems.productId, v.productId), eq(s.orders.paymentStatus, "paid")))
     .get();
-  db.insert(s.reviews)
+  await db.insert(s.reviews)
     .values({
       productId: v.productId,
       userId: user.id,

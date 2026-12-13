@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const locale = localeOr(parsed.data.locale);
-  const quote = priceCart(locale, parsed.data.lines);
-  const shipping = parsed.data.country ? shippingOptions(getSettings().shipping, parsed.data.country, quote.subtotal, locale) : null;
+  const quote = await priceCart(locale, parsed.data.lines);
+  const shipping = parsed.data.country ? shippingOptions((await getSettings()).shipping, parsed.data.country, quote.subtotal, locale) : null;
   return NextResponse.json({ ...quote, shipping }, { headers: noStore });
 }

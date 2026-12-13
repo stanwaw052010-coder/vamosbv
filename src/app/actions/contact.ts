@@ -30,8 +30,8 @@ export async function sendContact(_: FormState, form: FormData): Promise<FormSta
   }
   if (!limit(`contact:${await clientIp()}`, 5, 30 * 60_000)) return { error: d.account.tooMany, values: raw };
   const m = { ...parsed.data, topic: parsed.data.topic ?? null, orderNumber: parsed.data.orderNumber ?? null, locale };
-  db.insert(s.contactMessages).values(m).run();
-  const staff = process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email;
-  if (staff) await sendEmail({ to: staff, ...contactStaffEmail(m), kind: "contact", replyTo: m.email });
+  await db.insert(s.contactMessages).values(m).run();
+  const staff = process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email;
+  if (staff) await sendEmail({ to: staff, ...await contactStaffEmail(m), kind: "contact", replyTo: m.email });
   return { ok: true };
 }

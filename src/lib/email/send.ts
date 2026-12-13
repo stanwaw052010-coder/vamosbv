@@ -49,7 +49,7 @@ export async function deliverEmail(msg: OutgoingEmail): Promise<{ status: "sent"
       // Gmail and most providers only send "from" the signed-in mailbox, so default to it with the store's name.
       const from = process.env.MAIL_FROM || (process.env.SMTP_USER ? { name: site.name, address: process.env.SMTP_USER } : undefined);
       // Customers' replies go to the store's public address (staff emails set their own, e.g. the customer's).
-      const replyTo = msg.replyTo || getSettings().store.email || undefined;
+      const replyTo = msg.replyTo || (await getSettings()).store.email || undefined;
       await t.sendMail({ from, replyTo, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
       status = "sent";
     } catch (e) {
@@ -60,12 +60,12 @@ export async function deliverEmail(msg: OutgoingEmail): Promise<{ status: "sent"
   }
   // One-time secrets (reset links) are not kept in the outbox once really delivered.
   const scrub = (v: string) => (msg.secret && status === "sent" ? v.split(msg.secret).join("[redacted]") : v);
-  db.insert(s.emailOutbox).values({ to: msg.to, subject: msg.subject, html: scrub(msg.html), text: scrub(msg.text), kind: msg.kind, orderId: msg.orderId ?? null, status, error }).run();
+  await db.insert(s.emailOutbox).values({ to: msg.to, subject: msg.subject, html: scrub(msg.html), text: scrub(msg.text), kind: msg.kind, orderId: msg.orderId ?? null, status, error }).run();
   return { status, error };
 }
 
 /** Which mail settings this server has (names and non-secret values only, never the password). */
-export function emailSetup() {
+export async function emailSetup() {
   return {
     configured: smtpConfigured(),
     host: process.env.SMTP_HOST || null,
@@ -73,7 +73,7 @@ export function emailSetup() {
     user: process.env.SMTP_USER || null,
     hasPassword: !!process.env.SMTP_PASSWORD,
     from: process.env.MAIL_FROM || process.env.SMTP_USER || null,
-    notifyTo: process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email || null,
+    notifyTo: process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email || null,
     notifyFromEnv: !!process.env.STORE_NOTIFICATIONS_EMAIL,
   };
 }

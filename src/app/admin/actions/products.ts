@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, count, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema as s } from "@/lib/db";
+import { batch, db, schema as s } from "@/lib/db";
 import type { SpecValue } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/session";
 import { readLocalized, slugify, toCents } from "@/lib/admin/forms";
@@ -63,8 +63,8 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
   const slug = slugify(p.slug || p.name);
   if (!slug) fields.slug = "Enter a slug";
   const sku = (p.sku || slug.toUpperCase()).replace(/\s+/g, "-").slice(0, 64);
-  if (slug && db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.slug, slug), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.slug = "Another product already uses this slug";
-  if (db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.sku, sku), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.sku = "Another product already uses this SKU";
+  if (slug && await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.slug, slug), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.slug = "Another product already uses this slug";
+  if (await db.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.sku, sku), p.id ? ne(s.products.id, p.id) : undefined)).get()) fields.sku = "Another product already uses this SKU";
 
   const optionKey = p.optionKey || null;
   const variants = (optionKey ? p.variants : p.variants.slice(0, 1)).map((r, i) => ({
@@ -80,7 +80,7 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
   if (variants.some((r, i) => p.variants[i]?.price.trim() && r.price == null)) fields.variants = "Check the price overrides";
   const ownIds = variants.map((r) => r.id).filter((x): x is number => !!x);
   for (const r of variants) {
-    const clash = db.select({ id: s.productVariants.id, productId: s.productVariants.productId }).from(s.productVariants).where(eq(s.productVariants.sku, r.sku)).get();
+    const clash = await db.select({ id: s.productVariants.id, productId: s.productVariants.productId }).from(s.productVariants).where(eq(s.productVariants.sku, r.sku)).get();
     if (clash && clash.id !== r.id) fields.variants = `SKU ${r.sku} is already used by another product`;
   }
   if (Object.keys(fields).length) return { fields, error: "Please correct the highlighted fields." };
@@ -111,19 +111,19 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
     updatedAt: new Date(),
   };
 
-  const id = db.transaction((tx) => {
+  const id = await db.transaction(async (tx) => {
     let productId = p.id;
     if (productId) {
-      if (!tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, productId)).get()) throw new Error("missing");
-      tx.update(s.products).set(values).where(eq(s.products.id, productId)).run();
-      tx.delete(s.productVariants).where(and(eq(s.productVariants.productId, productId), ownIds.length ? notInArray(s.productVariants.id, ownIds) : undefined)).run();
+      if (!await tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, productId)).get()) throw new Error("missing");
+      await tx.update(s.products).set(values).where(eq(s.products.id, productId)).run();
+      await tx.delete(s.productVariants).where(and(eq(s.productVariants.productId, productId), ownIds.length ? notInArray(s.productVariants.id, ownIds) : undefined)).run();
     } else {
-      productId = tx.insert(s.products).values({ ...values, isDemo: false }).returning({ id: s.products.id }).get().id;
+      productId = (await tx.insert(s.products).values({ ...values, isDemo: false }).returning({ id: s.products.id }).get()).id;
     }
     for (const r of variants) {
       const row = { productId: productId!, sku: r.sku, optionValue: r.optionValue, price: r.price, stock: r.stock, position: r.position };
-      if (r.id) tx.update(s.productVariants).set(row).where(and(eq(s.productVariants.id, r.id), eq(s.productVariants.productId, productId!))).run();
-      else tx.insert(s.productVariants).values(row).run();
+      if (r.id) await tx.update(s.productVariants).set(row).where(and(eq(s.productVariants.id, r.id), eq(s.productVariants.productId, productId!))).run();
+      else await tx.insert(s.productVariants).values(row).run();
     }
     return productId!;
   });
@@ -134,13 +134,20 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
 export async function deleteProduct(form: FormData) {
   await requireStaff();
   const id = Number(form.get("id"));
-  const used = db.select({ n: count() }).from(s.orderItems).where(eq(s.orderItems.productId, id)).get()!.n;
+  const used = (await db.select({ n: count() }).from(s.orderItems).where(eq(s.orderItems.productId, id)).get())!.n;
   if (used) {
-    db.update(s.products).set({ status: "archived", updatedAt: new Date() }).where(eq(s.products.id, id)).run();
+    await db.update(s.products).set({ status: "archived", updatedAt: new Date() }).where(eq(s.products.id, id)).run();
     redirect(`/admin/products/${id}?saved=${encodeURIComponent("This product appears in orders, so it was archived instead of deleted.")}`);
   }
-  const images = db.select().from(s.productImages).where(eq(s.productImages.productId, id)).all();
-  db.delete(s.products).where(eq(s.products.id, id)).run();
+  const images = await db.select().from(s.productImages).where(eq(s.productImages.productId, id)).all();
+  // Variants, images, reviews and wishlist entries go with the product (spelled out, as for accounts).
+  await batch([
+    db.delete(s.productVariants).where(eq(s.productVariants.productId, id)),
+    db.delete(s.productImages).where(eq(s.productImages.productId, id)),
+    db.delete(s.reviews).where(eq(s.reviews.productId, id)),
+    db.delete(s.wishlistItems).where(eq(s.wishlistItems.productId, id)),
+    db.delete(s.products).where(eq(s.products.id, id)),
+  ]);
   for (const img of images) await deleteUpload(img.url);
   revalidatePath("/", "layout");
   redirect(`/admin/products?saved=${encodeURIComponent("Product deleted.")}`);
@@ -152,15 +159,15 @@ export async function uploadProductImages(form: FormData) {
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const white = form.get("white") === "on";
   if (!files.length) redirect(`/admin/products/${id}?error=${encodeURIComponent("Choose one or more images.")}#images`);
-  const product = db.select({ name: s.products.name }).from(s.products).where(eq(s.products.id, id)).get();
+  const product = await db.select({ name: s.products.name }).from(s.products).where(eq(s.products.id, id)).get();
   if (!product) redirect("/admin/products");
-  const start = db.select({ n: count() }).from(s.productImages).where(eq(s.productImages.productId, id)).get()!.n;
+  const start = (await db.select({ n: count() }).from(s.productImages).where(eq(s.productImages.productId, id)).get())!.n;
   const errors: string[] = [];
   let i = 0;
   for (const f of files) {
     const res = await saveImageUpload(f, `products/${id}`, { whiteCanvas: white });
     if ("error" in res) errors.push(`${f.name}: ${res.error}`);
-    else db.insert(s.productImages).values({ productId: id, url: res.url, alt: product.name, position: start + i++ }).run();
+    else await db.insert(s.productImages).values({ productId: id, url: res.url, alt: product.name, position: start + i++ }).run();
   }
   revalidatePath("/", "layout");
   const q = errors.length ? `error=${encodeURIComponent(errors.join(" · "))}` : `saved=${encodeURIComponent(`${i} image${i === 1 ? "" : "s"} uploaded.`)}`;
@@ -172,20 +179,20 @@ export async function imageAction(form: FormData) {
   const id = Number(form.get("productId"));
   const imageId = Number(form.get("imageId"));
   const op = String(form.get("op"));
-  const all = db.select().from(s.productImages).where(eq(s.productImages.productId, id)).orderBy(s.productImages.position, s.productImages.id).all();
+  const all = await db.select().from(s.productImages).where(eq(s.productImages.productId, id)).orderBy(s.productImages.position, s.productImages.id).all();
   const idx = all.findIndex((x) => x.id === imageId);
   if (idx < 0) redirect(`/admin/products/${id}#images`);
   if (op === "delete") {
-    db.delete(s.productImages).where(eq(s.productImages.id, imageId)).run();
+    await db.delete(s.productImages).where(eq(s.productImages.id, imageId)).run();
     await deleteUpload(all[idx].url);
   } else if (op === "up" || op === "down" || op === "first") {
     const order = [...all];
     const [item] = order.splice(idx, 1);
     const to = op === "first" ? 0 : op === "up" ? Math.max(0, idx - 1) : Math.min(order.length, idx + 1);
     order.splice(to, 0, item);
-    db.transaction((tx) => order.forEach((x, pos) => tx.update(s.productImages).set({ position: pos }).where(eq(s.productImages.id, x.id)).run()));
+    await batch(order.map((x, pos) => db.update(s.productImages).set({ position: pos }).where(eq(s.productImages.id, x.id))));
   } else if (op === "alt") {
-    db.update(s.productImages).set({ alt: String(form.get("alt") ?? "").trim().slice(0, 200) || null }).where(eq(s.productImages.id, imageId)).run();
+    await db.update(s.productImages).set({ alt: String(form.get("alt") ?? "").trim().slice(0, 200) || null }).where(eq(s.productImages.id, imageId)).run();
   }
   revalidatePath("/", "layout");
   redirect(`/admin/products/${id}?saved=${encodeURIComponent("Images updated.")}#images`);
@@ -195,10 +202,10 @@ export async function bulkProductStatus(form: FormData) {
   await requireStaff();
   const ids = form.getAll("ids").map(Number).filter(Boolean);
   const status = z.enum(["active", "draft", "archived"]).parse(form.get("status"));
-  if (ids.length) db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, ids)).run();
+  if (ids.length) await db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, ids)).run();
   revalidatePath("/", "layout");
   // Products without a price go live as "price on request" (visible, not buyable online).
-  const unpriced = status === "active" && ids.length ? db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all().length : 0;
+  const unpriced = status === "active" && ids.length ? (await db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all()).length : 0;
   const note = unpriced ? ` ${unpriced} without a price are shown as “price on request”.` : "";
   redirect(`/admin/products?saved=${encodeURIComponent(`${ids.length} product(s) set to ${status}.${note}`)}`);
 }

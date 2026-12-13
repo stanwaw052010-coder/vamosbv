@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Brands" };
 export default async function Brands({ searchParams }: PageProps<"/admin/brands">) {
   await requireStaff();
   const sp = await searchParams;
-  const rows = db.select().from(s.brands).orderBy(asc(s.brands.position), asc(s.brands.name)).all();
-  const counts = new Map(db.select({ id: s.products.brandId, n: count() }).from(s.products).groupBy(s.products.brandId).all().map((r) => [r.id, r.n]));
+  const rows = await db.select().from(s.brands).orderBy(asc(s.brands.position), asc(s.brands.name)).all();
+  const counts = new Map((await db.select({ id: s.products.brandId, n: count() }).from(s.products).groupBy(s.products.brandId).all()).map((r) => [r.id, r.n]));
   const e = rows.find((b) => b.id === Number(sp.edit)) ?? null;
   return (
     <AdminPage title="Brands" description="Demo brands are fictional. Add the brands you actually sell (e.g. Babolat, Yonex, Solinco, Luxilon, Signum Pro).">

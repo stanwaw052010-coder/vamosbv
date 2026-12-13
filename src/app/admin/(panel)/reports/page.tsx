@@ -27,7 +27,7 @@ export default async function Reports() {
   const paid = and(eq(s.orders.paymentStatus, "paid"), gte(s.orders.createdAt, start));
   const monthKey = sql<string>`strftime('%Y-%m', ${s.orders.createdAt}, 'unixepoch')`;
   const byMonth = new Map(
-    db.select({ m: monthKey, revenue: sql<number>`sum(${s.orders.total})`, n: sql<number>`count(*)` }).from(s.orders).where(paid).groupBy(monthKey).all().map((r) => [r.m, r]),
+    (await db.select({ m: monthKey, revenue: sql<number>`sum(${s.orders.total})`, n: sql<number>`count(*)` }).from(s.orders).where(paid).groupBy(monthKey).all()).map((r) => [r.m, r]),
   );
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
@@ -35,9 +35,9 @@ export default async function Reports() {
     const r = byMonth.get(key);
     return { key, label: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(d), full: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(d), revenue: r?.revenue ?? 0, n: r?.n ?? 0 };
   });
-  const totals = db.select({ revenue: sql<number>`coalesce(sum(${s.orders.total}),0)`, n: sql<number>`count(*)`, test: sql<number>`sum(case when ${s.orders.paymentProvider} = 'demo' then 1 else 0 end)` }).from(s.orders).where(paid).get()!;
-  const units = db.select({ u: sql<number>`coalesce(sum(${s.orderItems.quantity}),0)` }).from(s.orderItems).innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId)).where(paid).get()!.u;
-  const top = db
+  const totals = (await db.select({ revenue: sql<number>`coalesce(sum(${s.orders.total}),0)`, n: sql<number>`count(*)`, test: sql<number>`sum(case when ${s.orders.paymentProvider} = 'demo' then 1 else 0 end)` }).from(s.orders).where(paid).get())!;
+  const units = (await db.select({ u: sql<number>`coalesce(sum(${s.orderItems.quantity}),0)` }).from(s.orderItems).innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId)).where(paid).get())!.u;
+  const top = await db
     .select({ name: s.orderItems.name, units: sql<number>`sum(${s.orderItems.quantity})`, revenue: sql<number>`sum(${s.orderItems.quantity} * ${s.orderItems.unitPrice})` })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
@@ -47,7 +47,7 @@ export default async function Reports() {
     .limit(10)
     .all();
   const country = sql<string>`json_extract(${s.orders.shippingAddress}, '$.country')`;
-  const byCountry = db.select({ c: country, n: sql<number>`count(*)`, revenue: sql<number>`sum(${s.orders.total})` }).from(s.orders).where(paid).groupBy(country).orderBy(desc(sql`count(*)`)).all();
+  const byCountry = await db.select({ c: country, n: sql<number>`count(*)`, revenue: sql<number>`sum(${s.orders.total})` }).from(s.orders).where(paid).groupBy(country).orderBy(desc(sql`count(*)`)).all();
   const regions = new Intl.DisplayNames(["en"], { type: "region" });
 
   const max = niceMax(Math.max(...months.map((m) => m.revenue)));

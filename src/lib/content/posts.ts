@@ -16,8 +16,8 @@ const published = () =>
     .orderBy(desc(s.posts.publishedAt))
     .all();
 
-export const getPosts = cache((locale: Locale, limit?: number): PostSummary[] => {
-  const rows = published();
+export const getPosts = cache(async (locale: Locale, limit?: number): Promise<PostSummary[]> => {
+  const rows = await published();
   return rows.slice(0, limit ?? rows.length).map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -31,8 +31,8 @@ export const getPosts = cache((locale: Locale, limit?: number): PostSummary[] =>
   }));
 });
 
-export const getPost = cache((locale: Locale, slug: string) => {
-  const p = db.select().from(s.posts).where(and(eq(s.posts.slug, slug), eq(s.posts.status, "published"))).get();
+export const getPost = cache(async (locale: Locale, slug: string) => {
+  const p = await db.select().from(s.posts).where(and(eq(s.posts.slug, slug), eq(s.posts.status, "published"))).get();
   if (!p) return null;
   return {
     id: p.id,

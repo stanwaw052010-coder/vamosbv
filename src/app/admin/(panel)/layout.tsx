@@ -2,18 +2,24 @@ import { requireStaff } from "@/lib/auth/session";
 import { sidebarCounts } from "@/lib/admin/guard";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { site } from "@/config/site";
-import { ephemeralStorage } from "@/lib/storage";
+import { ephemeralStorage, ephemeralUploads } from "@/lib/storage";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
   return (
     <div className="lg:flex">
-      <Sidebar user={{ name: user.name, role: user.role }} counts={sidebarCounts()} />
+      <Sidebar user={{ name: user.name, role: user.role }} counts={await sidebarCounts()} />
       <div className="min-w-0 flex-1">
-        {ephemeralStorage && (
+        {ephemeralStorage ? (
           <div className="bg-clay px-5 py-2 text-center text-xs text-chalk sm:px-8">
-            Preview hosting: this server has no permanent storage, so products, orders, accounts and photos reset when the server instance restarts, and real payments are switched off. Use a host with a persistent disk for the live store.
+            Preview hosting: no hosted database is connected, so products, orders, accounts and photos reset when the server instance restarts, and real payments are switched off. Connect a Turso database (TURSO_DATABASE_URL) and Vercel Blob to keep them.
           </div>
+        ) : (
+          ephemeralUploads && (
+            <div className="bg-clay px-5 py-2 text-center text-xs text-chalk sm:px-8">
+              Photos uploaded in the admin are not kept on this host: connect Vercel Blob (BLOB_READ_WRITE_TOKEN) before uploading product photos.
+            </div>
+          )
         )}
         {site.demoMode && (
           <div className="bg-optic px-5 py-2 text-center text-xs text-court-950 sm:px-8">

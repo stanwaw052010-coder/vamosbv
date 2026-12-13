@@ -10,11 +10,11 @@ export async function completeDemoPayment(form: FormData) {
   const number = String(form.get("number") ?? "");
   const token = String(form.get("token") ?? "");
   const outcome = form.get("outcome") === "approve" ? "approve" : "decline";
-  const order = getOrderByNumber(number);
+  const order = await getOrderByNumber(number);
   if (!order || order.accessToken !== token || order.paymentProvider !== "demo" || !demoPaymentsAllowed()) throw new Error("Not allowed");
   if (order.paymentStatus !== "paid") {
     if (outcome === "approve") await markOrderPaid(order.id, `DEMO-${Date.now().toString(36).toUpperCase()}`, "demo");
-    else markPaymentFailed(order.id, "Payment declined (demo simulation)");
+    else await markPaymentFailed(order.id, "Payment declined (demo simulation)");
   }
   const locale = isLocale(order.locale) ? order.locale : "en";
   redirect(`${lp(locale, `/order/${order.number}`)}?t=${order.accessToken}`);
@@ -24,7 +24,7 @@ export async function completeDemoPayment(form: FormData) {
 export async function retryPayment(form: FormData) {
   const number = String(form.get("number") ?? "");
   const token = String(form.get("token") ?? "");
-  const order = getOrderByNumber(number);
+  const order = await getOrderByNumber(number);
   if (!order || order.accessToken !== token || order.paymentStatus === "paid" || order.status !== "pending_payment") throw new Error("Not allowed");
-  redirect(await startPayment(order, getOrderItems(order.id)));
+  redirect(await startPayment(order, await getOrderItems(order.id)));
 }

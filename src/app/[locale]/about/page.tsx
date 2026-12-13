@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/about">)
 export default async function AboutPage({ params }: PageProps<"/[locale]/about">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const story = getSettings().store.about;
+  const story = (await getSettings()).store.about;
   return (
     <>
       <PageIntro eyebrow={d.about.eyebrow} title={d.about.title} lead={d.about.lead} crumbs={[{ label: d.product.home, href: href("/") }, { label: d.about.title }]} />

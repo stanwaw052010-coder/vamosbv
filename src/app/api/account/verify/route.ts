@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const locale = localeOr(url.searchParams.get("locale"));
   const token = url.searchParams.get("token") ?? "";
-  const status = limit(`verify:${await clientIp()}`, 30, 15 * 60_000) ? confirmEmail(token) : "invalid";
+  const status = limit(`verify:${await clientIp()}`, 30, 15 * 60_000) ? await confirmEmail(token) : "invalid";
   const res = NextResponse.redirect(new URL(`${lp(locale, "/account/verify")}?status=${status}`, url), 303);
   res.headers.set("Cache-Control", "no-store");
   res.headers.set("Referrer-Policy", "no-referrer");

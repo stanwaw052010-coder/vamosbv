@@ -1,15 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // better-sqlite3 is a native module: keep it out of the server bundle.
-  serverExternalPackages: ["better-sqlite3"],
+  // The libSQL client loads a native module for local SQLite files: keep it out of the server bundle.
+  serverExternalPackages: ["@libsql/client", "libsql"],
   poweredByHeader: false,
   images: {
-    // Demo product imagery is generated SVG; the store's own photos ship in /products; uploads live in /uploads.
+    // Demo product imagery is generated SVG; the store's own photos ship in /products; uploads live in /uploads or Vercel Blob.
     dangerouslyAllowSVG: true,
     contentDispositionType: "inline",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     localPatterns: [{ pathname: "/demo/**" }, { pathname: "/products/**" }, { pathname: "/uploads/**" }],
+    // Photos uploaded in the admin when Vercel Blob is connected.
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/uploads/**" }],
     formats: ["image/avif", "image/webp"],
   },
   experimental: {

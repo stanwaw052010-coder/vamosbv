@@ -42,7 +42,7 @@ function spec(p: ProductSummary, key: string, locale: Locale) {
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const all = getAllProducts(locale);
+  const all = await getAllProducts(locale);
   const rackets = all.filter((p) => p.topCategorySlug === "rackets");
 
   const techP = pick(rackets, ["kinetik-velocity-98-tour", "aurelle-precision-98"], (p) => p.topCategorySlug === "rackets");
@@ -74,11 +74,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   for (const r of rackets) for (const l of ([] as string[]).concat((r.specs.level as string[] | string) ?? [])) levelCounts[l] = (levelCounts[l] ?? 0) + 1;
 
   const brandCounts = new Set(all.map((p) => p.brandSlug));
-  const brands = getBrands().filter((b) => brandCounts.has(b.slug));
-  const { store, stringing } = getSettings();
-  const [posts, insta] = [getPosts(locale, 3), await getInstagramPosts(6)];
+  const brands = (await getBrands()).filter((b) => brandCounts.has(b.slug));
+  const { store, stringing } = await getSettings();
+  const [posts, insta] = [await getPosts(locale, 3), await getInstagramPosts(6)];
   const placeholders = all.filter((p) => p.featured).slice(0, 6).map((p) => view(p, 4));
-  const categories = getCategoryTree(locale);
+  const categories = await getCategoryTree(locale);
 
   return (
     <>
@@ -114,7 +114,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <ProductTabs
         tabs={[
           { id: "new", label: d.home.tabNew, products: newest, href: href("/shop?sort=newest") },
-          { id: "best", label: d.home.tabBest, products: bestsellers(locale, 8), href: href("/shop") },
+          { id: "best", label: d.home.tabBest, products: await bestsellers(locale, 8), href: href("/shop") },
           { id: "sale", label: d.home.tabSale, products: sale, href: href("/sale") },
         ]}
       />

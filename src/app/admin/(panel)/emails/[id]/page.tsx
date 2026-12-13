@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Email" };
 
 export default async function EmailView({ params }: PageProps<"/admin/emails/[id]">) {
   await requireStaff();
-  const m = db.select().from(s.emailOutbox).where(eq(s.emailOutbox.id, Number((await params).id))).get();
+  const m = await db.select().from(s.emailOutbox).where(eq(s.emailOutbox.id, Number((await params).id))).get();
   if (!m) notFound();
   return (
     <AdminPage title={m.subject} back={{ href: "/admin/emails", label: "Email log" }} description={<>To {m.to} · {dt(m.createdAt)} · <Pill tone={m.status === "sent" ? "green" : m.status === "failed" ? "clay" : "neutral"}>{m.status}</Pill></>}>

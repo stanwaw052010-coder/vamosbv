@@ -17,8 +17,8 @@ export default async function ShopPage({ params, searchParams }: PageProps<"/[lo
   const sp = await searchParams;
   const { d, fmt, href } = getI18n(locale);
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const tree = getCategoryTree(locale);
-  const products = q ? searchProducts(locale, q) : getAllProducts(locale);
+  const tree = await getCategoryTree(locale);
+  const products = q ? await searchProducts(locale, q) : await getAllProducts(locale);
   return (
     <CatalogView
       locale={locale}

@@ -22,7 +22,7 @@ import { stringOptions } from "@/lib/stringing/server";
 export async function generateMetadata({ params }: PageProps<"/[locale]/product/[slug]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const { slug } = await params;
-  const p = getProductDetail(locale, slug);
+  const p = await getProductDetail(locale, slug);
   if (!p) return {};
   const desc = (p.tagline ? `${p.tagline} ` : "") + p.description.slice(0, 150);
   const image = p.images[0]?.startsWith("/demo/products/") ? `/demo/products/${p.slug}/1.svg` : p.images[0];
@@ -37,20 +37,20 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/product/
 export default async function ProductPage({ params }: PageProps<"/[locale]/product/[slug]">) {
   const locale = await resolveLocale(params);
   const { slug } = await params;
-  const p = getProductDetail(locale, slug);
+  const p = await getProductDetail(locale, slug);
   if (!p) notFound();
   const { d, href, fmt } = getI18n(locale);
-  const reviews = getApprovedReviews(p.id);
-  const related = relatedProducts(locale, p, 10);
-  const { shipping } = getSettings();
+  const reviews = await getApprovedReviews(p.id);
+  const related = await relatedProducts(locale, p, 10);
+  const { shipping } = await getSettings();
   const homeEta = shipping.methods.find((m) => m.enabled && m.type === "home");
   const pct = p.compareAtPrice ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
   const isRacket = p.specs.productType === "racket" || p.topCategorySlug === "rackets";
   // Stringing service call-to-action: rackets prefill the racket, offered strings prefill the string.
-  const stringing = getSettings().stringing.enabled
+  const stringing = (await getSettings()).stringing.enabled
     ? isRacket && p.specs.productType === "racket"
       ? { title: d.stringing.ctaRacketTitle, text: d.stringing.ctaRacketText, button: d.stringing.ctaRacketButton, href: `${href("/stringing/book")}?racket=${p.slug}` }
-      : stringOptions(locale).some((o) => o.id === p.id)
+      : (await stringOptions(locale)).some((o) => o.id === p.id)
         ? { title: d.stringing.ctaStringTitle, text: d.stringing.ctaStringText, button: d.stringing.ctaStringButton, href: `${href("/stringing/book")}?string=${p.slug}` }
         : null
     : null;

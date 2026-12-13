@@ -23,8 +23,8 @@ export default async function Inventory({ searchParams }: PageProps<"/admin/inve
   if (q) where.push(or(like(s.products.name, `%${q}%`), like(s.productVariants.sku, `%${q}%`))!);
   if (low) where.push(lte(s.productVariants.stock, LOW_STOCK));
   const cond = where.length ? and(...where) : undefined;
-  const total = db.select({ n: sql<number>`count(*)` }).from(s.productVariants).innerJoin(s.products, eq(s.products.id, s.productVariants.productId)).where(cond).get()!.n;
-  const rows = db
+  const total = (await db.select({ n: sql<number>`count(*)` }).from(s.productVariants).innerJoin(s.products, eq(s.products.id, s.productVariants.productId)).where(cond).get())!.n;
+  const rows = await db
     .select({ id: s.productVariants.id, sku: s.productVariants.sku, value: s.productVariants.optionValue, stock: s.productVariants.stock, productId: s.products.id, name: s.products.name, optionKey: s.products.optionKey, status: s.products.status, demo: s.products.isDemo })
     .from(s.productVariants)
     .innerJoin(s.products, eq(s.products.id, s.productVariants.productId))

@@ -19,7 +19,7 @@ export default async function AccountStringingPage({ params }: PageProps<"/[loca
   const { d, href, money, plural } = getI18n(locale);
   const t = d.stringing;
   const user = await requireAccountUser(locale, "/account/stringing");
-  const jobs = jobsForUser(user.id);
+  const jobs = await jobsForUser(user.id);
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-4">

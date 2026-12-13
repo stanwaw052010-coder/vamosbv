@@ -19,10 +19,10 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
   const { d, href, fmt } = getI18n(locale);
   // "Ask for the price" on a product page links here with ?product=<slug>.
   const slug = (await searchParams).product;
-  const asked = typeof slug === "string" ? getAllProducts(locale).find((p) => p.slug === slug) : undefined;
+  const asked = typeof slug === "string" ? (await getAllProducts(locale)).find((p) => p.slug === slug) : undefined;
   const askedName = asked ? (asked.name.toLowerCase().startsWith(asked.brand.toLowerCase()) ? asked.name : `${asked.brand} ${asked.name}`.trim()) : "";
   const prefill = asked ? { message: fmt(d.contact.askProduct, { name: askedName }) } : undefined;
-  const { store } = getSettings();
+  const { store } = await getSettings();
   const rows = [
     { icon: Mail, label: d.contact.email, value: store.email, href: store.email ? `mailto:${store.email}` : undefined },
     { icon: Phone, label: d.account.phone, value: store.phone, href: store.phone ? `tel:${store.phone.replace(/[^\d+]/g, "")}` : undefined },

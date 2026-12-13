@@ -24,7 +24,7 @@ export async function sendTestEmail(_prev: TestEmailState, form: FormData): Prom
   const to = String(form.get("to") ?? "").trim();
   if (!z.email().safeParse(to).success) return { ok: false, to, message: "Enter a valid email address." };
   if (!limit(`test-email:${user.id}`, 6, 10 * 60_000)) return { ok: false, to, message: "Too many test emails. Try again in a few minutes." };
-  const { status, error } = await deliverEmail({ to, ...testEmail(user.name), kind: "test" });
+  const { status, error } = await deliverEmail({ to, ...await testEmail(user.name), kind: "test" });
   if (status === "sent") return { ok: true, to, message: `Sent to ${to}. Check the inbox and the Spam folder.` };
   if (status === "logged")
     return { ok: false, to, message: "Not sent: this server has no SMTP settings.", hint: "Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD in the hosting settings (on Vercel: Settings → Environment Variables, environment Production), then redeploy." };

@@ -16,7 +16,7 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 export async function createSession(userId: number) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + MAX_AGE_DAYS * 86400000);
-  db.insert(s.sessions).values({ id: hash(token), userId, expiresAt }).run();
+  await db.insert(s.sessions).values({ id: hash(token), userId, expiresAt }).run();
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -29,7 +29,7 @@ export async function createSession(userId: number) {
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) db.delete(s.sessions).where(eq(s.sessions.id, hash(token))).run();
+  if (token) await db.delete(s.sessions).where(eq(s.sessions.id, hash(token))).run();
   jar.delete(SESSION_COOKIE);
 }
 
@@ -48,7 +48,7 @@ export type SessionUser = {
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const row = db
+  const row = await db
     .select({
       id: s.users.id,
       email: s.users.email,

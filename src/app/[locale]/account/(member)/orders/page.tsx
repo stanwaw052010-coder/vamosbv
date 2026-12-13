@@ -15,13 +15,13 @@ export default async function OrdersPage({ params }: PageProps<"/[locale]/accoun
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
   const user = await requireAccountUser(locale, "/account/orders");
-  const orders = ordersForUser(user.id);
+  const orders = await ordersForUser(user.id);
   return (
     <section>
       <h2 className="text-2xl font-medium">{d.account.orders}</h2>
       <div className="mt-5">
         {orders.length ? (
-          <OrderList orders={orders} locale={locale} counts={itemCounts(orders.map((o) => o.id))} />
+          <OrderList orders={orders} locale={locale} counts={await itemCounts(orders.map((o) => o.id))} />
         ) : (
           <div className="rounded-[10px] border border-dashed border-line-strong p-10 text-center">
             <p className="text-ink-soft">{d.account.noOrders}</p>

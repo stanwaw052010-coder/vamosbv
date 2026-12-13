@@ -24,7 +24,7 @@ export default async function StringFinderPage({ params }: PageProps<"/[locale]/
       />
       <div className="container-x">
         <div className="rounded-[14px] border border-line bg-paper p-5 sm:p-8 lg:p-10">
-          <StringFinder options={stringOptions(locale)} />
+          <StringFinder options={await stringOptions(locale)} />
         </div>
       </div>
     </div>

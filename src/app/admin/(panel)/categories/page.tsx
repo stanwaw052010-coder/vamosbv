@@ -14,8 +14,8 @@ export const metadata: Metadata = { title: "Categories" };
 export default async function Categories({ searchParams }: PageProps<"/admin/categories">) {
   await requireStaff();
   const sp = await searchParams;
-  const rows = db.select().from(s.categories).orderBy(asc(s.categories.position), asc(s.categories.id)).all();
-  const counts = new Map(db.select({ id: s.products.categoryId, n: count() }).from(s.products).groupBy(s.products.categoryId).all().map((r) => [r.id, r.n]));
+  const rows = await db.select().from(s.categories).orderBy(asc(s.categories.position), asc(s.categories.id)).all();
+  const counts = new Map((await db.select({ id: s.products.categoryId, n: count() }).from(s.products).groupBy(s.products.categoryId).all()).map((r) => [r.id, r.n]));
   const top = rows.filter((c) => !c.parentId);
   const edit = sp.edit === "new" ? "new" : rows.find((c) => c.id === Number(sp.edit)) ?? null;
   const e = edit === "new" ? null : edit;

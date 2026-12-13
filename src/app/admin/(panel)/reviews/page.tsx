@@ -14,8 +14,8 @@ export default async function Reviews({ searchParams }: PageProps<"/admin/review
   await requireStaff();
   const sp = await searchParams;
   const tab = TABS.find((t) => t === sp.status) ?? "pending";
-  const counts = new Map(db.select({ st: s.reviews.status, n: count() }).from(s.reviews).groupBy(s.reviews.status).all().map((r) => [r.st, r.n]));
-  const rows = db
+  const counts = new Map((await db.select({ st: s.reviews.status, n: count() }).from(s.reviews).groupBy(s.reviews.status).all()).map((r) => [r.st, r.n]));
+  const rows = await db
     .select({ r: s.reviews, product: s.products.name, productId: s.products.id, slug: s.products.slug })
     .from(s.reviews)
     .innerJoin(s.products, eq(s.products.id, s.reviews.productId))
