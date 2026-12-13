@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
+import { site } from "@/config/site";
 import { db, schema as s } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
 import { lp } from "@/lib/i18n/paths";
@@ -20,7 +21,8 @@ export async function createSession(userId: number) {
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https"),
+    // HTTPS-only on a live https site (on Vercel also without NEXT_PUBLIC_SITE_URL, see config/site).
+    secure: process.env.NODE_ENV === "production" && site.url.startsWith("https"),
     path: "/",
     expires: expiresAt,
   });
