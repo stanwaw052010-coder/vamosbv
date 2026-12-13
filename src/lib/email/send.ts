@@ -20,6 +20,10 @@ function getTransport() {
         port: Number(process.env.SMTP_PORT || 587),
         secure: Number(process.env.SMTP_PORT) === 465,
         auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass } : undefined,
+        // Fail fast instead of holding a checkout or booking request open when the mail server does not answer.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       })
     : null;
   return transport;
@@ -29,7 +33,14 @@ function getTransport() {
  * Send a transactional email. Every message is recorded in the outbox (visible in Admin → Emails);
  * without SMTP settings it is stored with status "logged" instead of being delivered.
  */
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string; kind: string; orderId?: number | null; secret?: string; replyTo?: string }) {
+export async function sendEmail(msg: OutgoingEmail) {
+  return (await deliverEmail(msg)).status;
+}
+
+type OutgoingEmail = { to: string; subject: string; html: string; text: string; kind: string; orderId?: number | null; secret?: string; replyTo?: string };
+
+/** Like `sendEmail`, but also returns the mail server's error message (used by the admin's delivery check). */
+export async function deliverEmail(msg: OutgoingEmail): Promise<{ status: "sent" | "logged" | "failed"; error: string | null }> {
   const t = getTransport();
   let status: "sent" | "logged" | "failed" = "logged";
   let error: string | null = null;
@@ -50,5 +61,19 @@ export async function sendEmail(msg: { to: string; subject: string; html: string
   // One-time secrets (reset links) are not kept in the outbox once really delivered.
   const scrub = (v: string) => (msg.secret && status === "sent" ? v.split(msg.secret).join("[redacted]") : v);
   db.insert(s.emailOutbox).values({ to: msg.to, subject: msg.subject, html: scrub(msg.html), text: scrub(msg.text), kind: msg.kind, orderId: msg.orderId ?? null, status, error }).run();
-  return status;
+  return { status, error };
+}
+
+/** Which mail settings this server has (names and non-secret values only, never the password). */
+export function emailSetup() {
+  return {
+    configured: smtpConfigured(),
+    host: process.env.SMTP_HOST || null,
+    port: process.env.SMTP_PORT || null,
+    user: process.env.SMTP_USER || null,
+    hasPassword: !!process.env.SMTP_PASSWORD,
+    from: process.env.MAIL_FROM || process.env.SMTP_USER || null,
+    notifyTo: process.env.STORE_NOTIFICATIONS_EMAIL || getSettings().store.email || null,
+    notifyFromEnv: !!process.env.STORE_NOTIFICATIONS_EMAIL,
+  };
 }

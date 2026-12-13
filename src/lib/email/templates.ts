@@ -200,3 +200,12 @@ function getSettingsSafe() {
   const st = getSettings().store;
   return { address: st.address.trim() };
 }
+
+/** Admin → Emails → "Send a test email": proves that this server can deliver mail. */
+export function testEmail(sentBy: string) {
+  const d = getDictionary("en");
+  const when = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">Email delivery works</h1>
+<p style="margin:0;font-size:14px;line-height:1.55;color:#3f5449">This test email was sent from the ${esc(site.name)} admin by ${esc(sentBy)} at ${esc(when)}. Order confirmations, booking emails and account links are sent the same way.</p>`;
+  return { subject: `${site.name}: test email`, html: layout(body, d, true), text: `Email delivery works. Sent from the ${site.name} admin by ${sentBy} at ${when}.` };
+}

@@ -152,7 +152,7 @@ Roles: **customer** (storefront only), **staff** (everything except settings and
 | Reviews | Moderation (reviews are published only after approval) |
 | Messages | Contact-form inbox |
 | Journal | Blog posts in 5 languages (Markdown) |
-| Email log | Every email the store sent or attempted, with preview |
+| Email log | Every email the store sent or attempted, with preview. **Delivery check**: shows the mail settings in use (never the password) and sends a test email, with the mail server's exact answer and a hint when it fails |
 | Reports | Revenue by month, top products, orders by country |
 | Settings *(admin)* | Store details (legal name, VAT, address…), shipping zones and rates, free-shipping threshold, returns/terms/privacy texts |
 | Users *(admin)* | Roles, create staff accounts |
@@ -189,7 +189,7 @@ Run a single instance: the login rate limiter is in-memory.
 2. Catalogue: start with `npm run db:reset -- --empty` (or archive the demo products), then add real brands, categories and products with real photos. The store's own 9 string reels are seeded in both cases as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
 3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
 4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
-5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
+5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Then open **Admin → Email log → Delivery check** and send a test email: it shows at once whether Gmail accepted it, or the exact error. Gmail often files emails that an account sends to itself under *Sent* rather than the Inbox, so point staff alerts at another address with `STORE_NOTIFICATIONS_EMAIL` if they should land in an inbox. Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
 6. Domain: set `NEXT_PUBLIC_SITE_URL` to the real domain and `NEXT_PUBLIC_DEMO_MODE=false`, then rebuild (`npm run build`).
 7. Admin account: change the default password, or create your own admin and remove the default one. The default password is public in this repository: with `NEXT_PUBLIC_DEMO_MODE=false` the seed refuses to create an admin with it.
 8. Search engines: submit `https://<domain>/sitemap.xml` to Google Search Console.
