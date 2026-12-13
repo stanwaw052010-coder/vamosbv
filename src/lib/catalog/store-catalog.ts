@@ -275,6 +275,8 @@ export type StoreRacket = {
   grips: Record<string, number>;
   images: string[];
   match: string[];
+  /** What an earlier deployment seeded, replaced by `images` and the specs above (see StoreItem.previous). */
+  previous?: StoreItem["previous"];
 };
 
 const rk = (set: string, views: number[]) => views.map((n) => `/products/rackets/${set}/${n}.webp`);
@@ -295,7 +297,12 @@ export const storeRackets: StoreRacket[] = [
   { slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive LE (285 g)", brand: "babolat", weight: 285, grips: { "1": 3, "2": 1 }, images: [], match: ["puredrivele285"] },
   // Frame print in the photo: 270 g, 660 cm² (102 in²).
   { slug: "babolat-evo-drive-270", name: "Babolat Evo Drive (270 g)", brand: "babolat", weight: 270, headSize: 102, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "1": 2 }, images: rk("babolat-evo-drive", [1, 2, 3, 4, 5, 6]), match: ["evodrive270", "driveevo270"] },
-  { slug: "babolat-evo-drive-lite-255", name: "Babolat Evo Drive Lite (255 g)", brand: "babolat", weight: 255, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "0": 2 }, images: rk("babolat-evo-drive-lite", ALL5), match: ["evodrivelite", "driveevolite"] },
+  // Frame print in the photo: 255 g, 670 cm² (104 in²). The first photos (on black) were replaced by the store's better ones.
+  {
+    slug: "babolat-evo-drive-lite-255", name: "Babolat Evo Drive Lite (255 g)", brand: "babolat", weight: 255, headSize: 104, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "0": 2 },
+    images: rk("babolat-evo-drive-lite-v2", [1, 2, 3, 4, 5, 6]), match: ["evodrivelite", "driveevolite"],
+    previous: { images: rk("babolat-evo-drive-lite", ALL5), specs: { productType: "racket", weight: 255, colorFamily: "blue" } },
+  },
   { slug: "wilson-ultra-100l-280", name: "Wilson Ultra 100L (280 g)", brand: "wilson", weight: 280, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#2f5fd0", grips: { "1": 1 }, images: rk("wilson-ultra-100l", [1, 2, 3, 4, 5, 6]), match: ["ultra100l"] },
   { slug: "wilson-blade-305", name: "Wilson Blade (305 g)", brand: "wilson", weight: 305, colorFamily: "green", colorName: "Green", colorHex: "#1f6b5c", grips: { "3": 2 }, images: rk("wilson-blade", [1, 2, 3, 4, 5, 6]), match: ["blade305"] },
   { slug: "wilson-redline-305", name: "Wilson Redline (305 g)", brand: "wilson", weight: 305, colorFamily: "red", colorName: "Red", colorHex: "#e0402a", grips: { "3": 2 }, images: rk("wilson-redline", [1, 2, 3, 4]), match: ["redline305"] },
@@ -349,6 +356,12 @@ export type StoreItem = {
   images: string[];
   match: string[];
   ean?: string;
+  /**
+   * What an earlier deployment seeded and the store has since improved. Rows still showing an old photo
+   * get the new one in its place; a product whose photos or specs are still exactly the old ones gets
+   * the new set. Anything changed in the admin is left alone.
+   */
+  previous?: { images?: string[]; specs?: Record<string, SpecValue> };
   /** Order in listings: strings first, then rackets. */
   position: number;
 };
@@ -396,6 +409,7 @@ export function storeItems(): StoreItem[] {
         .map(([grip, stock]) => ({ sku: `${sku}-L${grip}`, value: grip, stock })),
       images: r.images,
       match: r.match,
+      previous: r.previous,
       position: 300 + i,
     };
   });

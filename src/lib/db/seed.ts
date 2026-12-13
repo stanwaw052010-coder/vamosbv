@@ -67,6 +67,51 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
     return true;
   };
 
+  // Photos and specs the store has since improved (see StoreItem.previous).
+  const improved = storeProducts.filter((p) => p.previous);
+  const oldUrls = improved.flatMap((p) => p.previous?.images ?? []);
+  const oldImageRows = oldUrls.length
+    ? await db.select({ productId: s.productImages.productId, url: s.productImages.url }).from(s.productImages).where(inArray(s.productImages.url, oldUrls)).all()
+    : [];
+  const improvedIds = improved.map((p) => existingId.get(p.slug)).filter((id): id is number => !!id);
+  const improvedRows = improvedIds.length ? await db.select({ id: s.products.id, specs: s.products.specs }).from(s.products).where(inArray(s.products.id, improvedIds)).all() : [];
+  const imagesOf = improvedIds.length ? await db.select({ productId: s.productImages.productId, url: s.productImages.url }).from(s.productImages).where(inArray(s.productImages.productId, improvedIds)).all() : [];
+  const sameSpecs = (a: unknown, b: unknown) => {
+    const norm = (v: unknown) => JSON.stringify(Object.entries((v ?? {}) as Record<string, unknown>).sort(([x], [y]) => x.localeCompare(y)));
+    return norm(a) === norm(b);
+  };
+  const updated: string[] = [];
+  for (const p of improved) {
+    const prev = p.previous!;
+    const id = existingId.get(p.slug);
+    let changed = false;
+    if (prev.images?.length) {
+      // The product still shows exactly the old set: swap in the whole new set (it may have more photos).
+      const current = id ? imagesOf.filter((r) => r.productId === id).map((r) => r.url) : [];
+      const swapAll = !!id && current.length === prev.images.length && current.every((u) => prev.images!.includes(u));
+      if (swapAll) {
+        statements.push(db.delete(s.productImages).where(eq(s.productImages.productId, id)));
+        statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: id, url, alt: p.name, position: j + 1 }))));
+        changed = true;
+      }
+      // Any other row still showing an old photo (a product entered by hand, photos added in the admin):
+      // the new photo in the same place. Runs after the delete above, so it never touches that product.
+      const others = new Set(oldImageRows.filter((r) => !(swapAll && r.productId === id)).map((r) => r.url));
+      prev.images.forEach((url, j) => {
+        if (others.has(url) && p.images[j]) {
+          statements.push(db.update(s.productImages).set({ url: p.images[j] }).where(eq(s.productImages.url, url)));
+          changed = true;
+        }
+      });
+    }
+    const row = improvedRows.find((r) => r.id === id);
+    if (row && prev.specs && sameSpecs(row.specs, prev.specs) && !sameSpecs(row.specs, p.specs)) {
+      statements.push(db.update(s.products).set({ specs: p.specs }).where(eq(s.products.id, row.id)));
+      changed = true;
+    }
+    if (changed) updated.push(p.name);
+  }
+
   const added: string[] = [];
   const adopted: string[] = [];
   const kept: string[] = [];
@@ -126,6 +171,7 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
   if (inserted) log(`✓ Store catalogue: ${inserted} products added as "price on request" (enter price and stock in Admin → Products)`);
   if (adopted.length) log(`✓ Store catalogue: already in the shop, photo replaced: ${adopted.join(", ")}`);
   if (kept.length) log(`✓ Store catalogue: already in the shop, left as is: ${kept.join(", ")}`);
+  if (updated.length) log(`✓ Store catalogue: new photos/details from the store: ${updated.join(", ")}`);
   return slugs.filter((slug) => done.has(slug) || existingId.has(slug) || added.includes(slug));
 }
 
