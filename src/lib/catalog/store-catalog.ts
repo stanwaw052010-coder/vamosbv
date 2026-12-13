@@ -35,6 +35,8 @@ export type StoreProduct = {
    * product an admin entered by hand, e.g. "BABOLAT RPM BLAST 1.25".
    */
   match?: string[];
+  /** What an earlier deployment seeded, where the store has since sent more (see StoreItem.previous). */
+  before?: Partial<Pick<StoreProduct, "images" | "reelMetres" | "facts">>;
 };
 
 export const storeBrands: StoreBrand[] = [
@@ -144,20 +146,22 @@ export const storeProducts: StoreProduct[] = [
     images: img("babolat-rpm-power-125-electric-blue"), match: ["rpmpower125"],
   },
   {
-    // No photo supplied yet: upload one in Admin → Products.
+    // Photo sent later; label: 125/17, 200 m, Black, made in France, ref 243101, EAN 3324921177717.
     slug: "babolat-rpm-blast-125", sku: "BABOLAT-RPM-BLAST-125", name: "Babolat RPM Blast 1.25", brand: "babolat", category: "strings",
     specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "black" },
-    colorName: "Black", colorHex: "#2e3431",
-    facts: {},
-    images: [], match: ["rpmblast125"],
+    colorName: "Black", colorHex: "#2e3431", reelMetres: 200,
+    facts: { madeIn: "France", reference: "243101", ean: "3324921177717" },
+    images: img("babolat-rpm-blast-125"), match: ["rpmblast125"],
+    before: { images: [], reelMetres: undefined, facts: {} },
   },
   {
-    // No photo supplied yet: upload one in Admin → Products.
+    // Photo sent later; label: 1.30/16, 200 m, Black, made in France. Its barcode is the 1.25 one, so no EAN here.
     slug: "babolat-rpm-blast-130", sku: "BABOLAT-RPM-BLAST-130", name: "Babolat RPM Blast 1.30", brand: "babolat", category: "strings",
     specs: { productType: "string", material: "polyester", gauge: "1.30", colorFamily: "black" },
-    colorName: "Black", colorHex: "#2e3431",
-    facts: {},
-    images: [], match: ["rpmblast130"],
+    colorName: "Black", colorHex: "#2e3431", reelMetres: 200,
+    facts: { madeIn: "France" },
+    images: img("babolat-rpm-blast-130"), match: ["rpmblast130"],
+    before: { images: [], reelMetres: undefined, facts: {} },
   },
   {
     slug: "tecnifibre-x-one-biphase-130", sku: "TECNIFIBRE-X-ONE-BIPHASE-130", name: "Tecnifibre X-One Biphase 1.30", brand: "tecnifibre", category: "strings",
@@ -275,8 +279,8 @@ export type StoreRacket = {
   grips: Record<string, number>;
   images: string[];
   match: string[];
-  /** What an earlier deployment seeded, replaced by `images` and the specs above (see StoreItem.previous). */
-  previous?: StoreItem["previous"];
+  /** What an earlier deployment seeded, where the store has since sent more (see StoreItem.previous). */
+  before?: Partial<Pick<StoreRacket, "images" | "headSize" | "colorFamily">>;
 };
 
 const rk = (set: string, views: number[]) => views.map((n) => `/products/rackets/${set}/${n}.webp`);
@@ -289,19 +293,32 @@ export const storeRackets: StoreRacket[] = [
   { slug: "babolat-pure-aero-270", name: "Babolat Pure Aero (270 g)", brand: "babolat", weight: 270, colorFamily: "yellow", colorName: "Grey / Yellow", colorHex: "#c9d22e", grips: { "0": 1 }, images: rk("babolat-pure-aero", ALL5), match: ["pureaero270"] },
   // Frame print in the photo: 300 g, 645 cm² (100 in²).
   { slug: "babolat-pure-drive-300", name: "Babolat Pure Drive (300 g)", brand: "babolat", weight: 300, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "2": 2 }, images: rk("babolat-pure-drive", ALL5), match: ["puredrive300"] },
-  // Same colours as the 300 g; the close-ups that show the 300 g frame print are left out.
-  { slug: "babolat-pure-drive-285", name: "Babolat Pure Drive (285 g)", brand: "babolat", weight: 285, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "1": 1, "2": 1 }, images: rk("babolat-pure-drive", [1, 2, 5]), match: ["puredrive285"] },
-  // Limited edition: no photo supplied (its colours differ), upload one in Admin → Products.
-  // The list named grip 3 twice (1 + 2 rackets): added up.
-  { slug: "babolat-pure-drive-le-300", name: "Babolat Pure Drive LE (300 g)", brand: "babolat", weight: 300, grips: { "3": 3 }, images: [], match: ["puredrivele300"] },
-  { slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive LE (285 g)", brand: "babolat", weight: 285, grips: { "1": 3, "2": 1 }, images: [], match: ["puredrivele285"] },
+  // Photos of the 285 g frame (white grip, "TEAM" on the throat; frame print 285 g, 645 cm²), sent with the LE
+  // photos. They replace the 300 g photos this model showed at first.
+  {
+    slug: "babolat-pure-drive-285", name: "Babolat Pure Drive (285 g)", brand: "babolat", weight: 285, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "1": 1, "2": 1 },
+    images: rk("babolat-pure-drive-team", ALL5), match: ["puredrive285"],
+    before: { images: rk("babolat-pure-drive", [1, 2, 5]), headSize: undefined },
+  },
+  // Limited edition, photos sent later (300 g: black grip, frame print 300 g, 645 cm²; 285 g: as above).
+  // The list named grip 3 of the 300 g twice (1 + 2 rackets): added up.
+  {
+    slug: "babolat-pure-drive-le-300", name: "Babolat Pure Drive LE (300 g)", brand: "babolat", weight: 300, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "3": 3 },
+    images: rk("babolat-pure-drive-le", ALL5), match: ["puredrivele300"],
+    before: { images: [], headSize: undefined, colorFamily: undefined },
+  },
+  {
+    slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive LE (285 g)", brand: "babolat", weight: 285, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "1": 3, "2": 1 },
+    images: rk("babolat-pure-drive-team", ALL5), match: ["puredrivele285"],
+    before: { images: [], headSize: undefined, colorFamily: undefined },
+  },
   // Frame print in the photo: 270 g, 660 cm² (102 in²).
   { slug: "babolat-evo-drive-270", name: "Babolat Evo Drive (270 g)", brand: "babolat", weight: 270, headSize: 102, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "1": 2 }, images: rk("babolat-evo-drive", [1, 2, 3, 4, 5, 6]), match: ["evodrive270", "driveevo270"] },
   // Frame print in the photo: 255 g, 670 cm² (104 in²). The first photos (on black) were replaced by the store's better ones.
   {
     slug: "babolat-evo-drive-lite-255", name: "Babolat Evo Drive Lite (255 g)", brand: "babolat", weight: 255, headSize: 104, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "0": 2 },
     images: rk("babolat-evo-drive-lite-v2", [1, 2, 3, 4, 5, 6]), match: ["evodrivelite", "driveevolite"],
-    previous: { images: rk("babolat-evo-drive-lite", ALL5), specs: { productType: "racket", weight: 255, colorFamily: "blue" } },
+    before: { images: rk("babolat-evo-drive-lite", ALL5), headSize: undefined },
   },
   { slug: "wilson-ultra-100l-280", name: "Wilson Ultra 100L (280 g)", brand: "wilson", weight: 280, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#2f5fd0", grips: { "1": 1 }, images: rk("wilson-ultra-100l", [1, 2, 3, 4, 5, 6]), match: ["ultra100l"] },
   { slug: "wilson-blade-305", name: "Wilson Blade (305 g)", brand: "wilson", weight: 305, colorFamily: "green", colorName: "Green", colorHex: "#1f6b5c", grips: { "3": 2 }, images: rk("wilson-blade", [1, 2, 3, 4, 5, 6]), match: ["blade305"] },
@@ -357,14 +374,22 @@ export type StoreItem = {
   match: string[];
   ean?: string;
   /**
-   * What an earlier deployment seeded and the store has since improved. Rows still showing an old photo
-   * get the new one in its place; a product whose photos or specs are still exactly the old ones gets
-   * the new set. Anything changed in the admin is left alone.
+   * What an earlier deployment seeded, where the store has since sent more (photos, label details).
+   * A product that still shows exactly the old photos gets the new set, and the same for its specs,
+   * tagline and description; rows elsewhere that still show an old photo get the new one in its place.
+   * Anything changed in the admin is left alone.
    */
-  previous?: { images?: string[]; specs?: Record<string, SpecValue> };
+  previous?: { images: string[]; specs: Record<string, SpecValue>; tagline: LocalizedText; description: LocalizedText };
   /** Order in listings: strings first, then rackets. */
   position: number;
 };
+
+function racketSpecs(r: StoreRacket): Record<string, SpecValue> {
+  const specs: Record<string, SpecValue> = { productType: "racket", weight: r.weight };
+  if (r.headSize) specs.headSize = r.headSize;
+  if (r.colorFamily) specs.colorFamily = r.colorFamily;
+  return specs;
+}
 
 export function storeItems(): StoreItem[] {
   const strings: StoreItem[] = storeProducts.map((p, i) => ({
@@ -384,20 +409,22 @@ export function storeItems(): StoreItem[] {
     images: p.images,
     match: p.match ?? [],
     ean: p.facts.ean,
+    previous: p.before && (() => {
+      const old = { ...p, ...p.before };
+      return { images: old.images, specs: old.specs, tagline: storeTagline(old), description: storeDescription(old) };
+    })(),
     position: 200 + i,
   }));
   const rackets: StoreItem[] = storeRackets.map((r, i) => {
     const sku = r.slug.toUpperCase();
-    const specs: Record<string, SpecValue> = { productType: "racket", weight: r.weight };
-    if (r.headSize) specs.headSize = r.headSize;
-    if (r.colorFamily) specs.colorFamily = r.colorFamily;
+    const old = r.before && { ...r, ...r.before };
     return {
       slug: r.slug,
       sku,
       name: r.name,
       brand: r.brand,
       category: "rackets",
-      specs,
+      specs: racketSpecs(r),
       colorName: r.colorName ?? null,
       colorHex: r.colorHex ?? null,
       styleGroup: null,
@@ -409,7 +436,7 @@ export function storeItems(): StoreItem[] {
         .map(([grip, stock]) => ({ sku: `${sku}-L${grip}`, value: grip, stock })),
       images: r.images,
       match: r.match,
-      previous: r.previous,
+      previous: old && { images: old.images, specs: racketSpecs(old), tagline: racketTagline(old), description: racketDescription(old) },
       position: 300 + i,
     };
   });

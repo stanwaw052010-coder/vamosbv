@@ -74,21 +74,25 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
     ? await db.select({ productId: s.productImages.productId, url: s.productImages.url }).from(s.productImages).where(inArray(s.productImages.url, oldUrls)).all()
     : [];
   const improvedIds = improved.map((p) => existingId.get(p.slug)).filter((id): id is number => !!id);
-  const improvedRows = improvedIds.length ? await db.select({ id: s.products.id, specs: s.products.specs }).from(s.products).where(inArray(s.products.id, improvedIds)).all() : [];
+  const improvedRows = improvedIds.length
+    ? await db.select({ id: s.products.id, specs: s.products.specs, tagline: s.products.tagline, description: s.products.description, colorName: s.products.colorName }).from(s.products).where(inArray(s.products.id, improvedIds)).all()
+    : [];
   const imagesOf = improvedIds.length ? await db.select({ productId: s.productImages.productId, url: s.productImages.url }).from(s.productImages).where(inArray(s.productImages.productId, improvedIds)).all() : [];
-  const sameSpecs = (a: unknown, b: unknown) => {
+  // Same keys and values, in any key order.
+  const same = (a: unknown, b: unknown) => {
     const norm = (v: unknown) => JSON.stringify(Object.entries((v ?? {}) as Record<string, unknown>).sort(([x], [y]) => x.localeCompare(y)));
     return norm(a) === norm(b);
   };
+  const inUse = new Set(storeProducts.flatMap((p) => p.images));
   const updated: string[] = [];
   for (const p of improved) {
     const prev = p.previous!;
     const id = existingId.get(p.slug);
     let changed = false;
-    if (prev.images?.length) {
-      // The product still shows exactly the old set: swap in the whole new set (it may have more photos).
+    {
+      // The product still shows exactly the old set (maybe none): swap in the whole new set.
       const current = id ? imagesOf.filter((r) => r.productId === id).map((r) => r.url) : [];
-      const swapAll = !!id && current.length === prev.images.length && current.every((u) => prev.images!.includes(u));
+      const swapAll = !!id && current.length === prev.images.length && current.every((u) => prev.images.includes(u)) && p.images.length > 0 && !same(prev.images, p.images);
       if (swapAll) {
         statements.push(db.delete(s.productImages).where(eq(s.productImages.productId, id)));
         statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: id, url, alt: p.name, position: j + 1 }))));
@@ -96,18 +100,27 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
       }
       // Any other row still showing an old photo (a product entered by hand, photos added in the admin):
       // the new photo in the same place. Runs after the delete above, so it never touches that product.
+      // A photo another store product still uses (e.g. a sibling model's) stays where it is.
       const others = new Set(oldImageRows.filter((r) => !(swapAll && r.productId === id)).map((r) => r.url));
       prev.images.forEach((url, j) => {
-        if (others.has(url) && p.images[j]) {
+        if (others.has(url) && !inUse.has(url) && p.images[j]) {
           statements.push(db.update(s.productImages).set({ url: p.images[j] }).where(eq(s.productImages.url, url)));
           changed = true;
         }
       });
     }
+    // Specs, texts and colour: only where they are still what the seed wrote.
     const row = improvedRows.find((r) => r.id === id);
-    if (row && prev.specs && sameSpecs(row.specs, prev.specs) && !sameSpecs(row.specs, p.specs)) {
-      statements.push(db.update(s.products).set({ specs: p.specs }).where(eq(s.products.id, row.id)));
-      changed = true;
+    if (row) {
+      const set: Partial<typeof s.products.$inferInsert> = {};
+      if (same(row.specs, prev.specs) && !same(row.specs, p.specs)) set.specs = p.specs;
+      if (same(row.tagline, prev.tagline) && !same(row.tagline, p.tagline)) set.tagline = p.tagline;
+      if (same(row.description, prev.description) && !same(row.description, p.description)) set.description = p.description;
+      if (row.colorName == null && p.colorName) Object.assign(set, { colorName: p.colorName, colorHex: p.colorHex });
+      if (Object.keys(set).length) {
+        statements.push(db.update(s.products).set({ ...set, updatedAt: new Date() }).where(eq(s.products.id, row.id)));
+        changed = true;
+      }
     }
     if (changed) updated.push(p.name);
   }
