@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, CalendarCheck2, PackageOpen, Sparkles, Store } from "lucide-react";
+import { ArrowUpRight, CalendarCheck2, Check, PackageOpen, Sparkles, Store } from "lucide-react";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/config";
 import { alternates, absolute, jsonLd } from "@/lib/seo";
@@ -15,7 +15,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Markdown } from "@/components/content/Markdown";
-import { RatingBars, StringbedArt } from "@/components/stringing/parts";
+import { MachinePhoto, RatingBars } from "@/components/stringing/parts";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/stringing">): Promise<Metadata> {
   const locale = await resolveLocale(params);
@@ -94,9 +94,10 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
               </div>
             )}
           </div>
-          <div className="relative mx-auto w-full max-w-[22rem] lg:col-span-5 lg:max-w-none">
-            <StringbedArt className="h-auto w-full max-w-[26rem] drop-shadow-[0_30px_60px_rgb(10_24_16/0.45)]" />
-          </div>
+          <figure className="relative mx-auto w-full max-w-[20rem] lg:col-span-5 lg:max-w-[26rem]">
+            <MachinePhoto alt={d.home.stringingMachine} eager />
+            <figcaption className="t-label mt-5 text-center text-chalk/60">{d.home.stringingMachine}</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -118,6 +119,32 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
             );
           })}
         </ol>
+      </section>
+
+      {/* The machine */}
+      <section className="container-x pb-16 sm:pb-24" aria-labelledby="machine">
+        <div className="grid items-center gap-10 overflow-hidden rounded-[14px] bg-sand/70 p-7 sm:p-12 lg:grid-cols-12 lg:gap-14">
+          <Reveal className="lg:col-span-6">
+            {/* Close-up of the clamps and the control panel (the hero shows the whole machine). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/home/wilson-baiardo-l-detail.webp" alt={t.machineTitle} width={1120} height={500} loading="lazy" className="mx-auto h-auto w-full [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]" />
+          </Reveal>
+          <div className="lg:col-span-6">
+            <p className="t-eyebrow text-court-600">{t.machineEyebrow}</p>
+            <h2 id="machine" className="t-heading mt-3 text-[clamp(2rem,4vw,3rem)]">{t.machineTitle}</h2>
+            <p className="mt-5 max-w-xl leading-relaxed text-ink-soft">{t.machineText}</p>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+              {t.machineFeatures.map((f) => (
+                <li key={f} className="flex gap-3 rounded-[10px] bg-paper p-4 text-sm leading-snug">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-court-900 text-optic">
+                    <Check className="h-3 w-3" strokeWidth={2.5} />
+                  </span>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
 
       {/* Prices */}

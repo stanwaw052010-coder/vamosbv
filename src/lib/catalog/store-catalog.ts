@@ -50,6 +50,13 @@ export const storeBrands: StoreBrand[] = [
   { slug: "tecnifibre", name: "Tecnifibre" },
 ];
 
+/**
+ * Demo categories the store does not sell yet. The seed hides each of them once (see seedDatabase),
+ * so the shop shows rackets and strings; an admin can show one again under Admin → Categories and it
+ * stays visible.
+ */
+export const storeHiddenCategories = ["shoes", "apparel", "balls", "bags", "accessories", "junior"];
+
 const img = (slug: string) => [`/products/strings/${slug}.webp`];
 
 export const storeProducts: StoreProduct[] = [

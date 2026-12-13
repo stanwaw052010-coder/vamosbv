@@ -64,7 +64,7 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `STRIPE_WEBHOOK_SECRET` | for Stripe | `whsec_…` of the webhook endpoint (see below) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for email | Without SMTP, emails are not sent; they are only recorded in **Admin → Email log** (account confirmation links included). For the store's Gmail: `smtp.gmail.com`, port `465`, user `vamos.bv@gmail.com`, password = a Google **app password** (see `.env.example`). `MAIL_FROM` defaults to `Vamos <SMTP_USER>`. |
 | `STORE_NOTIFICATIONS_EMAIL` | no | Receives new-order, stringing and contact-form alerts (reply goes straight to the customer). Falls back to the store email in Settings, `vamos.bv@gmail.com` by default. |
-| `INSTAGRAM_ACCESS_TOKEN` | no | Instagram API (with Instagram Login) token for the homepage feed. Without it the section shows catalogue imagery and a link to the profile, never fake posts. |
+| `INSTAGRAM_ACCESS_TOKEN` | no | Instagram API (with Instagram Login) token for the Instagram feed. The homepage section is **switched off** at the store's request (see *Store focus*); the token is used only if `<Instagram>` is put back on `src/app/[locale]/page.tsx`. Without a token the section shows catalogue imagery and a link to the profile, never fake posts. |
 | `DHL_API_KEY` | no | DHL Location Finder API: real DHL ServicePoints at checkout. Without it, labelled demo points are shown. |
 | `BPOST_API_KEY` | no | Reserved. The bpost point lookup is **not implemented** yet; leave it empty. |
 
@@ -137,6 +137,18 @@ The hero shows the store's own 3D racket (`public/models/racket.glb`), made from
 - The vertex colours in the file are sRGB; `racket-scene.ts` converts them to linear once after loading (glTF expects linear), otherwise the racket looks washed out.
 
 **Replacing the model:** reduce it to about 250k triangles keeping vertex colours (MeshLab: *Quadric Edge Collapse Decimation*, or Blender *Decimate*), export GLB, then `npx @gltf-transform/cli optimize in.glb public/models/racket.glb --compress meshopt --simplify false`. Re-render the poster as a 1050 × 1400 transparent WebP of the first frame (`START_ANGLE`, framing from `FRAME_ASPECT` in `racket-scene.ts`), so the swap stays seamless.
+
+---
+
+## Store focus: rackets and stringing
+
+The store sells rackets and strings and strings rackets; the rest of the demo catalogue is out of sight.
+
+- **Hidden categories.** The seed hides `shoes`, `apparel`, `balls`, `bags`, `accessories` and `junior` once (list in `storeHiddenCategories`, `src/lib/catalog/store-catalog.ts`; remembered in the `seed` setting). **Admin → Categories → "Видна на сайте"** shows one again, and later deployments leave it visible.
+- **Products of hidden categories** (or of a subcategory under a hidden one) are left out everywhere in the shop: listings, search, home page, related products, the sitemap; their product pages answer 404. They stay in the admin. See `visibleCategoryIds` in `src/lib/catalog/queries.ts`.
+- **Home page, once the store has its own (non-demo) products:** product tabs per category (Rackets, Strings), the store's products first, one per photo set first; the spotlight shows the Babolat Pure Drive (300 g); brands, offers, the player-level block and the journal show only the store's own products and articles, so demo items (drawn images) disappear from it. The player-level block returns once rackets carry a `level` spec; the journal once the store publishes its own article. The Instagram section is removed.
+- **Images in `public/home/`**, composed from the store's own product photos (no generated art): `rackets-head-extreme.webp` (HEAD Extreme cut out on court green, rackets tile and mega menu), `spotlight-pure-drive.webp`, `strings-reels.webp` (four of the store's reels), and the store's stringing machine `wilson-baiardo-l.webp` / `-detail.webp` (transparent; home stringing band and `/stringing`). A category image uploaded in the admin takes precedence on the tiles.
+- **The machine** is described only with facts from Wilson's catalogue page for the Baiardo L (`stringing.machine*` texts in the dictionaries).
 
 ---
 

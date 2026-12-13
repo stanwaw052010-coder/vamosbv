@@ -6,7 +6,7 @@ const de: Dictionary = {
   meta: {
     title: "Vamos — Premium-Tennisausrüstung & Besaitung",
     description:
-      "Schläger, Saiten, Schuhe und Bekleidung, ausgewählt von Spielern, dazu ein Besaitungsservice. Schnelle Lieferung in Belgien und Europa mit bpost und DHL.",
+      "Schläger und Saiten, ausgewählt von Spielern, dazu ein Besaitungsservice. Schnelle Lieferung in Belgien und Europa mit bpost und DHL.",
   },
   common: {
     previous: "Zurück",
@@ -68,19 +68,20 @@ const de: Dictionary = {
     racketFinderTitle: "Unsicher beim Schläger?",
     racketFinderText: "Beantworten Sie fünf kurze Fragen, und wir zeigen Ihnen die passenden Schläger aus unserem Sortiment.",
     racketFinderCta: "Meinen Schläger finden",
+    stringingMachine: "Unsere Maschine — Wilson Baiardo L",
     heroEyebrow: "Tennis · Besaitungsservice · Belgien & Europa",
     heroTitleA: "Spiel dein",
     heroTitleB: "bestes Tennis.",
     heroAccent: "Vamos.",
     heroText:
-      "Schläger, Schuhe und Performance-Ausrüstung, ausgewählt von Spielern und schnell geliefert mit bpost und DHL in Belgien und Europa.",
+      "Schläger und Saiten, ausgewählt von Spielern, und Besaitung im eigenen Haus. Schnell geliefert mit bpost und DHL in Belgien und Europa.",
     heroCta: "Kollektion entdecken",
     heroCtaAlt: "Neuheiten",
     scroll: "Scrollen",
     modelAlt: "Tennisschläger, 3D-Modell",
     modelHint: "Ziehen, um den Schläger zu drehen",
     values: [
-      { title: "Exklusive Auswahl", text: "Kuratierte Schläger, Schuhe und Bekleidung — ausgewählt, nicht einfach gelistet." },
+      { title: "Exklusive Auswahl", text: "Schläger und Saiten, die wir selbst auswählen — ausgewählt, nicht einfach gelistet." },
       { title: "Spürbare Qualität", text: "Jedes Produkt geprüft von Menschen, die selbst spielen." },
       { title: "Schnelle Lieferung", text: "bpost und DHL bis an die Haustür oder zum Abholpunkt in Ihrer Nähe." },
       { title: "Persönlicher Service", text: "Beratung zu Schlägern, Saiten und Größen in fünf Sprachen." },
@@ -108,7 +109,7 @@ const de: Dictionary = {
     },
     promoEyebrow: "Aktionen",
     promoTitle: "Ausgewählte Ausrüstung, schärfere Preise.",
-    promoText: "Zeitlich begrenzte Preise auf Schläger, Schuhe und Zubehör — solange der Vorrat reicht.",
+    promoText: "Zeitlich begrenzte Preise auf ausgewählte Schläger und Saiten — solange der Vorrat reicht.",
     promoCta: "Alle Aktionen ansehen",
     brandsTitle: "Unsere Marken",
     journalEyebrow: "Journal",
@@ -208,7 +209,7 @@ const de: Dictionary = {
     removeFilter: "Filter {name} entfernen",
   },
   search: {
-    placeholder: "Schläger, Schuhe, Saiten suchen…",
+    placeholder: "Schläger, Saiten, Marken suchen…",
     label: "Im Shop suchen",
     products: "Produkte",
     categories: "Kategorien",
@@ -216,12 +217,12 @@ const de: Dictionary = {
     noResults: "Nichts gefunden für „{q}“.",
     seeAll: "Alle Ergebnisse",
     popular: "Beliebte Suchen",
-    popularTerms: ["Schläger", "Sandplatzschuhe", "Bälle", "Overgrip", "Saiten"],
+    popularTerms: ["Schläger", "Babolat", "Wilson", "Saiten", "Overgrip"],
   },
   cart: {
     title: "Ihr Warenkorb",
     empty: "Ihr Warenkorb ist leer.",
-    emptyHint: "Entdecken Sie Schläger, Schuhe und Ausrüstung, ausgewählt von Spielern.",
+    emptyHint: "Entdecken Sie Schläger und Saiten, ausgewählt von Spielern.",
     continue: "Weiter einkaufen",
     subtotal: "Zwischensumme",
     savings: "Sie sparen",
@@ -528,7 +529,7 @@ const de: Dictionary = {
   },
   sale: {
     title: "Aktionen",
-    intro: "Aktuelle Preisnachlässe auf ausgewählte Schläger, Schuhe, Bekleidung und Zubehör. Solange der Vorrat reicht.",
+    intro: "Aktuelle Preisnachlässe auf ausgewählte Schläger und Saiten. Solange der Vorrat reicht.",
     empty: "Derzeit gibt es keine Aktionen. Schauen Sie bald wieder vorbei.",
   },
   footer: {
@@ -591,6 +592,10 @@ const de: Dictionary = {
     footer: "Vamos — Premium-Tennisausrüstung & Besaitung",
   },
   stringing: {
+    machineEyebrow: "Unsere Maschine",
+    machineTitle: "Wilson Baiardo L",
+    machineText: "Wir besaiten auf einer Wilson Baiardo L. Sie baut auf Architektur und Design der preisgekrönten Wilson Baiardo auf und ist 20 % leichter als das Original.",
+    machineFeatures: ["Klemmen mit fünf Zähnen, die benachbarte Saiten möglichst wenig stören", "Manuelle Neigung nach oben und unten für ergonomisches Arbeiten", "Digitales Bedienfeld", "Rollenhalter für Saitenrollen am Ständer"],
     title: "Schläger besaiten",
     metaDescription: "Besaitung online buchen: Saite und Spannung wählen, Schläger bringen oder senden und spielfertig abholen.",
     eyebrow: "Besaitungsservice",

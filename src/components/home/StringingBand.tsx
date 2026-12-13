@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { lp } from "@/lib/i18n/paths";
 import { Reveal } from "@/components/ui/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
-import { StringbedArt } from "@/components/stringing/parts";
+import { MachinePhoto } from "@/components/stringing/parts";
 
 /** Home page: the stringing service and the racket finder. */
 export function StringingBand({ d, locale, enabled }: { d: Dictionary; locale: Locale; enabled: boolean }) {
@@ -35,7 +35,10 @@ export function StringingBand({ d, locale, enabled }: { d: Dictionary; locale: L
                 </ButtonLink>
               </div>
             </Reveal>
-            <StringbedArt className="mx-auto hidden h-auto w-56 sm:block lg:w-64" />
+            <figure className="mx-auto w-56 sm:w-60 lg:w-72">
+              <MachinePhoto alt={h.stringingMachine} />
+              <figcaption className="t-label mt-4 text-center text-chalk/60">{h.stringingMachine}</figcaption>
+            </figure>
           </div>
         </div>
         <Link href={lp(locale, "/racket-finder")} className="group relative flex flex-col justify-between overflow-hidden rounded-[14px] bg-optic p-7 text-court-950 sm:p-10 lg:col-span-4">

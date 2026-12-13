@@ -15,7 +15,7 @@ import { demoPosts } from "../demo/posts";
 import { buildDescription, buildTagline } from "../demo/copy";
 import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
-import { storeBrands, storeItems } from "../catalog/store-catalog";
+import { storeBrands, storeHiddenCategories, storeItems } from "../catalog/store-catalog";
 
 type DB = LibSQLDatabase<typeof s>;
 
@@ -32,7 +32,7 @@ const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug"
 const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
 
 /** What a seed already added once (settings key `seed`). */
-type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string };
+type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[] };
 const SEED_KEY = "seed";
 
 /**
@@ -336,8 +336,17 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   }
   const storeProducts = await seedStoreCatalog(db, new Set(state.storeProducts), log);
 
-  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset };
-  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset })) {
+  // Categories the store does not sell yet: each hidden once, so one an admin shows again stays visible.
+  const hiddenBefore = new Set(state.hiddenCategories ?? []);
+  const toHide = storeHiddenCategories.filter((slug) => !hiddenBefore.has(slug));
+  if (toHide.length) {
+    const rows = await db.update(s.categories).set({ visible: false, updatedAt: new Date() }).where(and(inArray(s.categories.slug, toHide), eq(s.categories.visible, true))).returning({ slug: s.categories.slug }).all();
+    if (rows.length) log(`✓ Categories hidden (not sold yet; Admin → Categories shows them again): ${rows.map((r) => r.slug).join(", ")}`);
+  }
+  const hiddenCategories = [...hiddenBefore, ...toHide];
+
+  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [] })) {
     await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
   }
   log("✓ Seed complete");

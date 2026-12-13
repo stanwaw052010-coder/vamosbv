@@ -61,12 +61,20 @@ export function categoryIdsFor(node: CategoryNode): number[] {
   return [node.id, ...node.children.map((c) => c.id)];
 }
 
+/** Ids of categories shown in the shop: visible, and under a visible parent. */
+export const visibleCategoryIds = cache(async (): Promise<Set<number>> => {
+  const rows = await allCategoryRows();
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return new Set(rows.filter((r) => r.visible && (!r.parentId || byId.get(r.parentId)?.visible !== false)).map((r) => r.id));
+});
+
 export const getBrands = cache(() => db.select().from(s.brands).orderBy(s.brands.position, s.brands.name).all());
 
 // ─── Products ───────────────────────────────────────────────────────────────
-/** Every active product, summarised for the given locale. Memoised per request. */
+/** Every active product in a category the shop shows, summarised for the given locale. Memoised per request. */
 export const getAllProducts = cache(async (locale: Locale): Promise<ProductSummary[]> => {
-  const products = await db.select().from(s.products).where(eq(s.products.status, "active")).all();
+  const shown = await visibleCategoryIds();
+  const products = (await db.select().from(s.products).where(eq(s.products.status, "active")).all()).filter((p) => shown.has(p.categoryId));
   if (!products.length) return [];
   const ids = products.map((p) => p.id);
   const brands = new Map((await db.select().from(s.brands).all()).map((b) => [b.id, b]));

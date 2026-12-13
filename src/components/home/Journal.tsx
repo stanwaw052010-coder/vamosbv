@@ -7,12 +7,12 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { PostCard } from "@/components/content/PostCard";
 
-export function Journal({ d, locale, posts }: { d: Dictionary; locale: Locale; posts: PostSummary[] }) {
+export function Journal({ d, locale, posts, index = "05" }: { d: Dictionary; locale: Locale; posts: PostSummary[]; index?: string }) {
   if (!posts.length) return null;
   return (
     <section className="container-x py-16 sm:py-24">
       <SectionHeading
-        index="05"
+        index={index}
         eyebrow={d.home.journalEyebrow}
         title={d.home.journalTitle}
         action={

@@ -4,7 +4,6 @@ import { getAllProducts, bestsellers, getBrands, getCategoryTree } from "@/lib/c
 import { attrLabel, formatAttrValue } from "@/lib/catalog/attributes";
 import { getPosts } from "@/lib/content/posts";
 import { getSettings } from "@/lib/settings";
-import { getInstagramPosts } from "@/lib/integrations/instagram";
 import { alternates, absolute, jsonLd } from "@/lib/seo";
 import type { ProductSummary } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
@@ -17,7 +16,6 @@ import { Levels } from "@/components/home/Levels";
 import { PromoBand } from "@/components/home/PromoBand";
 import { Brands } from "@/components/home/Brands";
 import { Journal } from "@/components/home/Journal";
-import { Instagram } from "@/components/home/Instagram";
 import { Service } from "@/components/home/Service";
 import { StringingBand } from "@/components/home/StringingBand";
 
@@ -28,6 +26,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
 
 /** Use the transparent cut-out render for generated demo imagery, otherwise the uploaded photo. */
 const view = (p: ProductSummary, n: number) => (p.images[0]?.startsWith("/demo/products/") ? `/demo/products/${p.slug}/${n}.svg` : (p.images[Math.min(n - 1, p.images.length - 1)] ?? ""));
+
+/** Spotlight pictures composed for the store's own rackets: the racket cut out on court green, and a close-up. */
+const SPOTLIGHT: Record<string, { image: string; detail: number }> = {
+  "babolat-pure-drive-300": { image: "/home/spotlight-pure-drive.webp", detail: 3 },
+};
+
+/** The store's own products before demo ones, those in stock first; one per photo set first, so a row shows different models. */
+function realFirst(list: ProductSummary[]) {
+  const sorted = [...list].sort((a, b) => Number(a.isDemo) - Number(b.isDemo) || Number(b.stock > 0) - Number(a.stock > 0) || a.position - b.position);
+  const seen = new Set<string>();
+  const first = sorted.filter((p) => !seen.has(p.images[0] ?? p.slug) && !!seen.add(p.images[0] ?? p.slug));
+  return [...first, ...sorted.filter((p) => !first.includes(p))];
+}
 
 const pick = (all: ProductSummary[], slugs: string[], fallback: (p: ProductSummary) => boolean) =>
   slugs.map((s) => all.find((p) => p.slug === s && p.stock > 0)).find(Boolean) ?? all.find(fallback) ?? null;
@@ -45,14 +56,15 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const all = await getAllProducts(locale);
   const rackets = all.filter((p) => p.topCategorySlug === "rackets");
 
-  const techP = pick(rackets, ["kinetik-velocity-98-tour", "aurelle-precision-98"], (p) => p.topCategorySlug === "rackets");
+  const techP = pick(rackets, [...Object.keys(SPOTLIGHT), "kinetik-velocity-98-tour", "aurelle-precision-98"], (p) => p.topCategorySlug === "rackets");
+  const shot = techP ? SPOTLIGHT[techP.slug] : undefined;
   const tech: SpotlightProduct | null = techP
     ? {
         slug: techP.slug,
         name: techP.name,
         brand: techP.brand,
-        image: view(techP, 2),
-        detail: view(techP, 3),
+        image: shot?.image ?? view(techP, 2),
+        detail: view(techP, shot?.detail ?? 3),
         specs: [
           ["headSize", 85, 120],
           ["weight", 250, 340],
@@ -68,17 +80,21 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       }
     : null;
 
-  const newest = [...all].filter((p) => p.isNew).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || b.createdAt - a.createdAt);
-  const sale = all.filter((p) => p.compareAtPrice && p.compareAtPrice > p.price && p.stock > 0).sort((a, b) => b.compareAtPrice! / b.price - a.compareAtPrice! / a.price);
+  // Once the store has its own products, the home page shows those rather than the demo catalogue.
+  const hasReal = all.some((p) => !p.isDemo);
+  const preferReal = (list: ProductSummary[]) => (hasReal ? list.filter((p) => !p.isDemo) : list);
+  const sale = preferReal(all.filter((p) => p.compareAtPrice && p.compareAtPrice > p.price && p.stock > 0)).sort((a, b) => b.compareAtPrice! / b.price - a.compareAtPrice! / a.price);
   const levelCounts: Record<string, number> = {};
-  for (const r of rackets) for (const l of ([] as string[]).concat((r.specs.level as string[] | string) ?? [])) levelCounts[l] = (levelCounts[l] ?? 0) + 1;
+  for (const r of preferReal(rackets)) for (const l of ([] as string[]).concat((r.specs.level as string[] | string) ?? [])) levelCounts[l] = (levelCounts[l] ?? 0) + 1;
 
-  const brandCounts = new Set(all.map((p) => p.brandSlug));
+  const brandCounts = new Set(preferReal(all).map((p) => p.brandSlug));
   const brands = (await getBrands()).filter((b) => brandCounts.has(b.slug));
   const { store, stringing } = await getSettings();
-  const [posts, insta] = [await getPosts(locale, 3), await getInstagramPosts(6)];
-  const placeholders = all.filter((p) => p.featured).slice(0, 6).map((p) => view(p, 4));
+  // Demo articles (drawn covers) give way once the store has its own products; its own articles show.
+  const posts = (hasReal ? (await getPosts(locale)).filter((p) => !p.isDemo) : await getPosts(locale)).slice(0, 3);
   const categories = await getCategoryTree(locale);
+  // Product tabs: one per category the shop shows (rackets, strings…), then current offers.
+  const tabCategories = categories.filter((c) => ["rackets", "strings-grips"].includes(c.slug));
 
   return (
     <>
@@ -112,18 +128,25 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <CategoryBento categories={categories} d={d} locale={locale} />
       <StringingBand d={d} locale={locale} enabled={stringing.enabled} />
       <ProductTabs
-        tabs={[
-          { id: "new", label: d.home.tabNew, products: newest, href: href("/shop?sort=newest") },
-          { id: "best", label: d.home.tabBest, products: await bestsellers(locale, 8), href: href("/shop") },
-          { id: "sale", label: d.home.tabSale, products: sale, href: href("/sale") },
-        ]}
+        tabs={
+          tabCategories.length
+            ? [
+                ...tabCategories.map((c) => ({ id: c.slug, label: c.name, products: realFirst(all.filter((p) => p.topCategorySlug === c.slug)), href: href(`/shop/${c.slug}`) })),
+                { id: "sale", label: d.home.tabSale, products: sale, href: href("/sale") },
+              ]
+            : [
+                { id: "new", label: d.home.tabNew, products: all.filter((p) => p.isNew).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || b.createdAt - a.createdAt), href: href("/shop?sort=newest") },
+                { id: "best", label: d.home.tabBest, products: await bestsellers(locale, 8), href: href("/shop") },
+                { id: "sale", label: d.home.tabSale, products: sale, href: href("/sale") },
+              ]
+        }
       />
       {tech && <TechSpotlight product={tech} />}
-      <Levels d={d} locale={locale} counts={levelCounts} />
+      {/* Shown once rackets carry a player level (Admin → Products → specs). */}
+      {Object.keys(levelCounts).length > 0 && <Levels d={d} locale={locale} counts={levelCounts} />}
       <PromoBand d={d} locale={locale} products={sale} />
       <Brands d={d} locale={locale} brands={brands} />
-      <Journal d={d} locale={locale} posts={posts} />
-      <Instagram d={d} handle={store.instagramHandle} posts={insta} placeholders={placeholders} />
+      <Journal d={d} locale={locale} posts={posts} index={Object.keys(levelCounts).length > 0 ? "05" : "04"} />
       <Service d={d} />
     </>
   );

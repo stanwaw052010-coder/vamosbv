@@ -6,7 +6,7 @@ const nl: Dictionary = {
   meta: {
     title: "Vamos — Premium tennisuitrusting & besnaring",
     description:
-      "Rackets, snaren, schoenen en kleding, geselecteerd door spelers, plus een besnaringsservice. Snelle levering in België en Europa met bpost en DHL.",
+      "Rackets en snaren, geselecteerd door spelers, plus een besnaringsservice. Snelle levering in België en Europa met bpost en DHL.",
   },
   common: {
     previous: "Vorige",
@@ -68,19 +68,20 @@ const nl: Dictionary = {
     racketFinderTitle: "Twijfel je over een racket?",
     racketFinderText: "Beantwoord vijf korte vragen en we tonen de rackets uit ons aanbod die bij je passen.",
     racketFinderCta: "Vind mijn racket",
+    stringingMachine: "Onze machine — Wilson Baiardo L",
     heroEyebrow: "Tennis · Besnaringsservice · België & Europa",
     heroTitleA: "Speel je",
     heroTitleB: "beste tennis.",
     heroAccent: "Vamos.",
     heroText:
-      "Rackets, schoenen en performance-materiaal, geselecteerd door spelers en snel geleverd met bpost en DHL in België en Europa.",
+      "Rackets en snaren, geselecteerd door spelers, en besnaren in eigen huis. Snel geleverd met bpost en DHL in België en Europa.",
     heroCta: "Ontdek de collectie",
     heroCtaAlt: "Nieuw binnen",
     scroll: "Scroll",
     modelAlt: "Tennisracket, 3D-model",
     modelHint: "Sleep om het racket te draaien",
     values: [
-      { title: "Exclusieve selectie", text: "Zorgvuldig gekozen rackets, schoenen en kleding — geselecteerd, niet zomaar ingekocht." },
+      { title: "Exclusieve selectie", text: "Rackets en snaren die we zelf kiezen — geselecteerd, niet zomaar ingekocht." },
       { title: "Kwaliteit die je voelt", text: "Elk product gecontroleerd door mensen die zelf spelen." },
       { title: "Snelle levering", text: "bpost en DHL aan huis of in een afhaalpunt bij jou in de buurt." },
       { title: "Persoonlijke service", text: "Advies over rackets, snaren en maten in vijf talen." },
@@ -108,7 +109,7 @@ const nl: Dictionary = {
     },
     promoEyebrow: "Acties",
     promoTitle: "Geselecteerd materiaal, scherpere prijzen.",
-    promoText: "Tijdelijke prijzen op rackets, schoenen en accessoires — zolang de voorraad strekt.",
+    promoText: "Tijdelijke prijzen op geselecteerde rackets en snaren — zolang de voorraad strekt.",
     promoCta: "Alle acties bekijken",
     brandsTitle: "Onze merken",
     journalEyebrow: "Journal",
@@ -208,7 +209,7 @@ const nl: Dictionary = {
     removeFilter: "Filter {name} verwijderen",
   },
   search: {
-    placeholder: "Zoek rackets, schoenen, snaren…",
+    placeholder: "Zoek rackets, snaren, merken…",
     label: "Zoeken in de winkel",
     products: "Producten",
     categories: "Categorieën",
@@ -216,12 +217,12 @@ const nl: Dictionary = {
     noResults: "Niets gevonden voor “{q}”.",
     seeAll: "Alle resultaten",
     popular: "Populaire zoekopdrachten",
-    popularTerms: ["Racket", "Gravelschoenen", "Ballen", "Overgrip", "Snaren"],
+    popularTerms: ["Racket", "Babolat", "Wilson", "Snaren", "Overgrip"],
   },
   cart: {
     title: "Je winkelmand",
     empty: "Je winkelmand is leeg.",
-    emptyHint: "Ontdek rackets, schoenen en materiaal geselecteerd door spelers.",
+    emptyHint: "Ontdek rackets en snaren geselecteerd door spelers.",
     continue: "Verder winkelen",
     subtotal: "Subtotaal",
     savings: "Je bespaart",
@@ -528,7 +529,7 @@ const nl: Dictionary = {
   },
   sale: {
     title: "Acties",
-    intro: "Lopende kortingen op geselecteerde rackets, schoenen, kleding en accessoires. Zolang de voorraad strekt.",
+    intro: "Lopende kortingen op geselecteerde rackets en snaren. Zolang de voorraad strekt.",
     empty: "Er zijn momenteel geen acties. Kom snel terug.",
   },
   footer: {
@@ -591,6 +592,10 @@ const nl: Dictionary = {
     footer: "Vamos — premium tennisuitrusting & besnaring",
   },
   stringing: {
+    machineEyebrow: "Onze machine",
+    machineTitle: "Wilson Baiardo L",
+    machineText: "We besnaren op een Wilson Baiardo L. Die bouwt voort op de architectuur en het ontwerp van de bekroonde Wilson Baiardo en weegt 20% minder dan het origineel.",
+    machineFeatures: ["Klemmen met vijf tanden die de snaren zo min mogelijk hinderen", "Handmatig kantelen naar boven en onder voor een ergonomische werkhouding", "Digitaal bedieningspaneel", "Rek voor snaarrollen op de staander"],
     title: "Racket besnaren",
     metaDescription: "Boek online een racketbesnaring: kies je snaar en spanning, breng of stuur je racket en haal hem speelklaar op.",
     eyebrow: "Besnaarservice",

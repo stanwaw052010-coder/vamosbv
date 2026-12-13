@@ -12,7 +12,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useSession } from "./Providers";
 import { cn } from "@/lib/cn";
 
-const PRIMARY = ["rackets", "shoes", "apparel"];
+const PRIMARY = ["rackets", "strings-grips", "shoes", "apparel"];
 
 export function Header({ categories, demoBar }: { categories: CategoryNode[]; demoBar: string | null }) {
   const { d, href, locale } = useI18n();
@@ -52,7 +52,7 @@ export function Header({ categories, demoBar }: { categories: CategoryNode[]; de
   const scheduleClose = () => {
     closeTimer.current = setTimeout(() => setMegaOpen(false), 160);
   };
-  const primary = PRIMARY.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean) as CategoryNode[];
+  const primary = (PRIMARY.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean) as CategoryNode[]).slice(0, 3);
   const iconBtn = cn(
     "relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors",
     transparent ? "hover:bg-chalk/10" : "hover:bg-ink/[0.05]",
@@ -193,7 +193,7 @@ export function Header({ categories, demoBar }: { categories: CategoryNode[]; de
                   <div className="col-span-3 flex flex-col gap-3">
                     <Link href={href("/shop?sort=newest")} className="group relative block aspect-[4/3] overflow-hidden rounded-[6px] bg-court-900 text-chalk">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/demo/categories/rackets/2.svg" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-105" />
+                      <img src="/home/rackets-head-extreme.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_32%] transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-105" />
                       <span className="absolute inset-x-4 bottom-4 flex items-end justify-between">
                         <span>
                           <span className="t-eyebrow block text-optic">{d.nav.featured}</span>

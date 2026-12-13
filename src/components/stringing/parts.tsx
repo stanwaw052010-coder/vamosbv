@@ -1,41 +1,14 @@
 import { cn } from "@/lib/cn";
 import type { StringRatings } from "@/lib/stringing/shared";
 
-/** Decorative racket head with a string bed (no product imagery). */
-export function StringbedArt({ className, tension = "23 kg" }: { className?: string; tension?: string }) {
-  const mains = Array.from({ length: 16 }, (_, i) => i);
-  const crosses = Array.from({ length: 19 }, (_, i) => i);
+/** The store's stringing machine, a Wilson Baiardo L (photo on a transparent background), on a light plate. */
+export function MachinePhoto({ alt, className, eager }: { alt: string; className?: string; eager?: boolean }) {
   return (
-    <svg viewBox="0 0 400 520" className={className} aria-hidden>
-      <defs>
-        <clipPath id="sb-head">
-          <ellipse cx="200" cy="210" rx="128" ry="168" />
-        </clipPath>
-        <linearGradient id="sb-frame" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#c2d14b" />
-          <stop offset="1" stopColor="#8fa62e" />
-        </linearGradient>
-      </defs>
-      <g clipPath="url(#sb-head)" stroke="#f6f5ee" strokeOpacity="0.55" strokeWidth="1.6">
-        {mains.map((i) => (
-          <line key={`m${i}`} x1={200 - 120 + i * 16} y1="30" x2={200 - 120 + i * 16} y2="390" />
-        ))}
-        {crosses.map((i) => (
-          <line key={`c${i}`} x1="60" y1={50 + i * 17.5} x2="340" y2={50 + i * 17.5} />
-        ))}
-      </g>
-      <ellipse cx="200" cy="210" rx="134" ry="174" fill="none" stroke="url(#sb-frame)" strokeWidth="13" />
-      <path d="M 160 378 Q 200 420 240 378 L 222 470 L 178 470 Z" fill="none" stroke="url(#sb-frame)" strokeWidth="11" strokeLinejoin="round" />
-      <rect x="176" y="466" width="48" height="50" rx="9" fill="#c2d14b" />
-      <g transform="translate(262 330)">
-        <circle r="54" fill="#f6f5ee" />
-        <circle r="46" fill="none" stroke="#1a3125" strokeOpacity="0.15" strokeWidth="6" />
-        <path d="M -46 0 A 46 46 0 0 1 32.5 -32.5" fill="none" stroke="#bf4f2a" strokeWidth="6" strokeLinecap="round" />
-        <text y="7" textAnchor="middle" fontSize="19" fontWeight="600" fill="#1a3125" fontFamily="inherit">
-          {tension}
-        </text>
-      </g>
-    </svg>
+    <div className={cn("relative isolate rounded-[20px] bg-[radial-gradient(120%_90%_at_50%_30%,var(--color-chalk)_0%,var(--color-sand)_75%)] p-[8%] shadow-[0_40px_90px_-35px_rgb(8_20_13/0.75)]", className)}>
+      <span aria-hidden className="absolute inset-2.5 -z-10 rounded-[14px] border border-court-900/10" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/home/wilson-baiardo-l.webp" alt={alt} width={1000} height={1000} loading={eager ? "eager" : "lazy"} className="h-auto w-full" />
+    </div>
   );
 }
 

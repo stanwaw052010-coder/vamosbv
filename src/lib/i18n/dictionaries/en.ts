@@ -6,7 +6,7 @@ const en = {
   meta: {
     title: "Vamos — Premium tennis equipment & racket stringing",
     description:
-      "Rackets, strings, shoes and apparel selected by players, plus a racket stringing service. Fast delivery across Belgium and Europe with bpost and DHL.",
+      "Rackets and strings selected by players, plus a racket stringing service. Fast delivery across Belgium and Europe with bpost and DHL.",
   },
   common: {
     previous: "Previous",
@@ -68,19 +68,20 @@ const en = {
     racketFinderTitle: "Not sure which racket?",
     racketFinderText: "Answer five quick questions and we’ll match you with rackets from our range.",
     racketFinderCta: "Find my racket",
+    stringingMachine: "Our machine — Wilson Baiardo L",
     heroEyebrow: "Tennis · Stringing service · Belgium & Europe",
     heroTitleA: "Play your",
     heroTitleB: "best tennis.",
     heroAccent: "Vamos.",
     heroText:
-      "Rackets, shoes and performance gear, selected by players and shipped fast with bpost and DHL across Belgium and Europe.",
+      "Rackets and strings selected by players, and racket stringing done in-house. Fast delivery with bpost and DHL across Belgium and Europe.",
     heroCta: "Shop the collection",
     heroCtaAlt: "New arrivals",
     scroll: "Scroll",
     modelAlt: "Tennis racket, 3D model",
     modelHint: "Drag to turn the racket",
     values: [
-      { title: "Exclusive selection", text: "Curated frames, footwear and apparel — chosen, not just stocked." },
+      { title: "Exclusive selection", text: "Rackets and strings we select — chosen, not just stocked." },
       { title: "Quality you can feel", text: "Every product checked by people who play the game." },
       { title: "Fast delivery", text: "bpost and DHL to your door or a pick-up point near you." },
       { title: "Personal service", text: "Advice on rackets, strings and sizing in five languages." },
@@ -108,7 +109,7 @@ const en = {
     },
     promoEyebrow: "Promotions",
     promoTitle: "Selected gear, sharper prices.",
-    promoText: "Limited-time prices on rackets, shoes and accessories — while stock lasts.",
+    promoText: "Limited-time prices on selected rackets and strings — while stock lasts.",
     promoCta: "See all promotions",
     brandsTitle: "Brands we carry",
     journalEyebrow: "Journal",
@@ -208,7 +209,7 @@ const en = {
     removeFilter: "Remove filter {name}",
   },
   search: {
-    placeholder: "Search rackets, shoes, strings…",
+    placeholder: "Search rackets, strings, brands…",
     label: "Search the store",
     products: "Products",
     categories: "Categories",
@@ -216,12 +217,12 @@ const en = {
     noResults: "Nothing found for “{q}”.",
     seeAll: "See all results",
     popular: "Popular searches",
-    popularTerms: ["Racket", "Clay shoes", "Balls", "Overgrip", "Strings"],
+    popularTerms: ["Racket", "Babolat", "Wilson", "Strings", "Overgrip"],
   },
   cart: {
     title: "Your bag",
     empty: "Your bag is empty.",
-    emptyHint: "Discover rackets, shoes and gear selected by players.",
+    emptyHint: "Discover rackets and strings selected by players.",
     continue: "Continue shopping",
     subtotal: "Subtotal",
     savings: "You save",
@@ -528,7 +529,7 @@ const en = {
   },
   sale: {
     title: "Promotions",
-    intro: "Current reductions on selected rackets, shoes, apparel and accessories. While stock lasts.",
+    intro: "Current reductions on selected rackets and strings. While stock lasts.",
     empty: "There are no promotions right now. Check back soon.",
   },
   footer: {
@@ -591,6 +592,10 @@ const en = {
     footer: "Vamos — premium tennis equipment & stringing",
   },
   stringing: {
+    machineEyebrow: "Our machine",
+    machineTitle: "Wilson Baiardo L",
+    machineText: "We string on a Wilson Baiardo L. It builds on the architecture and design of the award-winning Wilson Baiardo and weighs 20% less than the original.",
+    machineFeatures: ["Five-teeth clamps that minimise string interference", "Manual up-down tilt for an ergonomic working position", "Digital control panel", "Reel rack on the stand that holds string reels"],
     title: "Racket stringing",
     metaDescription: "Book racket stringing online: choose your string and tension, drop off or send your racket, and collect it ready to play.",
     eyebrow: "Stringing service",

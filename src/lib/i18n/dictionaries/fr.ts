@@ -6,7 +6,7 @@ const fr: Dictionary = {
   meta: {
     title: "Vamos — Équipement de tennis premium & cordage",
     description:
-      "Raquettes, cordages, chaussures et vêtements sélectionnés par des joueurs, et un service de cordage. Livraison rapide en Belgique et en Europe avec bpost et DHL.",
+      "Raquettes et cordages sélectionnés par des joueurs, et un service de cordage. Livraison rapide en Belgique et en Europe avec bpost et DHL.",
   },
   common: {
     previous: "Précédent",
@@ -68,19 +68,20 @@ const fr: Dictionary = {
     racketFinderTitle: "Vous hésitez sur la raquette ?",
     racketFinderText: "Répondez à cinq questions rapides et nous vous proposons les raquettes de notre gamme qui vous conviennent.",
     racketFinderCta: "Trouver ma raquette",
+    stringingMachine: "Notre machine — Wilson Baiardo L",
     heroEyebrow: "Tennis · Service de cordage · Belgique & Europe",
     heroTitleA: "Jouez votre",
     heroTitleB: "meilleur tennis.",
     heroAccent: "Vamos.",
     heroText:
-      "Raquettes, chaussures et équipement de performance, sélectionnés par des joueurs et livrés rapidement avec bpost et DHL en Belgique et en Europe.",
+      "Raquettes et cordages sélectionnés par des joueurs, et cordage fait chez nous. Livraison rapide avec bpost et DHL en Belgique et en Europe.",
     heroCta: "Découvrir la collection",
     heroCtaAlt: "Nouveautés",
     scroll: "Défiler",
     modelAlt: "Raquette de tennis, modèle 3D",
     modelHint: "Faites glisser pour tourner la raquette",
     values: [
-      { title: "Sélection exclusive", text: "Cadres, chaussures et vêtements choisis avec soin — sélectionnés, pas simplement stockés." },
+      { title: "Sélection exclusive", text: "Raquettes et cordages choisis avec soin — sélectionnés, pas simplement stockés." },
       { title: "Une qualité qui se sent", text: "Chaque produit vérifié par des gens qui jouent." },
       { title: "Livraison rapide", text: "bpost et DHL à domicile ou en point relais près de chez vous." },
       { title: "Service personnel", text: "Conseils raquettes, cordages et tailles en cinq langues." },
@@ -108,7 +109,7 @@ const fr: Dictionary = {
     },
     promoEyebrow: "Promotions",
     promoTitle: "Une sélection, des prix plus nets.",
-    promoText: "Prix temporaires sur raquettes, chaussures et accessoires — dans la limite des stocks.",
+    promoText: "Prix temporaires sur une sélection de raquettes et de cordages — dans la limite des stocks.",
     promoCta: "Voir toutes les promotions",
     brandsTitle: "Nos marques",
     journalEyebrow: "Journal",
@@ -208,7 +209,7 @@ const fr: Dictionary = {
     removeFilter: "Retirer le filtre {name}",
   },
   search: {
-    placeholder: "Raquettes, chaussures, cordages…",
+    placeholder: "Raquettes, cordages, marques…",
     label: "Rechercher dans la boutique",
     products: "Produits",
     categories: "Catégories",
@@ -216,12 +217,12 @@ const fr: Dictionary = {
     noResults: "Aucun résultat pour « {q} ».",
     seeAll: "Tous les résultats",
     popular: "Recherches populaires",
-    popularTerms: ["Raquette", "Chaussures terre battue", "Balles", "Surgrip", "Cordage"],
+    popularTerms: ["Raquette", "Babolat", "Wilson", "Cordage", "Surgrip"],
   },
   cart: {
     title: "Votre panier",
     empty: "Votre panier est vide.",
-    emptyHint: "Découvrez raquettes, chaussures et équipement sélectionnés par des joueurs.",
+    emptyHint: "Découvrez raquettes et cordages sélectionnés par des joueurs.",
     continue: "Continuer mes achats",
     subtotal: "Sous-total",
     savings: "Vous économisez",
@@ -528,7 +529,7 @@ const fr: Dictionary = {
   },
   sale: {
     title: "Promotions",
-    intro: "Réductions en cours sur une sélection de raquettes, chaussures, vêtements et accessoires. Dans la limite des stocks.",
+    intro: "Réductions en cours sur une sélection de raquettes et de cordages. Dans la limite des stocks.",
     empty: "Aucune promotion pour le moment. Revenez bientôt.",
   },
   footer: {
@@ -591,6 +592,10 @@ const fr: Dictionary = {
     footer: "Vamos — équipement de tennis premium & cordage",
   },
   stringing: {
+    machineEyebrow: "Notre machine",
+    machineTitle: "Wilson Baiardo L",
+    machineText: "Nous cordons sur une Wilson Baiardo L. Elle reprend l’architecture et le design de la Wilson Baiardo primée et pèse 20 % de moins que l’originale.",
+    machineFeatures: ["Pinces à cinq dents qui limitent l’interférence avec les cordes voisines", "Inclinaison manuelle haut-bas pour une position de travail ergonomique", "Panneau de commande numérique", "Support pour bobines de cordage sur le pied"],
     title: "Cordage de raquette",
     metaDescription: "Réservez le cordage de votre raquette en ligne : choisissez cordage et tension, déposez ou envoyez votre raquette et récupérez-la prête à jouer.",
     eyebrow: "Service de cordage",
