@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { db, schema as s } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/session";
@@ -37,7 +37,7 @@ export default async function Dashboard() {
   const stringingOpen = db.select({ n: count() }).from(s.stringingJobs).where(inArray(s.stringingJobs.status, ["requested", "received", "in_progress"])).get()!.n;
   const stringingReady = db.select({ n: count() }).from(s.stringingJobs).where(eq(s.stringingJobs.status, "ready")).get()!.n;
   const demoProducts = db.select({ n: count() }).from(s.products).where(eq(s.products.isDemo, true)).get()!.n;
-  const unpriced = db.select({ n: count() }).from(s.products).where(and(eq(s.products.price, 0), eq(s.products.status, "draft"))).get()!.n;
+  const unpriced = db.select({ n: count() }).from(s.products).where(and(eq(s.products.price, 0), ne(s.products.status, "archived"))).get()!.n;
   const cfg = getSettings();
 
   const checklist = [
@@ -49,7 +49,7 @@ export default async function Dashboard() {
     { done: activeProvider() === "stripe", label: "Connect payments (Stripe keys in the server environment)", href: null },
     { done: smtpConfigured(), label: "Connect email delivery (SMTP settings in the server environment)", href: "/admin/emails" },
     { done: !!process.env.INSTAGRAM_ACCESS_TOKEN, label: "Connect Instagram feed (access token)", href: null },
-    { done: unpriced === 0, label: `Price the store's own products and publish them (${unpriced} drafts without a price)`, href: "/admin/products?status=draft" },
+    { done: unpriced === 0, label: `Enter prices and stock for products shown as “price on request” (${unpriced})`, href: "/admin/products" },
     { done: demoProducts === 0, label: `Replace demo catalogue with real products (${demoProducts} demo products left)`, href: "/admin/products?demo=1" },
     { done: !site.demoMode, label: "Switch off demo mode (NEXT_PUBLIC_DEMO_MODE=false)", href: null },
   ];

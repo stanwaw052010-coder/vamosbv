@@ -307,10 +307,10 @@ export function BookingWizard(p: WizardProps) {
                 <span className="relative block aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-[4px] bg-sand/60">{s.image && <ProductImage src={s.image} alt="" sizes="48px" />}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block font-medium leading-snug">{s.name}</span>
-                  <span className="block truncate text-ink-mute">{[s.material && formatAttrValue("material", s.material, locale), s.gauge && `${s.gauge} mm`].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-ink-mute">{[s.material && formatAttrValue("material", s.material, locale), s.gauge && `${s.gauge} mm`, s.colorFamily && formatAttrValue("colorFamily", s.colorFamily, locale)].filter(Boolean).join(" · ")}</span>
                   {!s.available && <span className="block text-clay">{t.unavailable}</span>}
                 </span>
-                <span className="shrink-0 text-right text-sm font-medium tabular">{money(s.price)}</span>
+                <span className={cn("shrink-0 text-right text-sm font-medium tabular", s.priceOnRequest && "max-w-[6.5rem] text-xs leading-snug text-court-700")}>{s.priceOnRequest ? t.perRacketOnRequest : money(s.price)}</span>
                 {on && <Check className="h-4 w-4 shrink-0 text-court-700" strokeWidth={2.4} />}
               </label>
             </li>
@@ -345,7 +345,7 @@ export function BookingWizard(p: WizardProps) {
                   {q.lines.map((l, j) => (
                     <li key={j} className="flex justify-between gap-3">
                       <span>{{ labour: t.labourLine, string: t.stringLine, overgrip: t.overgripLine, stencil: t.stencilLine, express: t.expressLine }[l.kind]}</span>
-                      <span className="tabular">{money(l.amount)}</span>
+                      <span className="tabular">{l.onRequest ? t.onRequest : money(l.amount)}</span>
                     </li>
                   ))}
                 </ul>
@@ -365,6 +365,7 @@ export function BookingWizard(p: WizardProps) {
         <span className="text-xl font-semibold tabular">{quote ? money(quote.total) : "—"}</span>
       </div>
       <p className="mt-1 text-xs text-ink-mute">{plural(totalRackets, t.racketsCount)}</p>
+      {quote?.stringOnRequest && <p className="mt-2 text-xs font-medium text-court-700">{t.plusStringNote}</p>}
       <p className="mt-4 flex gap-2 rounded-[8px] bg-court-100/60 px-3 py-2.5 text-xs leading-relaxed text-court-900">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         {t.payNote}
@@ -771,7 +772,7 @@ export function BookingWizard(p: WizardProps) {
             <span className="text-ink-soft">
               {t.total} · {plural(totalRackets, t.racketsCount)}
             </span>
-            <span className="text-base font-semibold tabular">{money(quote.total)}</span>
+            <span className="text-base font-semibold tabular">{money(quote.total)}{quote.stringOnRequest && " +"}</span>
           </div>
         </div>
       )}

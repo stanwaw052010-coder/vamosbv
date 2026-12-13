@@ -5,7 +5,7 @@ import { db, schema as s } from "@/lib/db";
 import type { ShippingAddress, StringingJob, StringingStatus } from "@/lib/db/schema";
 import type { Locale } from "@/lib/i18n/config";
 import { getAllProducts } from "@/lib/catalog/queries";
-import type { ProductSummary } from "@/lib/catalog/types";
+import { isPriceOnRequest, type ProductSummary } from "@/lib/catalog/types";
 import { getSettings } from "@/lib/settings";
 import { sendEmail } from "@/lib/email/send";
 import { stringingBookedEmail, stringingStaffEmail, stringingStatusEmail } from "@/lib/email/templates";
@@ -15,12 +15,15 @@ const RATING_KEYS = ["power", "control", "spin", "comfort", "durability"] as con
 
 export const isStringProduct = (p: ProductSummary) => p.categorySlug === "strings" || p.specs.productType === "string";
 
-/** Per-racket string price: the admin's stringing price, else the "set" variant, else a single-variant product's price. */
+/**
+ * Per-racket string price: the admin's stringing price, else the "set" variant, else a single-variant
+ * product's price. Null means "price on request": the string can be booked and the store confirms its price.
+ */
 function racketPrice(p: ProductSummary): number | null {
   if (p.stringingPrice) return p.stringingPrice;
   const set = p.variants.find((v) => v.value === "set");
-  if (set) return set.price;
-  return p.optionKey ? null : p.price;
+  if (set && set.price > 0) return set.price;
+  return !p.optionKey && p.price > 0 ? p.price : null;
 }
 
 /** "1.3" → "1.30" (admin edits can store the gauge as a number); "1.25/1.30" stays as it is. */
@@ -42,17 +45,33 @@ function toOption(p: ProductSummary): StringOption {
     tagline: p.tagline,
     gauge: formatGauge(p.specs.gauge),
     material: p.specs.material != null ? String(p.specs.material) : null,
+    colorFamily: p.specs.colorFamily != null ? String(p.specs.colorFamily) : null,
     image: p.images[0] ?? null,
     price: racketPrice(p) ?? 0,
-    // A set or a reel in stock (the store cuts a set from a reel).
-    available: p.stock > 0,
+    priceOnRequest: racketPrice(p) == null,
+    // A set or a reel in stock (the store cuts a set from a reel). A product on "price on request"
+    // has no stock count in the admin yet, so the store confirms availability with the customer.
+    available: p.stock > 0 || isPriceOnRequest(p),
+    isDemo: p.isDemo,
     ratings,
   };
 }
 
-/** Strings from the live catalogue that can be used for stringing (active products in the Strings category). */
+/**
+ * Strings from the live catalogue that can be used for stringing (active products in the Strings category).
+ * Order: available first, the store's own strings before demo ones, priced before "price on request", cheapest first.
+ */
 export function stringOptions(locale: Locale): StringOption[] {
-  return getAllProducts(locale).filter((p) => isStringProduct(p) && racketPrice(p) != null).map(toOption).sort((a, b) => Number(b.available) - Number(a.available) || a.price - b.price);
+  return getAllProducts(locale)
+    .filter(isStringProduct)
+    .map(toOption)
+    .sort(
+      (a, b) =>
+        Number(b.available) - Number(a.available) ||
+        Number(a.isDemo) - Number(b.isDemo) ||
+        Number(a.priceOnRequest) - Number(b.priceOnRequest) ||
+        a.price - b.price,
+    );
 }
 
 export function stringingPricing(): StringingPricing {

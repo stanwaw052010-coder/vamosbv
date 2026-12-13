@@ -1,6 +1,6 @@
 import "server-only";
 import type { Order, OrderItem, StringingJob } from "@/lib/db/schema";
-import { setupSummary } from "@/lib/stringing/shared";
+import { hasStringOnRequest, setupSummary } from "@/lib/stringing/shared";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { fmt, money } from "@/lib/i18n/format";
@@ -124,7 +124,12 @@ function jobTable(j: StringingJob, locale: Locale, d: ReturnType<typeof getDicti
     })
     .join("");
   const ret = j.returnShipping ? `<tr><td style="padding:6px 0;font-size:14px;color:#3f5449">${esc(t.returnLine)}</td><td align="right" style="padding:6px 0;font-size:14px">${money(j.returnShipping, locale)}</td></tr>` : "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}${ret}<tr><td style="padding:8px 0;font-size:14px;font-weight:700">${esc(t.total)}</td><td align="right" style="padding:8px 0;font-size:14px;font-weight:700">${money(j.total, locale)}</td></tr></table>`;
+  // A string on "price on request" is not in the total yet: say so under it.
+  const pending =
+    j.paymentStatus !== "paid" && hasStringOnRequest(j.items)
+      ? `<tr><td colspan="2" style="padding:0 0 8px;font-size:13px;color:#35664c">${esc(t.plusStringNote)}</td></tr>`
+      : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}${ret}<tr><td style="padding:8px 0;font-size:14px;font-weight:700">${esc(t.total)}</td><td align="right" style="padding:8px 0;font-size:14px;font-weight:700">${money(j.total, locale)}</td></tr>${pending}</table>`;
 }
 
 export function stringingBookedEmail(j: StringingJob) {
@@ -142,7 +147,7 @@ ${jobTable(j, locale, d)}
 ${button(stringingJobUrl(j), d.email.stringingView)}`;
   const text = `${fmt(d.email.stringingIntro, { name: first })}\n${fmt(d.email.stringingNumberNote, { number: j.number })}\n\n${j.items
     .map((i) => `${i.quantity} x ${i.racketBrand} ${i.racketModel} — ${setupSummary(i, d.stringing.modeOwn)}`)
-    .join("\n")}\n${fmt(d.email.stringingPriceNote, { total: money(j.total, locale) })}\n\n${where}\n${stringingJobUrl(j)}`;
+    .join("\n")}\n${fmt(d.email.stringingPriceNote, { total: money(j.total, locale) })}${hasStringOnRequest(j.items) ? `\n${d.stringing.plusStringNote}` : ""}\n\n${where}\n${stringingJobUrl(j)}`;
   return { subject: fmt(d.email.stringingSubject, { number: j.number }), html: layout(body, d), text };
 }
 

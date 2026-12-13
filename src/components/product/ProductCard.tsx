@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import type { ProductSummary } from "@/lib/catalog/types";
+import { isPriceOnRequest, type ProductSummary } from "@/lib/catalog/types";
 import { useI18n } from "@/lib/i18n/client";
 import { useCart, useUI } from "@/lib/store/client";
 import { Price } from "@/components/ui/Price";
@@ -17,7 +17,9 @@ export function ProductCard({ product: p, priority, className, sizes }: { produc
   const add = useCart((s) => s.add);
   const toast = useUI((s) => s.toast);
   const [picking, setPicking] = useState(false);
-  const soldOut = p.stock <= 0;
+  const onRequest = isPriceOnRequest(p);
+  // Price-on-request products have no stock count to show; the store answers about availability.
+  const soldOut = !onRequest && p.stock <= 0;
   const url = href(`/product/${p.slug}`);
   const pct = p.compareAtPrice ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
   const options = p.optionKey ? p.variants : [];
@@ -73,7 +75,7 @@ export function ProductCard({ product: p, priority, className, sizes }: { produc
           name={p.name}
           className="absolute right-3 top-3 z-[2] h-9 w-9 rounded-full bg-paper/85 text-ink backdrop-blur transition hover:bg-paper"
         />
-        {!soldOut && (
+        {!soldOut && !onRequest && (
           <div className="absolute inset-x-3 bottom-3 z-[2] hidden translate-y-3 opacity-0 transition-all duration-500 ease-[var(--ease-out-expo)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 md:block">
             {options.length && picking ? (
               <div className="rounded-[6px] bg-paper/95 p-2.5 shadow-[0_10px_30px_-12px_rgb(22_41_31/0.35)] backdrop-blur">

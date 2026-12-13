@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { getApprovedReviews, getProductDetail, relatedProducts } from "@/lib/catalog/queries";
+import { isPriceOnRequest } from "@/lib/catalog/types";
 import { getSettings } from "@/lib/settings";
 import { tr } from "@/lib/i18n/config";
 import { alternates, absolute, jsonLd } from "@/lib/seo";
@@ -60,6 +61,18 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
     { label: p.name },
   ];
 
+  // No Offer without a real price (price on request): search engines must not read it as free.
+  const offers = p.variants
+    .filter((v) => v.price > 0)
+    .map((v) => ({
+      "@type": "Offer",
+      sku: v.sku,
+      price: (v.price / 100).toFixed(2),
+      priceCurrency: site.currency,
+      availability: v.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: absolute(href(`/product/${p.slug}`)),
+      itemCondition: "https://schema.org/NewCondition",
+    }));
   const productLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -70,15 +83,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
     brand: { "@type": "Brand", name: p.brand },
     category: p.categoryName,
     ...(p.colorName ? { color: p.colorName } : {}),
-    offers: p.variants.map((v) => ({
-      "@type": "Offer",
-      sku: v.sku,
-      price: (v.price / 100).toFixed(2),
-      priceCurrency: site.currency,
-      availability: v.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      url: absolute(href(`/product/${p.slug}`)),
-      itemCondition: "https://schema.org/NewCondition",
-    })),
+    ...(offers.length ? { offers } : {}),
     ...(reviews.length
       ? {
           aggregateRating: { "@type": "AggregateRating", ratingValue: (reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1), reviewCount: reviews.length },
@@ -89,7 +94,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
 
   const badges = (
     <>
-      {p.stock <= 0 && <Badge tone="neutral">{d.product.soldOut}</Badge>}
+      {p.stock <= 0 && !isPriceOnRequest(p) && <Badge tone="neutral">{d.product.soldOut}</Badge>}
       {p.stock > 0 && pct > 0 && <Badge tone="sale">−{pct}%</Badge>}
       {p.stock > 0 && p.isNew && <Badge tone="new">{d.product.new}</Badge>}
     </>

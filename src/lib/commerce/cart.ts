@@ -48,7 +48,8 @@ export function priceCart(locale: Locale, input: CartInput) {
     const v = variants.find((x) => x.id === id);
     const p = v ? products.get(v.productId) : undefined;
     const vs = p?.variants.find((x) => x.id === id);
-    if (!v || !p || !vs) {
+    // A product without a price (price on request) cannot be bought online.
+    if (!v || !p || !vs || vs.price <= 0) {
       removed.push(id);
       continue;
     }

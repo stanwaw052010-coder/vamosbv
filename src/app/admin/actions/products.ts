@@ -50,12 +50,14 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
   if (!parsed.success) return { error: "Some fields are invalid: " + [...new Set(parsed.error.issues.map((i) => i.path.join(".")))].join(", ") };
   const p = parsed.data;
   const fields: Record<string, string> = {};
-  const price = toCents(p.price);
+  // An empty price means "price on request": the product is shown but cannot be bought online.
+  const price = p.price.trim() ? toCents(p.price) : 0;
   const compare = p.compareAtPrice.trim() ? toCents(p.compareAtPrice) : null;
-  if (price == null || price <= 0) fields.price = "Enter a price, e.g. 24.95";
+  if (price == null || (p.price.trim() && price <= 0)) fields.price = "Enter a price, e.g. 24.95 (or leave empty for “price on request”)";
+  if (price === 0 && p.compareAtPrice.trim()) fields.compareAtPrice = "A compare-at price needs a price";
   const stringingPrice = p.stringingPrice.trim() ? toCents(p.stringingPrice) : null;
   if (p.stringingPrice.trim() && (stringingPrice == null || stringingPrice <= 0)) fields.stringingPrice = "Enter a price per racket, e.g. 14.95 (or leave empty)";
-  if (p.compareAtPrice.trim() && (compare == null || (price != null && compare <= price))) fields.compareAtPrice = "Must be higher than the price (or leave empty)";
+  if (!fields.compareAtPrice && p.compareAtPrice.trim() && (compare == null || (price != null && compare <= price))) fields.compareAtPrice = "Must be higher than the price (or leave empty)";
   if (!p.brandId) fields.brandId = "Choose a brand";
   if (!p.categoryId) fields.categoryId = "Choose a category";
   const slug = slugify(p.slug || p.name);
@@ -193,11 +195,10 @@ export async function bulkProductStatus(form: FormData) {
   await requireStaff();
   const ids = form.getAll("ids").map(Number).filter(Boolean);
   const status = z.enum(["active", "draft", "archived"]).parse(form.get("status"));
-  // A product without a price can never go live: it would be sold for €0.
-  const unpriced = status === "active" && ids.length ? db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all().map((r) => r.id) : [];
-  const targets = ids.filter((id) => !unpriced.includes(id));
-  if (targets.length) db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, targets)).run();
+  if (ids.length) db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, ids)).run();
   revalidatePath("/", "layout");
-  const note = unpriced.length ? ` ${unpriced.length} without a price stayed in draft: open them and enter a price first.` : "";
-  redirect(`/admin/products?saved=${encodeURIComponent(`${targets.length} product(s) set to ${status}.${note}`)}`);
+  // Products without a price go live as "price on request" (visible, not buyable online).
+  const unpriced = status === "active" && ids.length ? db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all().length : 0;
+  const note = unpriced ? ` ${unpriced} without a price are shown as “price on request”.` : "";
+  redirect(`/admin/products?saved=${encodeURIComponent(`${ids.length} product(s) set to ${status}.${note}`)}`);
 }

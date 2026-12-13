@@ -62,7 +62,7 @@ export function recommendStrings(options: StringOption[], q: StringQuiz, limit =
       for (const k of strongest) if (reasons.length < 3 && !(k === "comfort" && reasons.includes("arm")) && !(k === "durability" && reasons.includes("breaks"))) reasons.push(k);
       return { option: o, score, reasons };
     })
-    .sort((a, b) => b.score - a.score || a.option.price - b.option.price);
+    .sort((a, b) => b.score - a.score || Number(a.option.priceOnRequest) - Number(b.option.priceOnRequest) || a.option.price - b.option.price);
 
   return { picks: picks.slice(0, limit), tension: recommendTension(picks[0]?.option.material ?? null, q) };
 }

@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ShoppingBag, Truck, MapPin, ShieldCheck, Info } from "lucide-react";
-import type { ProductSummary } from "@/lib/catalog/types";
+import { Check, ShoppingBag, Truck, MapPin, ShieldCheck, Info, MessageCircle } from "lucide-react";
+import { isPriceOnRequest, type ProductSummary } from "@/lib/catalog/types";
 import { useI18n } from "@/lib/i18n/client";
 import { useCart, useRecent, useUI } from "@/lib/store/client";
 import { Price } from "@/components/ui/Price";
 import { Stars } from "@/components/ui/Rating";
 import { QtyStepper } from "@/components/ui/QtyStepper";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { WishlistButton } from "./WishlistButton";
 import { CompareButton } from "./CompareButton";
 import { cn } from "@/lib/cn";
@@ -45,7 +45,10 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
   const price = variant?.price ?? p.price;
   const compareAt = variant ? variant.compareAtPrice : p.compareAtPrice;
   const stock = variant?.stock ?? p.stock;
-  const soldOut = p.stock <= 0;
+  // No price set: the product is shown, customers ask the store instead of buying online.
+  const onRequest = isPriceOnRequest(p);
+  const askHref = href(`/contact?product=${encodeURIComponent(p.slug)}`);
+  const soldOut = !onRequest && p.stock <= 0;
   const optionName = (p.optionLabel ?? "").toLowerCase();
 
   const onAdd = () => {
@@ -98,7 +101,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
           </a>
         )}
       </div>
-      <p className="mt-1.5 text-xs text-ink-mute">{d.product.vatIncluded}</p>
+      {!onRequest && <p className="mt-1.5 text-xs text-ink-mute">{d.product.vatIncluded}</p>}
 
       {colourways.length > 1 && (
         <div className="mt-8">
@@ -123,7 +126,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
         </div>
       )}
 
-      {hasOptions && (
+      {hasOptions && !onRequest && (
         <fieldset id="option-picker" className="mt-8">
           <legend className="flex w-full items-center justify-between text-sm">
             <span>
@@ -168,7 +171,9 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
       )}
 
       <div className="mt-6 min-h-6 text-sm">
-        {soldOut ? (
+        {onRequest ? (
+          <span className="flex items-start gap-2 text-court-700"><Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />{d.product.onRequestNote}</span>
+        ) : soldOut ? (
           <span className="flex items-center gap-2 text-clay"><span className="h-2 w-2 rounded-full bg-clay" />{d.product.soldOut}</span>
         ) : variant && variant.stock <= 0 ? (
           <span className="flex items-center gap-2 text-clay"><span className="h-2 w-2 rounded-full bg-clay" />{d.product.outOfStock}</span>
@@ -179,6 +184,15 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
         )}
       </div>
 
+      {onRequest ? (
+        <div ref={buyRef} className="mt-4 flex gap-2.5">
+          <ButtonLink href={askHref} size="lg" className="flex-1">
+            <MessageCircle className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            {d.product.askPrice}
+          </ButtonLink>
+          <WishlistButton productId={p.id} name={p.name} className="h-[3.25rem] w-[3.25rem] shrink-0 rounded-full border border-line-strong hover:border-ink" />
+        </div>
+      ) : (
       <div ref={buyRef} className="mt-4 flex gap-2.5">
         <QtyStepper value={qty} max={Math.max(1, stock)} onChange={(n) => setQty(Math.max(1, Math.min(n, Math.max(1, stock))))} className="h-[3.25rem] shrink-0" />
         <Button size="lg" onClick={onAdd} disabled={soldOut || (!!variant && variant.stock <= 0)} className="flex-1">
@@ -191,6 +205,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
         </Button>
         <WishlistButton productId={p.id} name={p.name} className="h-[3.25rem] w-[3.25rem] shrink-0 rounded-full border border-line-strong hover:border-ink" />
       </div>
+      )}
       <div className="mt-4 flex items-center gap-6">
         <CompareButton productId={p.id} className="text-ink-soft hover:text-ink" />
         <span className="font-mono text-[0.6875rem] text-ink-mute">
@@ -240,13 +255,17 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{p.name}</p>
                 <p className="text-sm tabular text-ink-soft">
-                  {money(price)}
+                  {onRequest ? d.product.priceOnRequest : money(price)}
                   {variant && hasOptions && <span className="text-ink-mute"> · {variant.label}</span>}
                 </p>
               </div>
-              <Button onClick={onAdd} disabled={soldOut || (!!variant && variant.stock <= 0)} className="shrink-0">
-                {variant || !hasOptions ? addLabel : fmt(d.product.selectOption, { name: optionName })}
-              </Button>
+              {onRequest ? (
+                <ButtonLink href={askHref} className="shrink-0">{d.product.askPrice}</ButtonLink>
+              ) : (
+                <Button onClick={onAdd} disabled={soldOut || (!!variant && variant.stock <= 0)} className="shrink-0">
+                  {variant || !hasOptions ? addLabel : fmt(d.product.selectOption, { name: optionName })}
+                </Button>
+              )}
             </div>
           </motion.div>
         )}

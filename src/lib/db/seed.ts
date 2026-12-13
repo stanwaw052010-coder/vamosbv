@@ -14,8 +14,9 @@ import { hashPassword } from "../auth/password";
 import { storeBrands, storeDescription, storeProducts, storeTagline } from "../catalog/store-catalog";
 
 /**
- * The store's real products (own photos, details from the packaging). Added as drafts without a
- * price; existing rows (matched by slug) are never touched, so admin edits survive a re-seed.
+ * The store's real products (own photos, details from the packaging). Added as active products
+ * without a price, so the shop shows them as "price on request" until the store enters a price and
+ * stock. Existing rows (matched by slug) are never touched, so admin edits survive a re-seed.
  */
 function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: string) => void) {
   let added = 0;
@@ -56,7 +57,7 @@ function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: st
           colorName: p.colorName,
           colorHex: p.colorHex,
           styleGroup: p.styleGroup ?? null,
-          status: "draft",
+          status: "active",
           isDemo: false,
           position: 200 + i,
         })
@@ -67,7 +68,7 @@ function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: st
       added++;
     });
   });
-  if (added) log(`✓ Store catalogue: ${added} products added as drafts (set price and stock in Admin → Products to publish them)`);
+  if (added) log(`✓ Store catalogue: ${added} products added as "price on request" (enter price and stock in Admin → Products)`);
 }
 
 export function seedDatabase(db: BetterSQLite3Database<typeof s>, opts: { demo: boolean; log?: (message: string) => void }) {

@@ -69,3 +69,9 @@ export type Facet =
   | { key: string; label: string; type: "toggle"; count: number; selected: boolean };
 
 export type SortKey = "featured" | "newest" | "price-asc" | "price-desc" | "rating" | "name";
+
+/**
+ * A product without a price (0) is shown as "price on request": it is visible in the shop,
+ * customers can ask about it, but it cannot be added to the cart.
+ */
+export const isPriceOnRequest = (p: { price: number }) => p.price <= 0;

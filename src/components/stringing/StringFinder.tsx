@@ -139,7 +139,7 @@ export function StringFinder({ options, onUse, compact }: { options: StringOptio
                         </ul>
                       )}
                       <RatingBars ratings={profileOf(p.option)} labels={f.priorities} className="mt-4" />
-                      <p className="mt-4 text-sm font-medium tabular">{fmt(d.stringing.perRacketPrice, { price: money(p.option.price) })}</p>
+                      <p className="mt-4 text-sm font-medium tabular">{p.option.priceOnRequest ? d.stringing.perRacketOnRequest : fmt(d.stringing.perRacketPrice, { price: money(p.option.price) })}</p>
                       <div className="mt-auto flex flex-wrap gap-2 pt-4">
                         {onUse ? (
                           <Button type="button" size="sm" variant={i === 0 ? "primary" : "outline"} onClick={() => onUse(p.option, t ? (t.min + t.max) / 2 : 23)}>

@@ -5,7 +5,7 @@ import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
 import { jobsForUser } from "@/lib/stringing/server";
-import { setupSummary } from "@/lib/stringing/shared";
+import { setupSummary, hasStringOnRequest } from "@/lib/stringing/shared";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
@@ -50,7 +50,7 @@ export default async function AccountStringingPage({ params }: PageProps<"/[loca
                       {formatDate(j.createdAt, locale)} · {plural(j.rackets, t.racketsCount)}
                     </p>
                   </div>
-                  <span className="text-sm font-medium tabular">{money(j.total)}</span>
+                  <span className="text-sm font-medium tabular">{money(j.total)}{j.paymentStatus !== "paid" && hasStringOnRequest(j.items) && " +"}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-ink-mute" />
                 </Link>
               </li>

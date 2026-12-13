@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CalendarCheck2, PackageOpen, Sparkles, Store } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
   const t = d.stringing;
   const cfg = getSettings().stringing;
   const strings = stringOptions(locale);
-  const cheapest = strings.filter((s) => s.available).reduce<number | null>((m, s) => (m == null || s.price < m ? s.price : m), null);
+  const cheapest = strings.filter((s) => s.available && !s.priceOnRequest).reduce<number | null>((m, s) => (m == null || s.price < m ? s.price : m), null);
   const turnaround = cfg.turnaround ? tr(cfg.turnaround, locale) : "";
   const instructions = cfg.instructions ? tr(cfg.instructions, locale) : "";
 
@@ -161,7 +162,7 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
           />
           <p className="mt-4 max-w-2xl text-ink-soft">{t.stringsText}</p>
           <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-            {strings.slice(0, 8).map((s, i) => (
+            {strings.slice(0, 12).map((s, i) => (
               <Reveal as="li" key={s.id} delay={(i % 4) * 0.05}>
                 <Link href={href(`/product/${s.slug}`)} className="group block">
                   <span className="relative block aspect-[4/5] overflow-hidden rounded-[8px] bg-sand/60">
@@ -170,8 +171,8 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
                   </span>
                   <span className="mt-3 block text-xs uppercase tracking-[0.14em] text-ink-mute">{s.brand}</span>
                   <span className="mt-1 block font-medium leading-snug">{s.name}</span>
-                  <span className="mt-0.5 block text-sm text-ink-mute">{[s.material && formatAttrValue("material", s.material, locale), s.gauge && `${s.gauge} mm`].filter(Boolean).join(" · ")}</span>
-                  <span className="mt-1.5 block text-sm font-medium tabular">{fmt(t.perRacketPrice, { price: money(s.price) })}</span>
+                  <span className="mt-0.5 block text-sm text-ink-mute">{[s.material && formatAttrValue("material", s.material, locale), s.gauge && `${s.gauge} mm`, s.colorFamily && formatAttrValue("colorFamily", s.colorFamily, locale)].filter(Boolean).join(" · ")}</span>
+                  <span className={cn("mt-1.5 block text-sm font-medium tabular", s.priceOnRequest && "text-court-700")}>{s.priceOnRequest ? t.perRacketOnRequest : fmt(t.perRacketPrice, { price: money(s.price) })}</span>
                   <RatingBars ratings={profileOf(s)} labels={ratingLabels} compact className="mt-3" />
                 </Link>
               </Reveal>

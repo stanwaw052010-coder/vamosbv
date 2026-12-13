@@ -6,7 +6,8 @@ import { sendContact } from "@/app/actions/contact";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/checkout/Field";
 
-export function ContactForm() {
+/** `prefill` comes from "Ask for the price" on a product: the message names the product. */
+export function ContactForm({ prefill }: { prefill?: { message: string } }) {
   const { d, locale } = useI18n();
   const [state, action, pending] = useActionState(sendContact, null);
   if (state?.ok)
@@ -38,7 +39,7 @@ export function ContactForm() {
       </Field>
       <Field label={d.contact.orderNumber} optional={d.common.optional} htmlFor="c-orderNumber"><input {...f("orderNumber")} placeholder="VM…" /></Field>
       <Field label={d.contact.message} error={state?.fields?.message} htmlFor="c-message" className="sm:col-span-2">
-        <textarea {...f("message")} rows={6} maxLength={5000} />
+        <textarea {...f("message")} defaultValue={state?.values?.message ?? prefill?.message} rows={6} maxLength={5000} />
       </Field>
       <p className="text-[0.8125rem] text-ink-mute sm:col-span-2">{d.contact.privacyNote}</p>
       <div className="sm:col-span-2">

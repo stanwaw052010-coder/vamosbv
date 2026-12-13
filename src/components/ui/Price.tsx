@@ -6,6 +6,13 @@ export function Price({ price, compareAt, from, className, size = "md", showSavi
   const { money, d, fmt } = useI18n();
   const onSale = !!compareAt && compareAt > price;
   const pct = onSale ? Math.round((1 - price / compareAt!) * 100) : 0;
+  // No price set in the admin: never show "€0.00".
+  if (price <= 0)
+    return (
+      <span className={cn("inline-flex items-baseline font-medium tracking-[-0.01em] text-court-700", size === "lg" && "text-2xl", size === "md" && "text-[0.9375rem]", size === "sm" && "text-sm", className)}>
+        {d.product.priceOnRequest}
+      </span>
+    );
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular", className)}>
       {from && <span className="text-[0.75em] text-ink-mute">{d.product.from}</span>}

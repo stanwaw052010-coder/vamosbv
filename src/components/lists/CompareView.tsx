@@ -6,7 +6,7 @@ import { Scale, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { useCompare, useHydrated, useCart, useUI } from "@/lib/store/client";
 import { attrLabel, formatAttrValue, specOrder } from "@/lib/catalog/attributes";
-import type { ProductSummary } from "@/lib/catalog/types";
+import { isPriceOnRequest, type ProductSummary } from "@/lib/catalog/types";
 import { Price } from "@/components/ui/Price";
 import { Stars } from "@/components/ui/Rating";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -120,6 +120,12 @@ function AddButton({ p }: { p: ProductSummary }) {
   const add = useCart((s) => s.add);
   const toast = useUI((s) => s.toast);
   const single = p.variants.length === 1 && !p.optionKey;
+  if (isPriceOnRequest(p))
+    return (
+      <ButtonLink href={href(`/contact?product=${encodeURIComponent(p.slug)}`)} variant="outline" size="sm" className="mt-3">
+        {d.product.askPrice}
+      </ButtonLink>
+    );
   if (p.stock <= 0) return <p className="mt-3 text-sm text-clay">{d.product.soldOut}</p>;
   if (!single)
     return (

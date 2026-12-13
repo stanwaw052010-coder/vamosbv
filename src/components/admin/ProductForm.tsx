@@ -212,7 +212,8 @@ export function ProductForm({ initial, brands, categories, attributes }: { initi
         </section>
         <section className="space-y-4 rounded-[10px] border border-line bg-paper p-5">
           <h2 className="font-medium">Pricing</h2>
-          <Text label="Price (€, incl. VAT)" value={v.price} onChange={(x) => set("price", x.target.value)} error={e.price} inputMode="decimal" placeholder="0.00" />
+          <Text label="Price (€, incl. VAT)" hint="empty = price on request" value={v.price} onChange={(x) => set("price", x.target.value)} error={e.price} inputMode="decimal" placeholder="on request" />
+          {!v.price.trim() && <p className="-mt-2 text-xs text-ink-soft">Without a price the product is shown as “Price on request”: customers can ask about it, but cannot buy it online.</p>}
           <Text label="Compare-at price (€)" hint="shows as reduced" value={v.compareAtPrice} onChange={(x) => set("compareAtPrice", x.target.value)} error={e.compareAtPrice} inputMode="decimal" placeholder="—" />
           {(isString || v.stringingPrice) && (
             <Text

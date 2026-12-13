@@ -6,7 +6,7 @@ import { db, schema as s } from "@/lib/db";
 import type { StringingStatus } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
-import { kgToLbs } from "@/lib/stringing/shared";
+import { hasStringOnRequest, kgToLbs } from "@/lib/stringing/shared";
 import { AdminPage, Empty, Flash, Pager, Pill, Table, euro, dt } from "@/components/admin/ui";
 import { Submit } from "@/components/admin/client";
 import { changeJobStatus } from "@/app/admin/actions/stringing";
@@ -134,7 +134,10 @@ export default async function StringingAdmin({ searchParams }: PageProps<"/admin
                       <Pill tone={JOB_TONE[j.status]}>{JOB_LABEL[j.status]}</Pill>
                       {j.paymentStatus === "paid" && <Pill tone="green" className="ml-1">paid</Pill>}
                     </td>
-                    <td className="text-right font-medium tabular">{euro(j.total)}</td>
+                    <td className="text-right font-medium tabular">
+                      {euro(j.total)}
+                      {j.paymentStatus !== "paid" && hasStringOnRequest(j.items) && <span className="block text-xs font-normal text-clay">+ string price</span>}
+                    </td>
                     <td className="text-right">
                       {next && next !== "cancelled" && (
                         <form action={changeJobStatus}>

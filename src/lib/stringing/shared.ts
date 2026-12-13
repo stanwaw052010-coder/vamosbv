@@ -35,10 +35,16 @@ export type StringOption = {
   tagline: string;
   gauge: string | null;
   material: string | null;
+  /** Colour family key (e.g. "yellow"), shown so colourways of one string can be told apart. */
+  colorFamily: string | null;
   image: string | null;
-  /** Price of the string for one racket, in cents (stringing price, else the set price). */
+  /** Price of the string for one racket, in cents (stringing price, else the set price). 0 when `priceOnRequest`. */
   price: number;
+  /** No per-racket price set yet: the customer can still choose it, the store confirms the string price. */
+  priceOnRequest: boolean;
   available: boolean;
+  /** Illustrative demo product (listed after the store's own strings). */
+  isDemo: boolean;
   ratings: StringRatings | null;
 };
 
@@ -78,6 +84,8 @@ export type BookingQuote = {
   subtotal: number;
   returnShipping: number;
   total: number;
+  /** At least one string is "price on request": the total does not include it yet. */
+  stringOnRequest: boolean;
 };
 
 export type QuoteError = "string" | "unavailable" | "option" | "rackets";
@@ -106,7 +114,10 @@ export function priceBooking(
     }
     lines.push({ kind: "labour", amount: it.mode === "own" ? cfg.ownStringLabour : cfg.labour });
     // A hybrid uses half a set of each string.
-    if (mains) lines.push({ kind: "string", amount: crosses ? Math.round((mains.price + crosses.price) / 2) : mains.price });
+    if (mains) {
+      if (mains.priceOnRequest || crosses?.priceOnRequest) lines.push({ kind: "string", amount: 0, onRequest: true });
+      else lines.push({ kind: "string", amount: crosses ? Math.round((mains.price + crosses.price) / 2) : mains.price });
+    }
     if (it.overgrip) {
       if (!cfg.overgrip.enabled) return { ok: false, error: "option" };
       lines.push({ kind: "overgrip", amount: cfg.overgrip.price });
@@ -138,7 +149,12 @@ export function priceBooking(
   }
   const subtotal = items.reduce((n, i) => n + i.unitPrice * i.quantity, 0);
   const returnShipping = input.returnMethod === "post" ? cfg.returnByPost.price : 0;
-  return { ok: true, quote: { items, rackets, subtotal, returnShipping, total: subtotal + returnShipping } };
+  return { ok: true, quote: { items, rackets, subtotal, returnShipping, total: subtotal + returnShipping, stringOnRequest: hasStringOnRequest(items) } };
+}
+
+/** True when a job or quote still has a string without a price (the store confirms it). */
+export function hasStringOnRequest(items: Pick<StringingItem, "lines">[]) {
+  return items.some((i) => i.lines.some((l) => l.kind === "string" && l.onRequest));
 }
 
 /** Short one-line description of a racket set-up, e.g. "Strata Poly Tour 1.25 · 23/22 kg". */

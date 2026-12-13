@@ -5,7 +5,7 @@ import { Printer, Store, Truck, Zap } from "lucide-react";
 import { requireStaff } from "@/lib/auth/session";
 import { getJobById, getJobEvents } from "@/lib/stringing/server";
 import { stringingJobUrl } from "@/lib/email/templates";
-import { kgToLbs } from "@/lib/stringing/shared";
+import { hasStringOnRequest, kgToLbs } from "@/lib/stringing/shared";
 import { formatAttrValue } from "@/lib/catalog/attributes";
 import { site } from "@/config/site";
 import { JOB_LABEL, JOB_NEXT, JOB_TONE } from "@/lib/admin/stringing";
@@ -22,6 +22,7 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
   await requireStaff();
   const j = getJobById(Number((await params).id));
   if (!j) notFound();
+  const pendingString = j.paymentStatus !== "paid" && hasStringOnRequest(j.items);
   const sp = await searchParams;
   const events = getJobEvents(j.id);
   const options = JOB_NEXT[j.status];
@@ -126,7 +127,12 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
                   <div className="text-right text-sm sm:min-w-[9rem]">
                     <p className="font-medium tabular">{euro(i.unitPrice * i.quantity)}</p>
                     <ul className="mt-1 space-y-0.5 text-xs text-ink-mute">
-                      {i.lines.map((l, n) => <li key={n} className="tabular">{LINE[l.kind]} {euro(l.amount)}{i.quantity > 1 && " ×" + i.quantity}</li>)}
+                      {i.lines.map((l, n) => (
+                        <li key={n} className={l.onRequest ? "font-medium text-clay" : "tabular"}>
+                          {LINE[l.kind]} {l.onRequest ? "price to confirm" : euro(l.amount)}
+                          {!l.onRequest && i.quantity > 1 && " ×" + i.quantity}
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 </li>
@@ -135,7 +141,8 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
             <dl className="ml-auto max-w-xs space-y-1 border-t border-line p-5 text-sm">
               <div className="flex justify-between"><dt className="text-ink-mute">Rackets</dt><dd className="tabular">{euro(j.subtotal)}</dd></div>
               {j.returnShipping > 0 && <div className="flex justify-between"><dt className="text-ink-mute">Return by post</dt><dd className="tabular">{euro(j.returnShipping)}</dd></div>}
-              <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Total</dt><dd className="tabular">{euro(j.total)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Total</dt><dd className="tabular">{euro(j.total)}{pendingString && " + string"}</dd></div>
+              {pendingString && <p className="pt-1 text-xs text-clay">A string was booked on “price on request”: it is not in this total. Agree its price with the customer and enter the final amount under Payment.</p>}
             </dl>
           </Card>
 
@@ -183,7 +190,16 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
             {j.trackingNumber && <p className="mt-2 font-mono text-sm">{j.trackingNumber}</p>}
           </Card>
 
-          <Card title="Payment" description={j.paymentStatus === "paid" ? undefined : "Paid at the counter or on collection. Change the amount if the final price differs from the estimate."}>
+          <Card
+            title="Payment"
+            description={
+              j.paymentStatus === "paid"
+                ? undefined
+                : pendingString
+                  ? "Add the agreed string price to the amount below before recording the payment."
+                  : "Paid at the counter or on collection. Change the amount if the final price differs from the estimate."
+            }
+          >
             {j.paymentStatus === "paid" ? (
               <p className="text-sm">
                 <Pill tone="green">Paid</Pill> <span className="ml-1.5 tabular">{euro(j.total)}</span>

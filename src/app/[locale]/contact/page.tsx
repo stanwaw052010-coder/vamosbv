@@ -3,6 +3,7 @@ import { Clock, Mail, MapPin, Phone, Receipt } from "lucide-react";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { alternates } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { getAllProducts } from "@/lib/catalog/queries";
 import { PageIntro } from "@/components/lists/PageIntro";
 import { ContactForm } from "@/components/content/ContactForm";
 import { InstagramIcon } from "@/components/brand/SocialIcons";
@@ -13,9 +14,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/contact"
   return { title: d.contact.title, description: d.contact.intro, alternates: alternates(locale, "/contact") };
 }
 
-export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {
+export default async function ContactPage({ params, searchParams }: PageProps<"/[locale]/contact">) {
   const locale = await resolveLocale(params);
-  const { d, href } = getI18n(locale);
+  const { d, href, fmt } = getI18n(locale);
+  // "Ask for the price" on a product page links here with ?product=<slug>.
+  const slug = (await searchParams).product;
+  const asked = typeof slug === "string" ? getAllProducts(locale).find((p) => p.slug === slug) : undefined;
+  const askedName = asked ? (asked.name.toLowerCase().startsWith(asked.brand.toLowerCase()) ? asked.name : `${asked.brand} ${asked.name}`.trim()) : "";
+  const prefill = asked ? { message: fmt(d.contact.askProduct, { name: askedName }) } : undefined;
   const { store } = getSettings();
   const rows = [
     { icon: Mail, label: d.contact.email, value: store.email, href: store.email ? `mailto:${store.email}` : undefined },
@@ -30,7 +36,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       <PageIntro title={d.contact.title} lead={d.contact.intro} crumbs={[{ label: d.product.home, href: href("/") }, { label: d.contact.title }]} />
       <div className="container-x grid gap-12 pb-24 lg:grid-cols-12">
         <section className="lg:col-span-7">
-          <ContactForm />
+          <ContactForm key={asked?.slug} prefill={prefill} />
         </section>
         <aside className="lg:col-span-4 lg:col-start-9">
           <div className="rounded-[10px] bg-court-900 p-7 text-chalk sm:p-8">

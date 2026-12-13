@@ -6,7 +6,7 @@ import { intlLocale } from "@/lib/i18n/config";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { getJobEvents, jobForViewer } from "@/lib/stringing/server";
-import { STRINGING_FLOW, setupSummary } from "@/lib/stringing/shared";
+import { STRINGING_FLOW, hasStringOnRequest, setupSummary } from "@/lib/stringing/shared";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
@@ -97,7 +97,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                       <ul className="mt-1 space-y-0.5 text-xs text-ink-mute">
                         {i.lines.map((l, j) => (
                           <li key={j} className="tabular">
-                            {lineLabel[l.kind]} {money(l.amount)}
+                            {lineLabel[l.kind]} {l.onRequest ? t.onRequest : money(l.amount)}
                           </li>
                         ))}
                       </ul>
@@ -118,6 +118,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                 <dd className="tabular">{money(job.total)}</dd>
               </div>
             </dl>
+            {job.paymentStatus !== "paid" && hasStringOnRequest(job.items) && <p className="mt-2 text-sm font-medium text-court-700">{t.plusStringNote}</p>}
             <p className="mt-3 text-sm text-ink-mute">{job.paymentStatus === "paid" ? `${t.payment}: ${t.paid}` : t.payNote}</p>
           </section>
 

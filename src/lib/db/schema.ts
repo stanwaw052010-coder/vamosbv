@@ -300,7 +300,8 @@ export type StringingStatus = "requested" | "received" | "in_progress" | "ready"
 /** A string as chosen at booking time (snapshot, so later catalogue edits don't change the job). */
 export type StringChoice = { productId: number | null; name: string; gauge: string | null; material: string | null };
 
-export type StringingLine = { kind: "labour" | "string" | "overgrip" | "stencil" | "express"; amount: number };
+/** `onRequest`: the string has no price yet (price on request); `amount` is then 0 and the store confirms the price. */
+export type StringingLine = { kind: "labour" | "string" | "overgrip" | "stencil" | "express"; amount: number; onRequest?: boolean };
 
 export type StringingItem = {
   racketBrand: string;

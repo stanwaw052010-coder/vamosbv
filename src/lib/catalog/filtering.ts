@@ -5,7 +5,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { tr } from "@/lib/i18n/config";
 import { attributes, formatAttrValue, optionLabels, formatOptionValue } from "./attributes";
-import type { Facet, FacetOption, ProductSummary, SortKey } from "./types";
+import { isPriceOnRequest, type Facet, type FacetOption, type ProductSummary, type SortKey } from "./types";
 
 export const PAGE_SIZE = 12;
 export const SORTS: SortKey[] = ["featured", "newest", "price-asc", "price-desc", "rating", "name"];
@@ -77,7 +77,7 @@ type Skip = { skip?: string };
 function matches(p: ProductSummary, f: FilterState, { skip }: Skip = {}): boolean {
   if (skip !== "brand" && f.brands.length && !f.brands.includes(p.brandSlug)) return false;
   if (skip !== "category" && f.categories.length && !f.categories.includes(p.topCategorySlug)) return false;
-  if (skip !== "price" && f.price && (p.price < f.price[0] || p.price > f.price[1])) return false;
+  if (skip !== "price" && f.price && (isPriceOnRequest(p) || p.price < f.price[0] || p.price > f.price[1])) return false;
   if (skip !== "stock" && f.inStock && p.stock <= 0) return false;
   if (skip !== "sale" && f.onSale && !p.compareAtPrice) return false;
   for (const [key, vals] of Object.entries(f.enums)) {
@@ -105,18 +105,20 @@ export function sortProducts(products: ProductSummary[], sort: SortKey) {
     case "newest":
       return arr.sort((a, b) => b.createdAt - a.createdAt);
     case "price-asc":
-      return arr.sort((a, b) => a.price - b.price);
+      return arr.sort((a, b) => Number(isPriceOnRequest(a)) - Number(isPriceOnRequest(b)) || a.price - b.price);
     case "price-desc":
-      return arr.sort((a, b) => b.price - a.price);
+      return arr.sort((a, b) => Number(isPriceOnRequest(a)) - Number(isPriceOnRequest(b)) || b.price - a.price);
     case "rating":
       return arr.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviewCount - a.reviewCount);
     case "name":
       return arr.sort((a, b) => `${a.name}`.localeCompare(`${b.name}`));
     default:
-      // featured: in stock first, then featured, new, merchandising position
+      // featured: buyable or "price on request" first, the store's own products before demo ones,
+      // then featured, new, merchandising position
       return arr.sort(
         (a, b) =>
-          Number(b.stock > 0) - Number(a.stock > 0) ||
+          Number(b.stock > 0 || isPriceOnRequest(b)) - Number(a.stock > 0 || isPriceOnRequest(a)) ||
+          Number(a.isDemo) - Number(b.isDemo) ||
           Number(b.featured) - Number(a.featured) ||
           Number(b.isNew) - Number(a.isNew) ||
           a.position - b.position,
@@ -206,7 +208,7 @@ export function buildFacets(
   }
   // Price
   {
-    const prices = base.map((p) => p.price);
+    const prices = base.filter((p) => !isPriceOnRequest(p)).map((p) => p.price);
     if (prices.length > 1) {
       const min = Math.floor(Math.min(...prices) / 100);
       const max = Math.ceil(Math.max(...prices) / 100);
