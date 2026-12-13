@@ -30,7 +30,7 @@ export default async function AccountLayout({ params, children }: LayoutProps<"/
       <div className="container-x grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-3">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
-            <AccountNav />
+            <AccountNav staff={user.role !== "customer"} />
           </div>
         </div>
         <div className="min-w-0 space-y-8 lg:col-span-9">

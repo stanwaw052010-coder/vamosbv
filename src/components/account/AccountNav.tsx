@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Grid3x3, Heart, LayoutGrid, LogOut, Package, UserRound } from "lucide-react";
+import { Grid3x3, Heart, LayoutGrid, LogOut, Package, ShieldCheck, UserRound } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { logout } from "@/app/actions/auth";
 import { cn } from "@/lib/cn";
 
-export function AccountNav() {
+/** `staff`: the account may use the admin panel (staff or admin role), so the menu links to it. */
+export function AccountNav({ staff = false }: { staff?: boolean }) {
   const { d, href, locale } = useI18n();
   const path = usePathname();
   const items = [
@@ -37,7 +38,18 @@ export function AccountNav() {
             </li>
           );
         })}
-        <li className="lg:mt-4 lg:border-t lg:border-line lg:pt-4">
+        {staff && (
+          <li className="lg:mt-4 lg:border-t lg:border-line lg:pt-4">
+            <Link
+              href="/admin"
+              className="flex items-center gap-3 whitespace-nowrap rounded-full border border-line px-4 py-2.5 text-sm text-ink-soft transition-colors hover:border-ink hover:text-ink lg:rounded-[8px] lg:border-transparent lg:hover:bg-sand/60"
+            >
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.6} />
+              {d.account.adminPanel}
+            </Link>
+          </li>
+        )}
+        <li className={cn(!staff && "lg:mt-4 lg:border-t lg:border-line lg:pt-4")}>
           <form action={logout}>
             <input type="hidden" name="locale" value={locale} />
             <button type="submit" className="flex items-center gap-3 whitespace-nowrap rounded-full border border-line px-4 py-2.5 text-sm text-ink-soft transition-colors hover:border-clay hover:text-clay lg:w-full lg:rounded-[8px] lg:border-transparent">

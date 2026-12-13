@@ -378,6 +378,7 @@ const ru: Dictionary = {
     registerTitle: "Создайте аккаунт",
     registerText: "Отслеживайте заказы, сохраните адрес и избранное на всех устройствах.",
     logout: "Выйти",
+    adminPanel: "Админ-панель",
     email: "Эл. почта",
     password: "Пароль",
     passwordHint: "Не менее 8 символов",

@@ -378,6 +378,7 @@ const en = {
     registerTitle: "Create your account",
     registerText: "Track orders, save your address and keep your wishlist on every device.",
     logout: "Sign out",
+    adminPanel: "Admin panel",
     email: "Email",
     password: "Password",
     passwordHint: "At least 8 characters",

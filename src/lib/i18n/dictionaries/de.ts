@@ -378,6 +378,7 @@ const de: Dictionary = {
     registerTitle: "Konto erstellen",
     registerText: "Bestellungen verfolgen, Adresse speichern und die Merkliste auf jedem Gerät behalten.",
     logout: "Abmelden",
+    adminPanel: "Admin-Bereich",
     email: "E-Mail",
     password: "Passwort",
     passwordHint: "Mindestens 8 Zeichen",

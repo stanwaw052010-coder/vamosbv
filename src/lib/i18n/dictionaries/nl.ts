@@ -378,6 +378,7 @@ const nl: Dictionary = {
     registerTitle: "Maak je account aan",
     registerText: "Volg bestellingen, bewaar je adres en houd je verlanglijst bij op elk toestel.",
     logout: "Afmelden",
+    adminPanel: "Beheerpaneel",
     email: "E-mail",
     password: "Wachtwoord",
     passwordHint: "Minstens 8 tekens",

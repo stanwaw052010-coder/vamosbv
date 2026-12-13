@@ -378,6 +378,7 @@ const fr: Dictionary = {
     registerTitle: "Créez votre compte",
     registerText: "Suivez vos commandes, enregistrez votre adresse et retrouvez vos favoris partout.",
     logout: "Se déconnecter",
+    adminPanel: "Administration",
     email: "E-mail",
     password: "Mot de passe",
     passwordHint: "Au moins 8 caractères",
