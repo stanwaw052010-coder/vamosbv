@@ -7,6 +7,7 @@ import { emailSetup, smtpConfigured } from "@/lib/email/send";
 import { ephemeralStorage } from "@/lib/storage";
 import { AdminPage, Card, Empty, Pill, Table, dt } from "@/components/admin/ui";
 import { TestEmailForm } from "@/components/admin/TestEmailForm";
+import { emailErrorHint } from "@/lib/email/hints";
 
 export const metadata: Metadata = { title: "Email log" };
 
@@ -15,6 +16,7 @@ export default async function Emails() {
   const mail = await emailSetup();
   const selfNotify = !!mail.notifyTo && !!mail.user && mail.notifyTo.toLowerCase() === mail.user.toLowerCase();
   const rows = await db.select({ id: s.emailOutbox.id, to: s.emailOutbox.to, subject: s.emailOutbox.subject, kind: s.emailOutbox.kind, status: s.emailOutbox.status, error: s.emailOutbox.error, createdAt: s.emailOutbox.createdAt, orderId: s.emailOutbox.orderId }).from(s.emailOutbox).orderBy(desc(s.emailOutbox.id)).limit(200).all();
+  const lastFailure = rows.find((m) => m.status === "failed");
   return (
     <AdminPage
       title="Email log"
@@ -55,6 +57,13 @@ export default async function Emails() {
       {ephemeralStorage && (
         <p className="mb-5 text-sm text-ink-mute">Preview hosting: every server instance keeps its own log, so this list can miss emails that another instance sent.</p>
       )}
+      {lastFailure?.error && (
+        <div className="mb-5 rounded-[10px] bg-clay-soft px-5 py-4 text-sm text-clay-deep">
+          <p className="font-medium">Last failed email ({dt(lastFailure.createdAt)}, to {lastFailure.to}): the mail server answered</p>
+          <p className="mt-1.5 break-words font-mono text-xs">{lastFailure.error}</p>
+          {emailErrorHint(lastFailure.error) && <p className="mt-2">{emailErrorHint(lastFailure.error)}</p>}
+        </div>
+      )}
       {rows.length ? (
         <Table>
           <thead><tr><th>Date</th><th>To</th><th>Subject</th><th>Type</th><th>Status</th></tr></thead>
@@ -65,7 +74,7 @@ export default async function Emails() {
                 <td className="max-w-[14rem] truncate">{m.to}</td>
                 <td><Link href={`/admin/emails/${m.id}`} className="hover:underline">{m.subject}</Link></td>
                 <td className="font-mono text-xs text-ink-mute">{m.kind}</td>
-                <td><Pill tone={m.status === "sent" ? "green" : m.status === "failed" ? "clay" : "neutral"}>{m.status}</Pill>{m.error && <span className="ml-2 text-xs text-clay" title={m.error}>error</span>}</td>
+                <td><Pill tone={m.status === "sent" ? "green" : m.status === "failed" ? "clay" : "neutral"}>{m.status}</Pill>{m.error && <Link href={`/admin/emails/${m.id}`} className="ml-2 text-xs text-clay underline" title={m.error}>error</Link>}</td>
               </tr>
             ))}
           </tbody>
