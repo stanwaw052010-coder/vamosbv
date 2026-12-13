@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { AccountNav } from "@/components/account/AccountNav";
@@ -11,8 +10,7 @@ import { site } from "@/config/site";
 export default async function AccountLayout({ params, children }: LayoutProps<"/[locale]/account">) {
   const locale = await resolveLocale(params as Promise<{ locale: string }>);
   const { d, fmt, href } = getI18n(locale);
-  const user = await getCurrentUser();
-  if (!user) redirect(`${href("/account/login")}?next=${encodeURIComponent(href("/account"))}`);
+  const user = await requireAccountUser(locale);
   const initials = user.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div className="pb-24">

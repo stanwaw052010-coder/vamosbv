@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { defaultAddress } from "@/lib/account";
 import { AddressForm, DeleteAccountForm, PasswordForm, ProfileForm } from "@/components/account/forms";
 
@@ -10,8 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account/
 }
 
 export default async function ProfilePage({ params }: PageProps<"/[locale]/account/profile">) {
-  await resolveLocale(params);
-  const user = (await getCurrentUser())!;
+  const user = await requireAccountUser(await resolveLocale(params), "/account/profile");
   const a = defaultAddress(user.id);
   return (
     <div className="space-y-6">

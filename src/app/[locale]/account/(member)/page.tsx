@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Heart, MapPin, Package } from "lucide-react";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { ordersForUser } from "@/lib/commerce/orders";
 import { defaultAddress, itemCounts, wishlistCount } from "@/lib/account";
 import { OrderList } from "@/components/account/OrderList";
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account"
 export default async function AccountPage({ params }: PageProps<"/[locale]/account">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const user = (await getCurrentUser())!;
+  const user = await requireAccountUser(locale, "/account");
   const orders = ordersForUser(user.id);
   const recent = orders.slice(0, 3);
   const address = defaultAddress(user.id);

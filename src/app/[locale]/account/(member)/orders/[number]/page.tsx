@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { getOrderEvents, getOrderItems, orderForViewer } from "@/lib/commerce/orders";
 import { OrderDetail, StatusPill } from "@/components/order/OrderDetail";
 
@@ -13,7 +13,7 @@ export default async function AccountOrderPage({ params }: PageProps<"/[locale]/
   const locale = await resolveLocale(params);
   const { number } = await params;
   const { d, href } = getI18n(locale);
-  const user = (await getCurrentUser())!;
+  const user = await requireAccountUser(locale, `/account/orders/${number}`);
   const order = orderForViewer(number, null, user.id);
   if (!order) notFound();
   return (

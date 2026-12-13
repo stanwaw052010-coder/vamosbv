@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
 import { jobsForUser } from "@/lib/stringing/server";
 import { setupSummary, hasStringOnRequest, racketName } from "@/lib/stringing/shared";
@@ -18,7 +18,7 @@ export default async function AccountStringingPage({ params }: PageProps<"/[loca
   const locale = await resolveLocale(params);
   const { d, href, money, plural } = getI18n(locale);
   const t = d.stringing;
-  const user = (await getCurrentUser())!;
+  const user = await requireAccountUser(locale, "/account/stringing");
   const jobs = jobsForUser(user.id);
   return (
     <section>

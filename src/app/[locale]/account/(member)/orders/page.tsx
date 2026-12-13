@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requireAccountUser } from "@/lib/auth/session";
 import { ordersForUser } from "@/lib/commerce/orders";
 import { itemCounts } from "@/lib/account";
 import { OrderList } from "@/components/account/OrderList";
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account/
 export default async function OrdersPage({ params }: PageProps<"/[locale]/account/orders">) {
   const locale = await resolveLocale(params);
   const { d, href } = getI18n(locale);
-  const user = (await getCurrentUser())!;
+  const user = await requireAccountUser(locale, "/account/orders");
   const orders = ordersForUser(user.id);
   return (
     <section>
