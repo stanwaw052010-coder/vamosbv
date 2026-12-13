@@ -5,8 +5,7 @@ import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { ButtonLink } from "@/components/ui/Button";
-
-export type HeroProduct = { slug: string; name: string; brand: string; image: string; specs: { label: string; value: string }[] };
+import { RacketModel } from "./RacketModel";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -50,7 +49,7 @@ function CourtLines() {
   );
 }
 
-export function Hero({ product }: { product: HeroProduct | null }) {
+export function Hero() {
   const { d, href } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
@@ -111,63 +110,18 @@ export function Hero({ product }: { product: HeroProduct | null }) {
           </motion.div>
         </motion.div>
 
-        {product && (
-          <div className="relative -mx-[var(--gutter)] h-[min(78vw,30rem)] sm:h-[34rem] lg:col-span-5 lg:mx-0 lg:h-[min(80svh,46rem)]">
-            <motion.div style={{ y: racketY, rotate: racketR }} className="absolute inset-0">
-              <motion.div
-                className="absolute inset-0"
-                initial={reduce ? false : { opacity: 0, y: 60, rotate: 10 }}
-                animate={{ opacity: 1, y: 0, rotate: 0 }}
-                transition={{ duration: 1.6, delay: 0.35, ease }}
-              >
-                <motion.img
-                  src={product.image}
-                  alt={`${product.brand} ${product.name}`}
-                  className="h-full w-full object-contain"
-                  animate={reduce ? undefined : { y: [0, -14, 0] }}
-                  transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-                  fetchPriority="high"
-                />
-              </motion.div>
-            </motion.div>
-            {/* Spec callouts — the "technological" layer of the hero */}
-            <ul className="pointer-events-none absolute inset-0 hidden sm:block">
-              {product.specs.slice(0, 3).map((s, i) => {
-                const pos = [
-                  "left-[2%] top-[18%]",
-                  "right-[0%] top-[44%] text-right flex-row-reverse",
-                  "left-[6%] bottom-[16%]",
-                ][i];
-                return (
-                  <motion.li
-                    key={s.label}
-                    className={`absolute flex items-center gap-3 ${pos}`}
-                    initial={reduce ? false : { opacity: 0, x: i === 1 ? 16 : -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.9, delay: 1.3 + i * 0.15, ease }}
-                  >
-                    <span className="rounded-[4px] border border-chalk/15 bg-court-950/55 px-3 py-2 backdrop-blur-md">
-                      <span className="t-label block text-chalk/55">{s.label}</span>
-                      <span className="mt-0.5 block font-mono text-[0.95rem] text-chalk">{s.value}</span>
-                    </span>
-                    <span className="h-px w-10 bg-gradient-to-r from-optic/80 to-optic/0" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-optic shadow-[0_0_0_4px_rgb(194_209_75/0.2)]" />
-                  </motion.li>
-                );
-              })}
-            </ul>
-            <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8, duration: 1 }} className="absolute bottom-0 right-[var(--gutter)] lg:right-0">
-              <Link href={href(`/product/${product.slug}`)} className="group pointer-events-auto flex items-center gap-3 rounded-full border border-chalk/15 bg-court-950/40 py-1.5 pl-4 pr-1.5 text-sm backdrop-blur-md transition-colors hover:border-optic">
-                <span>
-                  <span className="text-chalk/55">{product.brand}</span> {product.name.replace(product.brand, "").trim()}
-                </span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-optic text-court-950 transition-transform duration-500 group-hover:rotate-45">
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
-              </Link>
-            </motion.div>
-          </div>
-        )}
+        {/* The store's 3D racket: turns on its own, and with a drag or the arrow keys. */}
+        <div className="relative -mx-[var(--gutter)] h-[min(112vw,34rem)] sm:h-[38rem] lg:col-span-5 lg:mx-0 lg:h-[min(84svh,48rem)]">
+          <RacketModel parallax={{ y: racketY, rotate: racketR }} />
+          <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8, duration: 1 }} className="absolute bottom-0 right-[var(--gutter)] lg:right-0">
+            <Link href={href("/racket-finder")} className="group pointer-events-auto flex items-center gap-3 rounded-full border border-chalk/15 bg-court-950/40 py-1.5 pl-4 pr-1.5 text-sm backdrop-blur-md transition-colors hover:border-optic">
+              <span>{d.home.racketFinderCta}</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-optic text-court-950 transition-transform duration-500 group-hover:rotate-45">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </Link>
+          </motion.div>
+        </div>
       </div>
 
       <motion.div style={{ opacity: fade }} className="container-x absolute inset-x-0 bottom-7 hidden items-center gap-3 text-chalk/50 lg:flex">

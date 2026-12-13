@@ -8,7 +8,7 @@ import { getInstagramPosts } from "@/lib/integrations/instagram";
 import { alternates, absolute, jsonLd } from "@/lib/seo";
 import type { ProductSummary } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
-import { Hero, type HeroProduct } from "@/components/home/Hero";
+import { Hero } from "@/components/home/Hero";
 import { Values } from "@/components/home/Values";
 import { CategoryBento } from "@/components/home/CategoryBento";
 import { ProductTabs } from "@/components/home/ProductTabs";
@@ -45,18 +45,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const all = getAllProducts(locale);
   const rackets = all.filter((p) => p.topCategorySlug === "rackets");
 
-  const heroP = pick(rackets, ["kinetik-velocity-100"], (p) => p.topCategorySlug === "rackets" && p.featured);
-  const hero: HeroProduct | null = heroP
-    ? {
-        slug: heroP.slug,
-        name: heroP.name,
-        brand: heroP.brand,
-        image: view(heroP, 5),
-        specs: ["headSize", "weight", "stringPattern"].map((k) => spec(heroP, k, locale)).filter((x): x is { label: string; value: string } => !!x),
-      }
-    : null;
-
-  const techP = pick(rackets, ["kinetik-velocity-98-tour", "aurelle-precision-98"], (p) => p.topCategorySlug === "rackets" && p.id !== heroP?.id);
+  const techP = pick(rackets, ["kinetik-velocity-98-tour", "aurelle-precision-98"], (p) => p.topCategorySlug === "rackets");
   const tech: SpotlightProduct | null = techP
     ? {
         slug: techP.slug,
@@ -118,7 +107,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           ],
         })}
       />
-      <Hero product={hero} />
+      <Hero />
       <Values d={d} />
       <CategoryBento categories={categories} d={d} locale={locale} />
       <StringingBand d={d} locale={locale} enabled={stringing.enabled} />

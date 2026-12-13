@@ -77,6 +77,8 @@ const de: Dictionary = {
     heroCta: "Kollektion entdecken",
     heroCtaAlt: "Neuheiten",
     scroll: "Scrollen",
+    modelAlt: "Tennisschläger, 3D-Modell",
+    modelHint: "Ziehen, um den Schläger zu drehen",
     values: [
       { title: "Exklusive Auswahl", text: "Kuratierte Schläger, Schuhe und Bekleidung — ausgewählt, nicht einfach gelistet." },
       { title: "Spürbare Qualität", text: "Jedes Produkt geprüft von Menschen, die selbst spielen." },

@@ -77,6 +77,8 @@ const en = {
     heroCta: "Shop the collection",
     heroCtaAlt: "New arrivals",
     scroll: "Scroll",
+    modelAlt: "Tennis racket, 3D model",
+    modelHint: "Drag to turn the racket",
     values: [
       { title: "Exclusive selection", text: "Curated frames, footwear and apparel — chosen, not just stocked." },
       { title: "Quality you can feel", text: "Every product checked by people who play the game." },

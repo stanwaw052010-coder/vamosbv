@@ -77,6 +77,8 @@ const nl: Dictionary = {
     heroCta: "Ontdek de collectie",
     heroCtaAlt: "Nieuw binnen",
     scroll: "Scroll",
+    modelAlt: "Tennisracket, 3D-model",
+    modelHint: "Sleep om het racket te draaien",
     values: [
       { title: "Exclusieve selectie", text: "Zorgvuldig gekozen rackets, schoenen en kleding — geselecteerd, niet zomaar ingekocht." },
       { title: "Kwaliteit die je voelt", text: "Elk product gecontroleerd door mensen die zelf spelen." },

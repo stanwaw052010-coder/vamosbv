@@ -124,6 +124,19 @@ A product saved with an empty price is live but shown as **“Price on request�
 
 ---
 
+## Homepage 3D racket
+
+The hero shows the store's own 3D racket (`public/models/racket.glb`), made from a Tripo export: a 385 MB OBJ with 5 million triangles and per-vertex colours, reduced to 250k triangles (quadric edge collapse with colours kept; below that the strings break up) and meshopt-compressed to **1.3 MB**.
+
+- `src/components/home/RacketModel.tsx` shows a still image first (`public/models/racket-poster.webp`, 86 KB, rendered from the model's first frame), then loads three.js (separate 153 KB gzip chunk) and the model when the page is idle, and cross-fades to the live model.
+- The racket turns slowly on its own; drag (mouse or finger, horizontal) or the arrow keys turn it. Vertical swipes still scroll the page.
+- It renders only while the hero is on screen and the tab is visible. With *reduce motion* it does not turn on its own. With *Save-Data*, a 2G connection or no WebGL, only the still image is shown.
+- The vertex colours in the file are sRGB; `racket-scene.ts` converts them to linear once after loading (glTF expects linear), otherwise the racket looks washed out.
+
+**Replacing the model:** reduce it to about 250k triangles keeping vertex colours (MeshLab: *Quadric Edge Collapse Decimation*, or Blender *Decimate*), export GLB, then `npx @gltf-transform/cli optimize in.glb public/models/racket.glb --compress meshopt --simplify false`. Re-render the poster as a 1050 × 1400 transparent WebP of the first frame (`START_ANGLE`, framing from `FRAME_ASPECT` in `racket-scene.ts`), so the swap stays seamless.
+
+---
+
 ## Admin panel (`/admin`)
 
 Roles: **customer** (storefront only), **staff** (everything except settings and users) and **admin**.

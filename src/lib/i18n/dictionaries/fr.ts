@@ -77,6 +77,8 @@ const fr: Dictionary = {
     heroCta: "Découvrir la collection",
     heroCtaAlt: "Nouveautés",
     scroll: "Défiler",
+    modelAlt: "Raquette de tennis, modèle 3D",
+    modelHint: "Faites glisser pour tourner la raquette",
     values: [
       { title: "Sélection exclusive", text: "Cadres, chaussures et vêtements choisis avec soin — sélectionnés, pas simplement stockés." },
       { title: "Une qualité qui se sent", text: "Chaque produit vérifié par des gens qui jouent." },
