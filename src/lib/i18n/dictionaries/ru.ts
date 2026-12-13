@@ -709,6 +709,7 @@ const ru: Dictionary = {
     onRequest: "цена по запросу",
     perRacketOnRequest: "Цена струны по запросу",
     plusStringNote: "Плюс цена струны: магазин согласует её с вами.",
+    plusStringShort: "+ цена струны",
     stringToConfirm: "Цену струны нужно подтвердить",
     overgripLine: "Овергрип",
     stencilLine: "Логотип",

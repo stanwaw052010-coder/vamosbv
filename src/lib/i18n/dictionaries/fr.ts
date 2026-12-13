@@ -715,6 +715,7 @@ const fr: Dictionary = {
     onRequest: "prix sur demande",
     perRacketOnRequest: "Prix du cordage sur demande",
     plusStringNote: "Plus le prix du cordage, que le magasin confirme avec vous.",
+    plusStringShort: "+ prix du cordage",
     stringToConfirm: "Prix du cordage à confirmer",
     overgripLine: "Surgrip",
     stencilLine: "Pochoir",

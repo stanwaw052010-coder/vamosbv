@@ -6,7 +6,7 @@ import { intlLocale } from "@/lib/i18n/config";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { getJobEvents, jobForViewer } from "@/lib/stringing/server";
-import { STRINGING_FLOW, hasStringOnRequest, setupSummary } from "@/lib/stringing/shared";
+import { STRINGING_FLOW, hasStringOnRequest, racketName, setupSummary } from "@/lib/stringing/shared";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
@@ -84,7 +84,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                     <div className="min-w-0">
                       <p className="font-medium">
                         {i.quantity > 1 && `${i.quantity} × `}
-                        {i.racketBrand} {i.racketModel}
+                        {racketName(i.racketBrand, i.racketModel)}
                       </p>
                       <p className="mt-1 text-sm text-ink-soft">{setupSummary(i, t.modeOwn)}</p>
                       <p className="mt-1 text-sm text-ink-mute">

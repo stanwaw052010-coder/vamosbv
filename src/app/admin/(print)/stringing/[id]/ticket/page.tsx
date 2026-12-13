@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth/session";
 import { getJobById } from "@/lib/stringing/server";
-import { kgToLbs } from "@/lib/stringing/shared";
+import { kgToLbs, racketName } from "@/lib/stringing/shared";
 import { getSettings } from "@/lib/settings";
 import { dt } from "@/components/admin/ui";
 import { PrintButton } from "@/components/admin/client";
@@ -39,7 +39,7 @@ export default async function Ticket({ params }: PageProps<"/admin/stringing/[id
               </div>
             </div>
             <p className="mt-3 text-base font-semibold">
-              {i.racketBrand} {i.racketModel}
+              {racketName(i.racketBrand, i.racketModel)}
             </p>
             <p className="text-ink-soft">
               {j.customerName} · {j.phone}

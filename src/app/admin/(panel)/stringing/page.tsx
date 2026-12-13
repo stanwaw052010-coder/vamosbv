@@ -6,7 +6,7 @@ import { db, schema as s } from "@/lib/db";
 import type { StringingStatus } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
-import { hasStringOnRequest, kgToLbs } from "@/lib/stringing/shared";
+import { hasStringOnRequest, kgToLbs, racketName } from "@/lib/stringing/shared";
 import { AdminPage, Empty, Flash, Pager, Pill, Table, euro, dt } from "@/components/admin/ui";
 import { Submit } from "@/components/admin/client";
 import { changeJobStatus } from "@/app/admin/actions/stringing";
@@ -115,7 +115,7 @@ export default async function StringingAdmin({ searchParams }: PageProps<"/admin
                     <td className="max-w-[22rem]">
                       {j.items.map((i, k) => (
                         <span key={k} className="block truncate text-[0.8125rem]">
-                          <span className="font-medium">{i.quantity > 1 && `${i.quantity}× `}{i.racketBrand} {i.racketModel}</span>
+                          <span className="font-medium">{i.quantity > 1 && `${i.quantity}× `}{racketName(i.racketBrand, i.racketModel)}</span>
                           <span className="text-ink-mute">
                             {" — "}
                             {i.mode === "own" ? `own: ${i.ownString}` : i.mode === "hybrid" ? `${i.mains?.name} / ${i.crosses?.name}` : i.mains?.name}

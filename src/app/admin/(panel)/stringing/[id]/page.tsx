@@ -5,7 +5,7 @@ import { Printer, Store, Truck, Zap } from "lucide-react";
 import { requireStaff } from "@/lib/auth/session";
 import { getJobById, getJobEvents } from "@/lib/stringing/server";
 import { stringingJobUrl } from "@/lib/email/templates";
-import { hasStringOnRequest, kgToLbs } from "@/lib/stringing/shared";
+import { hasStringOnRequest, kgToLbs, racketName } from "@/lib/stringing/shared";
 import { formatAttrValue } from "@/lib/catalog/attributes";
 import { site } from "@/config/site";
 import { JOB_LABEL, JOB_NEXT, JOB_TONE } from "@/lib/admin/stringing";
@@ -85,7 +85,7 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
                   <div className="min-w-0">
                     <p className="text-base font-medium">
                       {i.quantity > 1 && <span className="mr-1.5 rounded bg-court-900 px-1.5 py-0.5 text-xs text-optic">{i.quantity}×</span>}
-                      {i.racketBrand} {i.racketModel}
+                      {racketName(i.racketBrand, i.racketModel)}
                     </p>
                     <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                       <div>

@@ -5,7 +5,7 @@ import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
 import { jobsForUser } from "@/lib/stringing/server";
-import { setupSummary, hasStringOnRequest } from "@/lib/stringing/shared";
+import { setupSummary, hasStringOnRequest, racketName } from "@/lib/stringing/shared";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
@@ -44,13 +44,16 @@ export default async function AccountStringingPage({ params }: PageProps<"/[loca
                       </span>
                     </p>
                     <p className="mt-1 truncate text-sm text-ink-soft">
-                      {j.items.map((i) => `${i.racketBrand} ${i.racketModel} — ${setupSummary(i, t.modeOwn)}`).join(" · ")}
+                      {j.items.map((i) => `${racketName(i.racketBrand, i.racketModel)} — ${setupSummary(i, t.modeOwn)}`).join(" · ")}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-mute">
                       {formatDate(j.createdAt, locale)} · {plural(j.rackets, t.racketsCount)}
                     </p>
                   </div>
-                  <span className="text-sm font-medium tabular">{money(j.total)}{j.paymentStatus !== "paid" && hasStringOnRequest(j.items) && " +"}</span>
+                  <span className="shrink-0 text-right text-sm font-medium tabular">
+                    {money(j.total)}
+                    {j.paymentStatus !== "paid" && hasStringOnRequest(j.items) && <span className="block text-xs font-normal text-court-700">{t.plusStringShort}</span>}
+                  </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-ink-mute" />
                 </Link>
               </li>

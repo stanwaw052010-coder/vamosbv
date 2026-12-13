@@ -709,6 +709,7 @@ const en = {
     onRequest: "price on request",
     perRacketOnRequest: "String price on request",
     plusStringNote: "Plus the string price, which the store confirms with you.",
+    plusStringShort: "+ string price",
     stringToConfirm: "String price to be confirmed",
     overgripLine: "Overgrip",
     stencilLine: "Stencil",

@@ -715,6 +715,7 @@ const de: Dictionary = {
     onRequest: "Preis auf Anfrage",
     perRacketOnRequest: "Saitenpreis auf Anfrage",
     plusStringNote: "Zuzüglich Saitenpreis, den das Geschäft mit Ihnen abstimmt.",
+    plusStringShort: "+ Saitenpreis",
     stringToConfirm: "Saitenpreis wird noch bestätigt",
     overgripLine: "Overgrip",
     stencilLine: "Stencil",

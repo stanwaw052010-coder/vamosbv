@@ -709,6 +709,7 @@ const nl: Dictionary = {
     onRequest: "prijs op aanvraag",
     perRacketOnRequest: "Snaarprijs op aanvraag",
     plusStringNote: "Plus de prijs van de snaar, die de winkel met je bevestigt.",
+    plusStringShort: "+ snaarprijs",
     stringToConfirm: "Snaarprijs nog te bevestigen",
     overgripLine: "Overgrip",
     stencilLine: "Stencil",

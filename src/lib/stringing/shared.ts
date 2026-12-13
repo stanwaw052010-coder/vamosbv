@@ -158,6 +158,16 @@ export function hasStringOnRequest(items: Pick<StringingItem, "lines">[]) {
 }
 
 /** Short one-line description of a racket set-up, e.g. "Strata Poly Tour 1.25 · 23/22 kg". */
+/** "Wilson" + "Pro Staff 97" → "Wilson Pro Staff 97", without repeating a brand the customer also typed into the model. */
+export function racketName(brand: string, model: string) {
+  const b = brand.trim();
+  const m = model.trim();
+  if (!b) return m;
+  const lower = m.toLocaleLowerCase();
+  const lb = b.toLocaleLowerCase();
+  return lower === lb || lower.startsWith(`${lb} `) ? m : `${b} ${m}`.trim();
+}
+
 export function setupSummary(item: Pick<StringingItem, "mode" | "mains" | "crosses" | "ownString" | "tensionMains" | "tensionCrosses" | "unit">, ownLabel: string) {
   const strings =
     item.mode === "own" ? `${ownLabel}${item.ownString ? `: ${item.ownString}` : ""}` : item.mode === "hybrid" ? `${item.mains?.name} / ${item.crosses?.name}` : (item.mains?.name ?? "");

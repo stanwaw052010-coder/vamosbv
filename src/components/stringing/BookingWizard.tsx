@@ -14,6 +14,7 @@ import {
   TENSION_MIN,
   kgToLbs,
   priceBooking,
+  racketName,
   setupSummary,
   type ItemInput,
   type StringOption,
@@ -334,7 +335,7 @@ export function BookingWizard(p: WizardProps) {
                 <span className="min-w-0">
                   <span className="block font-medium">
                     {x.quantity > 1 && `${x.quantity} × `}
-                    {[brand, x.racketModel].filter(Boolean).join(" ") || fmt(t.racketN, { n: i + 1 })}
+                    {racketName(brand, x.racketModel) || fmt(t.racketN, { n: i + 1 })}
                   </span>
                   {ready && q && <span className="block text-ink-mute">{setupSummary({ ...q }, t.modeOwn)}</span>}
                 </span>
@@ -408,7 +409,7 @@ export function BookingWizard(p: WizardProps) {
                   <button type="button" onClick={() => { setActive(i); setErrors({}); }} className="inline-flex items-center gap-1.5">
                     {i !== active && <Pencil className="h-3 w-3" />}
                     {fmt(t.racketN, { n: i + 1 })}
-                    {brand && <span className="opacity-70">· {[brand, x.racketModel].filter(Boolean).join(" ")}</span>}
+                    {brand && <span className="opacity-70">· {racketName(brand, x.racketModel)}</span>}
                   </button>
                   <button type="button" onClick={() => removeRacket(i)} className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-ink/10" aria-label={`${d.common.remove} ${fmt(t.racketN, { n: i + 1 })}`}>
                     <Trash2 className="h-3.5 w-3.5" />
