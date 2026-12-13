@@ -11,6 +11,7 @@ export const getSettings = cache((): Settings => {
     store: { ...defaultSettings.store, ...((map.get("store") as object) ?? {}) },
     shipping: { ...defaultSettings.shipping, ...((map.get("shipping") as object) ?? {}) },
     policies: { ...defaultSettings.policies, ...((map.get("policies") as object) ?? {}) },
+    stringing: { ...defaultSettings.stringing, ...((map.get("stringing") as object) ?? {}) },
   } as Settings;
 });
 

@@ -13,7 +13,7 @@ function entry(path: string, lastModified?: Date, priority = 0.6): MetadataRoute
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const statics = ["/", "/shop", "/sale", "/journal", "/about", "/contact", "/delivery", "/legal/privacy", "/legal/terms"];
+  const statics = ["/", "/shop", "/stringing", "/stringing/book", "/stringing/string-finder", "/racket-finder", "/sale", "/journal", "/about", "/contact", "/delivery", "/legal/privacy", "/legal/terms"];
   const cats = db.select({ id: s.categories.id, slug: s.categories.slug, parentId: s.categories.parentId, updatedAt: s.categories.updatedAt }).from(s.categories).where(eq(s.categories.visible, true)).all();
   const bySlug = new Map(cats.map((c) => [c.id, c]));
   const catPaths = cats.map((c) => {

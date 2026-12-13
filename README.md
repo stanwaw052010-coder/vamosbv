@@ -1,6 +1,6 @@
-# Vamos — tennis & padel store
+# Vamos — tennis store & racket stringing
 
-Online store for tennis and padel equipment, built for Belgium and the rest of Europe. It includes the storefront in five languages (NL · EN · DE · FR · RU), checkout with a payment layer, customer accounts and a working admin panel.
+Online tennis store with a racket stringing service, built for Belgium and the rest of Europe. It includes the storefront in five languages (NL · EN · DE · FR · RU), checkout with a payment layer, online stringing bookings, a string finder and a racket quiz, customer accounts and a working admin panel.
 
 > **Demo mode is on by default.** The catalogue, brands, prices and stock are illustrative and the payment page is a simulator. No money moves until you configure Stripe and switch demo mode off (see [Going live](#going-live)).
 
@@ -83,6 +83,32 @@ Local testing: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
 ---
 
+## Racket stringing
+
+The store is also a stringing workshop. Customers book a restring online; nothing is paid online, the customer pays when collecting (or before the racket is posted back).
+
+| Page | What it does |
+|---|---|
+| `/stringing` | Service page: how it works, prices from Settings, strings on offer, FAQ |
+| `/stringing/book` | 5-step booking: racket → string (one string, hybrid, or the customer's own) → tension in kg or lbs (mains/crosses) and extras → drop-off and return (shop or post, express, preferred date) → contact details. Several rackets per booking. Live price summary. |
+| `/stringing/job/<number>?t=<token>` | Booking status for the customer (link in every email): timeline, rackets and set-up, history, "book again with the same set-up" |
+| `/stringing/string-finder` | 4 questions → strings from the catalogue plus a suggested starting tension |
+| `/racket-finder` | Mini quiz (level, style, priority, arm comfort; junior path by age) → rackets from the catalogue |
+| `/account/stringing` | The customer's bookings. Guest bookings are linked when the customer registers with the same email. |
+
+Booking links appear in the header, mobile menu, footer, homepage, and on racket and string product pages (pre-filled).
+
+**How the price is built:** labour per racket (or labour with the customer's own string) + the string's *stringing price* + extras (overgrip, logo stencil, express) + return by post. The server re-prices every booking; the browser total is only a preview. Tensions are stored in kg (0.1 kg steps) and shown in kg and lbs.
+
+**Which strings can be booked:** active products in the *Strings* category that have a per-racket price:
+the product's **Stringing price** field, else the price of a `set` variant. A string sold only on reels needs a stringing price, otherwise it is not offered. A string out of stock is shown but cannot be selected.
+
+**Statuses:** Booked → Received → Stringing → Ready → Completed (or Cancelled). The customer gets an email at Received, Ready, Completed and Cancelled; the store gets an alert for every new booking.
+
+**Prices and options** (Admin → Settings → Stringing): labour, own-string labour, express, overgrip, stencil, return by post, drop-off options, turnaround and drop-off instructions per language, on/off switch for the whole service. The prices shipped with the project are **placeholders** and are labelled as such on the site until *confirmed* is ticked.
+
+---
+
 ## Admin panel (`/admin`)
 
 Roles: **customer** (storefront only), **staff** (everything except settings and users) and **admin**.
@@ -90,8 +116,9 @@ Roles: **customer** (storefront only), **staff** (everything except settings and
 | Section | What it does |
 |---|---|
 | Dashboard | Sales KPIs, recent orders, low stock, go-live checklist |
+| Stringing | Bookings by tab (to do, ready, completed, cancelled), search, express first; one-click *next step* from the list; job page with a work sheet per racket (kg and lbs), status changes with customer email, tracking number for postal return, internal notes, payment at hand-over (can adjust the total); printable A4 tags, one per racket |
 | Orders | Filter and search; status changes (with customer email); tracking numbers; internal notes; manual payment; cancel/refund with restock |
-| Products | Create and edit in 5 languages; variants (size/grip/colour) with SKU, price, compare-at price and stock; specs; photo upload (auto WebP, optional white 4:5 canvas); draft/active/archived; bulk actions |
+| Products | Create and edit in 5 languages; variants (size/grip/colour) with SKU, price, compare-at price and stock; specs; photo upload (auto WebP, optional white 4:5 canvas); draft/active/archived; bulk actions. Strings have an extra *Stringing price* (€ per racket). A product with price 0 cannot be published. |
 | Inventory | Stock per variant, low-stock filter |
 | Categories / Brands | Tree, translations, ordering |
 | Reviews | Moderation (reviews are published only after approval) |
@@ -131,12 +158,13 @@ Run a single instance: the login rate limiter is in-memory.
 ## Going live
 
 1. Settings: fill in **Admin → Settings**: legal name, VAT number, address, email and phone, shipping rates per zone and the free-shipping threshold (tick *confirmed*), returns policy, terms, privacy policy.
-2. Catalogue: start with `npm run db:reset -- --empty` (or archive the demo products), then add real brands, categories and products with real photos.
-3. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
-4. Email: configure SMTP (e.g. Postmark, Brevo, Mailgun, Amazon SES) and verify SPF/DKIM for the sender domain.
-5. Domain: set `NEXT_PUBLIC_SITE_URL` to the real domain and `NEXT_PUBLIC_DEMO_MODE=false`, then rebuild (`npm run build`).
-6. Admin account: change the default password, or create your own admin and remove the default one. The default password is public in this repository: with `NEXT_PUBLIC_DEMO_MODE=false` the seed refuses to create an admin with it.
-7. Search engines: submit `https://<domain>/sitemap.xml` to Google Search Console.
+2. Catalogue: start with `npm run db:reset -- --empty` (or archive the demo products), then add real brands, categories and products with real photos. The store's own 9 string reels are seeded in both cases as **drafts with price 0 and stock 0**: open each in Admin → Products, enter the price, stock and stringing price, and set it to *Active*. Reset first, then enter prices: a reset deletes the database.
+3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
+4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
+5. Email: configure SMTP (e.g. Postmark, Brevo, Mailgun, Amazon SES) and verify SPF/DKIM for the sender domain.
+6. Domain: set `NEXT_PUBLIC_SITE_URL` to the real domain and `NEXT_PUBLIC_DEMO_MODE=false`, then rebuild (`npm run build`).
+7. Admin account: change the default password, or create your own admin and remove the default one. The default password is public in this repository: with `NEXT_PUBLIC_DEMO_MODE=false` the seed refuses to create an admin with it.
+8. Search engines: submit `https://<domain>/sitemap.xml` to Google Search Console.
 
 The admin dashboard shows a checklist that tracks most of these steps.
 
@@ -150,9 +178,11 @@ src/
   app/admin/           admin panel (own root layout, English UI)
   app/api/             search, cart pricing, checkout, pickup points, wishlist, Stripe webhook
   app/actions/         server actions (auth, payment, contact, reviews)
-  components/          UI by area (layout, catalog, product, cart, checkout, account, admin…)
+  components/          UI by area (layout, catalog, product, cart, checkout, account, stringing, admin…)
   lib/db/              Drizzle schema + SQLite connection
   lib/commerce/        pricing, orders, shipping, pickup points
+  lib/stringing/       booking pricing, tension maths, string and racket recommendations
+  lib/catalog/store-catalog.ts  the store's real products (string reels), seeded as drafts
   lib/payments/        demo + Stripe providers
   lib/email/           templates (5 languages) + sender/outbox
   lib/i18n/            locales, dictionaries (en.ts is the source of truth), formatting
@@ -177,4 +207,6 @@ storage/uploads/       uploaded images (not in git)
 - The rate limiter is in-memory, so run a single instance.
 - There is no self-service GDPR data export or delete yet. Handle these requests manually through the database.
 - VAT uses one rate, Belgian 21% (`src/config/site.ts`). Cross-border EU B2C sales above the €10,000 OSS threshold need destination-country VAT, which is not computed yet.
-- Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products.
+- Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products. The real string reels (Luxilon, Babolat, Solinco, Yonex, Signum Pro) use the store's own photos.
+- Stringing bookings are not paid online by design: payment is recorded in the admin at hand-over. Booking slots and stringer capacity are not managed; the preferred date is a wish, not a reservation.
+- Postal return of rackets is limited to Belgium.

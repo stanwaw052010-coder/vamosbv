@@ -1,0 +1,234 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpRight, CalendarCheck2, PackageOpen, Sparkles, Store } from "lucide-react";
+import { resolveLocale, getI18n } from "@/lib/i18n/server";
+import { tr } from "@/lib/i18n/config";
+import { alternates, absolute, jsonLd } from "@/lib/seo";
+import { getSettings } from "@/lib/settings";
+import { stringOptions } from "@/lib/stringing/server";
+import { profileOf } from "@/lib/stringing/finder";
+import { formatAttrValue } from "@/lib/catalog/attributes";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { ButtonLink } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { ProductImage } from "@/components/product/ProductImage";
+import { Markdown } from "@/components/content/Markdown";
+import { RatingBars, StringbedArt } from "@/components/stringing/parts";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/stringing">): Promise<Metadata> {
+  const locale = await resolveLocale(params);
+  const { d } = getI18n(locale);
+  return { title: d.stringing.title, description: d.stringing.metaDescription, alternates: alternates(locale, "/stringing") };
+}
+
+const STEP_ICONS = [CalendarCheck2, Store, Sparkles, PackageOpen];
+
+export default async function StringingPage({ params }: PageProps<"/[locale]/stringing">) {
+  const locale = await resolveLocale(params);
+  const { d, href, money, fmt } = getI18n(locale);
+  const t = d.stringing;
+  const cfg = getSettings().stringing;
+  const strings = stringOptions(locale);
+  const cheapest = strings.filter((s) => s.available).reduce<number | null>((m, s) => (m == null || s.price < m ? s.price : m), null);
+  const turnaround = cfg.turnaround ? tr(cfg.turnaround, locale) : "";
+  const instructions = cfg.instructions ? tr(cfg.instructions, locale) : "";
+
+  const prices = [
+    { label: t.labour, value: cfg.labour, note: cheapest != null ? fmt(t.stringFrom, { price: money(cheapest) }) : null },
+    { label: t.labourOwn, value: cfg.ownStringLabour, note: null },
+    cfg.express.enabled ? { label: t.express, value: cfg.express.price, note: cfg.express.turnaround ? tr(cfg.express.turnaround, locale) : null } : null,
+    cfg.overgrip.enabled ? { label: t.overgrip, value: cfg.overgrip.price, note: null } : null,
+    cfg.stencil.enabled ? { label: t.stencil, value: cfg.stencil.price, note: null } : null,
+    cfg.returnByPost.enabled ? { label: t.returnPostPrice, value: cfg.returnByPost.price, note: null } : null,
+  ].filter((x): x is { label: string; value: number; note: string | null } => !!x);
+
+  const ratingLabels = d.finder.priorities;
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={jsonLd({
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: t.title,
+          serviceType: "Racket stringing",
+          description: t.metaDescription,
+          url: absolute(href("/stringing")),
+          provider: { "@id": absolute("/#org") },
+          areaServed: "BE",
+        })}
+      />
+
+      {/* Hero */}
+      <section className="relative isolate overflow-hidden bg-court-900 text-chalk">
+        <div className="grain absolute inset-0 -z-10 opacity-60" aria-hidden />
+        <div className="container-x grid items-center gap-10 pb-16 pt-6 lg:grid-cols-12 lg:pb-24">
+          <div className="lg:col-span-7">
+            <Breadcrumbs items={[{ label: d.product.home, href: href("/") }, { label: t.title }]} tone="light" />
+            <p className="t-eyebrow mt-12 text-optic">{t.eyebrow}</p>
+            <h1 className="t-display mt-4 text-[clamp(2.8rem,7.5vw,6.2rem)] leading-[0.92]">
+              {t.heroTitle}
+              <br />
+              <span className="text-optic">{t.heroAccent}</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-chalk/80 sm:text-lg">{t.heroText}</p>
+            {cfg.enabled ? (
+              <div className="mt-9 flex flex-wrap gap-3">
+                <ButtonLink href={href("/stringing/book")} variant="accent" size="lg" arrow>
+                  {t.book}
+                </ButtonLink>
+                <ButtonLink href={href("/stringing/string-finder")} variant="outline-light" size="lg">
+                  {t.findString}
+                </ButtonLink>
+              </div>
+            ) : (
+              <div className="mt-9 max-w-xl rounded-[10px] bg-chalk/10 p-5">
+                <p className="font-medium">{t.disabledTitle}</p>
+                <p className="mt-1 text-sm text-chalk/75">{t.disabledText}</p>
+                <ButtonLink href={href("/contact")} variant="light" size="sm" className="mt-4">
+                  {d.nav.contact}
+                </ButtonLink>
+              </div>
+            )}
+          </div>
+          <div className="relative mx-auto w-full max-w-[22rem] lg:col-span-5 lg:max-w-none">
+            <StringbedArt className="h-auto w-full max-w-[26rem] drop-shadow-[0_30px_60px_rgb(10_24_16/0.45)]" />
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="container-x py-16 sm:py-24" aria-labelledby="how">
+        <SectionHeading eyebrow={t.eyebrow} title={<span id="how">{t.howTitle}</span>} />
+        <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {t.steps.map((s, i) => {
+            const Icon = STEP_ICONS[i];
+            return (
+              <Reveal as="li" key={s.title} delay={i * 0.06} className="relative rounded-[12px] border border-line bg-paper p-6">
+                <span className="t-display absolute right-5 top-4 text-[2.6rem] leading-none text-court-100">{i + 1}</span>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-court-900 text-optic">
+                  <Icon className="h-5 w-5" strokeWidth={1.5} />
+                </span>
+                <h3 className="mt-6 text-lg font-medium tracking-[-0.01em]">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{s.text}</p>
+              </Reveal>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* Prices */}
+      <section className="border-y border-line bg-paper" aria-labelledby="prices">
+        <div className="container-x grid gap-10 py-16 sm:py-20 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 id="prices" className="t-heading text-[clamp(2rem,4vw,3rem)]">{t.pricesTitle}</h2>
+            {turnaround && (
+              <p className="mt-5 text-ink-soft">
+                <span className="font-medium text-ink">{t.turnaround}:</span> {turnaround}
+              </p>
+            )}
+            {!cfg.confirmed && <p className="mt-5 rounded-[8px] bg-optic-soft px-4 py-3 text-sm text-court-900">{t.pricesPending}</p>}
+          </div>
+          <dl className="divide-y divide-line lg:col-span-8">
+            {prices.map((p) => (
+              <div key={p.label} className="flex items-baseline justify-between gap-6 py-4">
+                <dt>
+                  <span className="font-medium">{p.label}</span>
+                  {p.note && <span className="mt-0.5 block text-sm text-ink-mute">{p.note}</span>}
+                </dt>
+                <dd className="shrink-0 text-right tabular">
+                  <span className="text-lg font-medium">{money(p.value)}</span>
+                  <span className="block text-xs text-ink-mute">{t.perRacket}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* Strings */}
+      {strings.length > 0 && (
+        <section className="container-x py-16 sm:py-24" aria-labelledby="strings">
+          <SectionHeading
+            title={<span id="strings">{t.stringsTitle}</span>}
+            action={
+              <Link href={href("/stringing/string-finder")} className="link-underline inline-flex items-center gap-1.5 text-sm font-medium">
+                {t.findString} <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+          <p className="mt-4 max-w-2xl text-ink-soft">{t.stringsText}</p>
+          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+            {strings.slice(0, 8).map((s, i) => (
+              <Reveal as="li" key={s.id} delay={(i % 4) * 0.05}>
+                <Link href={href(`/product/${s.slug}`)} className="group block">
+                  <span className="relative block aspect-[4/5] overflow-hidden rounded-[8px] bg-sand/60">
+                    {s.image && <ProductImage src={s.image} alt={s.name} className="transition-transform duration-1000 group-hover:scale-[1.03]" sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw" />}
+                    {!s.available && <span className="absolute left-2.5 top-2.5 rounded-full bg-paper px-2.5 py-1 text-[0.6875rem] font-medium text-ink-soft">{t.unavailable}</span>}
+                  </span>
+                  <span className="mt-3 block text-xs uppercase tracking-[0.14em] text-ink-mute">{s.brand}</span>
+                  <span className="mt-1 block font-medium leading-snug">{s.name}</span>
+                  <span className="mt-0.5 block text-sm text-ink-mute">{[s.material && formatAttrValue("material", s.material, locale), s.gauge && `${s.gauge} mm`].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-1.5 block text-sm font-medium tabular">{fmt(t.perRacketPrice, { price: money(s.price) })}</span>
+                  <RatingBars ratings={profileOf(s)} labels={ratingLabels} compact className="mt-3" />
+                </Link>
+              </Reveal>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* FAQ + instructions */}
+      <section className="border-t border-line" aria-labelledby="faq">
+        <div className="container-x grid gap-10 py-16 sm:py-20 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 id="faq" className="t-heading text-[clamp(2rem,4vw,3rem)]">{t.faqTitle}</h2>
+          </div>
+          <div className="lg:col-span-8">
+            {instructions && (
+              <div className="mb-8 rounded-[10px] bg-court-100/60 p-5 sm:p-6">
+                <p className="mb-2 font-medium">{t.instructionsTitle}</p>
+                <Markdown source={instructions} />
+              </div>
+            )}
+            <div className="divide-y divide-line border-y border-line">
+              {t.faq.map((f) => (
+                <details key={f.q} className="group py-1">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 font-medium [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line-strong text-lg leading-none transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="pb-5 pr-12 leading-relaxed text-ink-soft">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="container-x pb-20 sm:pb-28">
+        <div className="relative isolate overflow-hidden rounded-[14px] bg-optic px-7 py-12 text-court-950 sm:px-12 sm:py-16">
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <h2 className="t-display text-[clamp(2.2rem,5vw,4rem)] leading-[0.95]">{t.ctaTitle}</h2>
+              <p className="mt-4 max-w-lg text-court-900/80">{t.ctaText}</p>
+              <Link href={href("/racket-finder")} className="link-underline mt-6 inline-flex items-center gap-1.5 text-sm font-medium">
+                {t.racketFinderLink} <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            {cfg.enabled && (
+              <div className="lg:col-span-4 lg:text-right">
+                <ButtonLink href={href("/stringing/book")} size="lg" arrow>
+                  {t.book}
+                </ButtonLink>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

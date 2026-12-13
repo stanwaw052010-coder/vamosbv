@@ -43,8 +43,10 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
           status: p.status,
           featured: p.featured,
           isNew: p.isNew,
-          price: fromCents(p.price),
+          // Imported products without a known price are stored as 0: show an empty field so it must be filled in.
+          price: p.price ? fromCents(p.price) : "",
           compareAtPrice: fromCents(p.compareAtPrice),
+          stringingPrice: fromCents(p.stringingPrice),
           tagline: p.tagline,
           description: p.description,
           optionKey: p.optionKey ?? "",

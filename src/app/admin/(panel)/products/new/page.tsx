@@ -14,7 +14,7 @@ export default async function NewProduct() {
         brands={brandOptions()}
         categories={categoryOptions()}
         attributes={attributeMeta()}
-        initial={{ name: "", slug: "", sku: "", brandId: "", categoryId: "", status: "draft", featured: false, isNew: true, price: "", compareAtPrice: "", tagline: null, description: null, optionKey: "", colorName: "", colorHex: "", styleGroup: "", specs: [], variants: [{ optionValue: "", sku: "", price: "", stock: "0" }] }}
+        initial={{ name: "", slug: "", sku: "", brandId: "", categoryId: "", status: "draft", featured: false, isNew: true, price: "", compareAtPrice: "", stringingPrice: "", tagline: null, description: null, optionKey: "", colorName: "", colorHex: "", styleGroup: "", specs: [], variants: [{ optionValue: "", sku: "", price: "", stock: "0" }] }}
       />
     </AdminPage>
   );

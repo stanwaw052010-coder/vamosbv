@@ -103,7 +103,7 @@ export default async function ProductsAdmin({ searchParams }: PageProps<"/admin/
                     </Link>
                   </td>
                   <td className="max-w-[14rem] truncate text-ink-soft">{catLabel.get(p.categoryId)}</td>
-                  <td className="text-right tabular">{p.compareAt && <span className="mr-1.5 text-xs text-ink-mute line-through">{euro(p.compareAt)}</span>}{euro(p.price)}</td>
+                  <td className="text-right tabular">{p.compareAt && <span className="mr-1.5 text-xs text-ink-mute line-through">{euro(p.compareAt)}</span>}{p.price ? euro(p.price) : <span className="text-clay-deep">No price</span>}</td>
                   <td className="text-right"><Pill tone={p.stock === 0 ? "clay" : p.stock <= 3 ? "optic" : "neutral"}>{p.stock}</Pill></td>
                   <td className="whitespace-nowrap"><Pill tone={p.status === "active" ? "green" : p.status === "draft" ? "neutral" : "clay"}>{p.status}</Pill>{p.isDemo && <Pill className="ml-1.5">demo</Pill>}</td>
                 </tr>

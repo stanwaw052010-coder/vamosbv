@@ -127,21 +127,6 @@ export const demoCategories: DemoCategory[] = [
     art: { kind: "cap", primary: "#f6f3ec", secondary: "#1a3125", accent: "#c2d14b", mark: "Vamos", backdrop: "#ebe8dc" },
   },
   {
-    slug: "padel",
-    name: L("Padel", "Padel", "Padel", "Padel", "Падел"),
-    description: L(
-      "Padel rackets, balls and bags for the fastest-growing game in Belgium.",
-      "Padelrackets, ballen en tassen voor de snelst groeiende sport.",
-      "Padelschläger, Bälle und Taschen.",
-      "Raquettes, balles et sacs de padel.",
-      "Ракетки, мячи и сумки для падела.",
-    ),
-    filters: ["shape", "weight", "level", "productType"],
-    art: { kind: "padel", primary: "#e9e4d8", secondary: "#1a3125", accent: "#c2d14b", mark: "Vamos", variant: "diamond", backdrop: "#e4e8dc" },
-  },
-  { slug: "padel-rackets", parent: "padel", name: L("Padel rackets", "Padelrackets", "Padelschläger", "Raquettes de padel", "Ракетки для падела"), filters: [] },
-  { slug: "padel-gear", parent: "padel", name: L("Balls & bags", "Ballen & tassen", "Bälle & Taschen", "Balles & sacs", "Мячи и сумки"), filters: [] },
-  {
     slug: "junior",
     name: L("Junior", "Junior", "Junior", "Junior", "Детям"),
     description: L(
@@ -164,7 +149,6 @@ export const demoBrands: DemoBrand[] = [
   { slug: "northcourt", name: "Northcourt" },
   { slug: "strata", name: "Strata" },
   { slug: "halden", name: "Halden" },
-  { slug: "pivot", name: "Pivot" },
   { slug: "orbita", name: "Orbita" },
 ];
 
@@ -439,24 +423,59 @@ export const demoProducts: DemoProduct[] = [
   // ─── Strings & grips ───────────────────────────────────────────────────
   {
     slug: "strata-poly-tour-125", sku: "STR-PT125", name: "Strata Poly Tour 1.25", brand: "strata", category: "strings",
-    price: 1795, specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "yellow" },
+    price: 1795, specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "yellow", power: 2, control: 5, spin: 4, comfort: 2, durability: 5 },
     optionKey: "length", variants: [{ value: "set", stock: 60, price: 1795 }, { value: "reel", stock: 7, price: 16995 }], featured: true,
     render: { kind: "string-reel", primary: G, secondary: BALL, accent: BALL, mark: "Strata", variant: "1.25", backdrop: "#e6e8db" },
     archetype: "stringPoly", copy: "strings",
   },
   {
     slug: "strata-multi-soft-130", sku: "STR-MS130", name: "Strata Multi Soft 1.30", brand: "strata", category: "strings",
-    price: 1995, specs: { productType: "string", material: "multifilament", gauge: "1.30", colorFamily: "white" },
+    price: 1995, specs: { productType: "string", material: "multifilament", gauge: "1.30", colorFamily: "white", power: 4, control: 3, spin: 2, comfort: 5, durability: 2 },
     optionKey: "length", variants: [{ value: "set", stock: 38, price: 1995 }, { value: "reel", stock: 2, price: 18995 }],
     render: { kind: "string-set", primary: "#e9e4d8", secondary: "#bf4f2a", accent: G, mark: "Strata", variant: "1.30", backdrop: "#ece8dc" },
     archetype: "stringMulti", copy: "strings",
   },
   {
     slug: "strata-hex-spin-125", sku: "STR-HX125", name: "Strata Hex Spin 1.25", brand: "strata", category: "strings",
-    price: 1895, specs: { productType: "string", material: "shaped-poly", gauge: "1.25", colorFamily: "red" },
+    price: 1895, specs: { productType: "string", material: "shaped-poly", gauge: "1.25", colorFamily: "red", power: 2, control: 4, spin: 5, comfort: 2, durability: 4 },
     optionKey: "length", variants: [{ value: "set", stock: 44, price: 1895 }, { value: "reel", stock: 0, price: 17995 }], isNew: true,
     render: { kind: "string-reel", primary: "#e9e4d8", secondary: "#bf4f2a", accent: G, mark: "Strata", variant: "1.25", backdrop: "#efe5d9" },
     archetype: "spin", copy: "strings",
+  },
+  {
+    slug: "strata-syn-core-130", sku: "STR-SC130", name: "Strata Syn Core 1.30", brand: "strata", category: "strings",
+    price: 995, specs: { productType: "string", material: "synthetic-gut", gauge: "1.30", colorFamily: "white", power: 3, control: 3, spin: 2, comfort: 3, durability: 3 },
+    optionKey: "length", variants: [{ value: "set", stock: 90, price: 995 }, { value: "reel", stock: 4, price: 8995 }],
+    render: { kind: "string-set", primary: "#f1eee4", secondary: "#35664c", accent: BALL, mark: "Strata", variant: "1.30", backdrop: "#e8eadf" },
+    archetype: "stringSyn", copy: "strings",
+  },
+  {
+    slug: "strata-poly-soft-125", sku: "STR-PS125", name: "Strata Poly Soft 1.25", brand: "strata", category: "strings",
+    price: 1695, specs: { productType: "string", material: "polyester", gauge: "1.25", colorFamily: "blue", power: 3, control: 4, spin: 3, comfort: 3, durability: 4 },
+    optionKey: "length", variants: [{ value: "set", stock: 52, price: 1695 }, { value: "reel", stock: 5, price: 15995 }],
+    render: { kind: "string-reel", primary: "#203a5e", secondary: "#9fc3dc", accent: BALL, mark: "Strata", variant: "1.25", backdrop: "#e3e7e6" },
+    archetype: "stringPoly", copy: "strings",
+  },
+  {
+    slug: "strata-round-control-120", sku: "STR-RC120", name: "Strata Round Control 1.20", brand: "strata", category: "strings",
+    price: 1795, specs: { productType: "string", material: "polyester", gauge: "1.20", colorFamily: "grey", power: 2, control: 5, spin: 4, comfort: 2, durability: 3 },
+    optionKey: "length", variants: [{ value: "set", stock: 31, price: 1795 }, { value: "reel", stock: 3, price: 16995 }],
+    render: { kind: "string-reel", primary: "#5d6b66", secondary: "#e9e4d8", accent: BALL, mark: "Strata", variant: "1.20", backdrop: "#e6e8e2" },
+    archetype: "stringPoly", copy: "strings",
+  },
+  {
+    slug: "strata-pure-gut-130", sku: "STR-PG130", name: "Strata Pure Gut 1.30", brand: "strata", category: "strings",
+    price: 3995, specs: { productType: "string", material: "natural-gut", gauge: "1.30", colorFamily: "sand", power: 5, control: 4, spin: 3, comfort: 5, durability: 2 },
+    optionKey: "length", variants: [{ value: "set", stock: 12, price: 3995 }],
+    render: { kind: "string-set", primary: "#e7d9b8", secondary: G, accent: "#bf4f2a", mark: "Strata", variant: "1.30", backdrop: "#efe7d6" },
+    archetype: "stringGut", copy: "strings",
+  },
+  {
+    slug: "strata-hybrid-duo", sku: "STR-HD", name: "Strata Hybrid Duo 1.25/1.30", brand: "strata", category: "strings",
+    price: 2495, specs: { productType: "string", material: "hybrid", gauge: "1.25/1.30", colorFamily: "yellow", power: 3, control: 4, spin: 4, comfort: 4, durability: 4 },
+    optionKey: "length", variants: [{ value: "set", stock: 24, price: 2495 }],
+    render: { kind: "string-set", primary: BALL, secondary: "#f1eee4", accent: G, mark: "Strata", variant: "hybrid", backdrop: "#ebecdc" },
+    archetype: "stringHybrid", copy: "strings",
   },
   {
     slug: "strata-tack-overgrip", sku: "STR-TOG", name: "Strata Tack Overgrip", brand: "strata", category: "overgrips",
@@ -510,40 +529,6 @@ export const demoProducts: DemoProduct[] = [
     optionKey: "size", variants: stockFor(["35–38", "39–42", "43–46"]),
     render: { kind: "socks", primary: "#f6f3ec", secondary: G, accent: "#35664c", mark: "Meridian", backdrop: "#e6e9df" },
     archetype: "socks", copy: "accessories",
-  },
-
-  // ─── Padel ─────────────────────────────────────────────────────────────
-  {
-    slug: "pivot-carbon-diamond", sku: "PIV-CD", name: "Pivot Carbon Diamond", brand: "pivot", category: "padel-rackets",
-    price: 22995, specs: { productType: "racket", shape: "diamond", weight: 370, core: "EVA hard", face: "Carbon fibre", level: ["advanced", "pro"] },
-    variants: single(8), featured: true, isNew: true,
-    render: { kind: "padel", primary: "#e9e4d8", secondary: G, accent: BALL, mark: "Pivot", variant: "diamond", backdrop: "#e4e8dc" },
-    archetype: "padelPower", copy: "padel",
-  },
-  {
-    slug: "pivot-control-round", sku: "PIV-CR", name: "Pivot Control Round", brand: "pivot", category: "padel-rackets",
-    price: 13995, compareAt: 15995, specs: { productType: "racket", shape: "round", weight: 355, core: "EVA soft", face: "Fibreglass", level: ["beginner", "intermediate"] },
-    variants: single(15), render: { kind: "padel", primary: "#24432f", secondary: "#e9e4d8", accent: "#bf4f2a", mark: "Pivot", variant: "round", backdrop: "#e6e5da" },
-    archetype: "padelControl", copy: "padel",
-  },
-  {
-    slug: "pivot-hybrid-teardrop", sku: "PIV-HT", name: "Pivot Hybrid Teardrop", brand: "pivot", category: "padel-rackets",
-    price: 17995, specs: { productType: "racket", shape: "teardrop", weight: 365, core: "EVA medium", face: "Carbon / fibreglass", level: ["intermediate", "advanced"] },
-    variants: single(2), render: { kind: "padel", primary: "#203a5e", secondary: "#e9e4d8", accent: BALL, mark: "Pivot", variant: "teardrop", backdrop: "#e3e6e4" },
-    archetype: "padelHybrid", copy: "padel",
-  },
-  {
-    slug: "orbita-padel-pro", sku: "ORB-PP3", name: "Orbita Padel Pro", brand: "orbita", category: "padel-gear",
-    price: 595, specs: { productType: "balls", ballType: "pressurized", ballsPerTube: 3 },
-    optionKey: "pack", variants: [{ value: "1:tube", stock: 120, price: 595 }, { value: "24:tubes", stock: 9, price: 12995 }],
-    render: { kind: "padel-balls", primary: "#e9e4d8", secondary: G, accent: "#bf4f2a", mark: "Orbita", backdrop: "#e6e8dc" },
-    archetype: "padelBalls", copy: "padelGear",
-  },
-  {
-    slug: "pivot-padel-tour-bag", sku: "PIV-BAG", name: "Pivot Padel Tour Bag", brand: "pivot", category: "padel-gear",
-    price: 8995, specs: { productType: "bag", capacity: 4, volume: 45 },
-    variants: single(6), render: { kind: "bag", primary: "#24432f", secondary: "#e9e4d8", accent: "#bf4f2a", mark: "Pivot", variant: "4", backdrop: "#e4e8dc" },
-    archetype: "padelBag", copy: "padelGear",
   },
 
   // ─── Junior ────────────────────────────────────────────────────────────

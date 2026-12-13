@@ -5,11 +5,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
   poweredByHeader: false,
   images: {
-    // Demo product imagery is generated SVG; uploaded photos are served from /uploads.
+    // Demo product imagery is generated SVG; the store's own photos ship in /products; uploads live in /uploads.
     dangerouslyAllowSVG: true,
     contentDispositionType: "inline",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/uploads/**" }],
+    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/products/**" }, { pathname: "/uploads/**" }],
     formats: ["image/avif", "image/webp"],
   },
   experimental: {

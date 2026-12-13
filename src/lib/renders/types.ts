@@ -2,10 +2,8 @@
 export type RenderKind =
   | "racket"
   | "junior-racket"
-  | "padel"
   | "ball-tube"
   | "ball-bucket"
-  | "padel-balls"
   | "shoe"
   | "polo"
   | "tee"

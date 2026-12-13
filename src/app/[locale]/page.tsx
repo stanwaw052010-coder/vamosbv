@@ -19,6 +19,7 @@ import { Brands } from "@/components/home/Brands";
 import { Journal } from "@/components/home/Journal";
 import { Instagram } from "@/components/home/Instagram";
 import { Service } from "@/components/home/Service";
+import { StringingBand } from "@/components/home/StringingBand";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
@@ -85,7 +86,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   const brandCounts = new Set(all.map((p) => p.brandSlug));
   const brands = getBrands().filter((b) => brandCounts.has(b.slug));
-  const { store } = getSettings();
+  const { store, stringing } = getSettings();
   const [posts, insta] = [getPosts(locale, 3), await getInstagramPosts(6)];
   const placeholders = all.filter((p) => p.featured).slice(0, 6).map((p) => view(p, 4));
   const categories = getCategoryTree(locale);
@@ -113,6 +114,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <Hero product={hero} />
       <Values d={d} />
       <CategoryBento categories={categories} d={d} locale={locale} />
+      <StringingBand d={d} locale={locale} enabled={stringing.enabled} />
       <ProductTabs
         tabs={[
           { id: "new", label: d.home.tabNew, products: newest, href: href("/shop?sort=newest") },

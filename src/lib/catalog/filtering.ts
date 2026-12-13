@@ -241,6 +241,9 @@ export const colorSwatch: Record<string, string> = {
   red: "#bf4f2a",
   sand: "#e2d6bd",
   grey: "#9aa39d",
+  orange: "#e07a2f",
+  // A product colour (string coil), not a UI colour: a dark charcoal swatch.
+  black: "#2e3431",
 };
 
 export function countActive(f: FilterState) {

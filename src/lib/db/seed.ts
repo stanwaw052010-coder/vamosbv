@@ -11,6 +11,64 @@ import { demoPosts } from "../demo/posts";
 import { buildDescription, buildTagline } from "../demo/copy";
 import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
+import { storeBrands, storeDescription, storeProducts, storeTagline } from "../catalog/store-catalog";
+
+/**
+ * The store's real products (own photos, details from the packaging). Added as drafts without a
+ * price; existing rows (matched by slug) are never touched, so admin edits survive a re-seed.
+ */
+function seedStoreCatalog(db: BetterSQLite3Database<typeof s>, log: (message: string) => void) {
+  let added = 0;
+  db.transaction((tx) => {
+    const catId = (slug: string): number | null => {
+      const found = tx.select({ id: s.categories.id }).from(s.categories).where(eq(s.categories.slug, slug)).get();
+      if (found) return found.id;
+      const def = demoCategories.find((c) => c.slug === slug);
+      if (!def) return null;
+      const parentId = def.parent ? catId(def.parent) : null;
+      const position = demoCategories.indexOf(def);
+      return tx.insert(s.categories).values({ slug, parentId, name: def.name, description: def.description ?? null, filters: def.filters, art: def.art ?? null, position }).returning({ id: s.categories.id }).get().id;
+    };
+    const brandId = (slug: string) => {
+      const found = tx.select({ id: s.brands.id }).from(s.brands).where(eq(s.brands.slug, slug)).get();
+      if (found) return found.id;
+      const b = storeBrands.find((x) => x.slug === slug)!;
+      return tx.insert(s.brands).values({ slug, name: b.name, position: 100 + storeBrands.indexOf(b) }).returning({ id: s.brands.id }).get().id;
+    };
+    storeProducts.forEach((p, i) => {
+      if (tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.slug, p.slug)).get()) return;
+      const categoryId = catId(p.category);
+      if (!categoryId) return;
+      const row = tx
+        .insert(s.products)
+        .values({
+          slug: p.slug,
+          sku: p.sku,
+          name: p.name,
+          brandId: brandId(p.brand),
+          categoryId,
+          tagline: storeTagline(p),
+          description: storeDescription(p),
+          // No price was supplied: 0 + draft keeps it out of the shop until an admin prices it.
+          price: 0,
+          specs: p.specs,
+          optionKey: "length",
+          colorName: p.colorName,
+          colorHex: p.colorHex,
+          styleGroup: p.styleGroup ?? null,
+          status: "draft",
+          isDemo: false,
+          position: 200 + i,
+        })
+        .returning({ id: s.products.id })
+        .get();
+      tx.insert(s.productVariants).values({ productId: row.id, sku: `${p.sku}-reel`, optionValue: "reel", price: null, stock: 0, position: 0 }).run();
+      p.images.forEach((url, j) => tx.insert(s.productImages).values({ productId: row.id, url, alt: p.name, position: j + 1 }).run());
+      added++;
+    });
+  });
+  if (added) log(`✓ Store catalogue: ${added} products added as drafts (set price and stock in Admin → Products to publish them)`);
+}
 
 export function seedDatabase(db: BetterSQLite3Database<typeof s>, opts: { demo: boolean; log?: (message: string) => void }) {
   const log = opts.log ?? (() => {});
@@ -123,5 +181,6 @@ export function seedDatabase(db: BetterSQLite3Database<typeof s>, opts: { demo: 
       log(`✓ Demo catalog: ${demoCategories.length} categories, ${demoBrands.length} brands, ${demoProducts.length} products, ${demoPosts.length} articles`);
     }
   }
+  seedStoreCatalog(db, log);
   log("✓ Seed complete");
 }

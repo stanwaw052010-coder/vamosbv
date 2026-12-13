@@ -136,48 +136,6 @@ function racket(s: RenderSpec, opts: { scale?: number; junior?: boolean } = {}):
   return { body, defs, focus: [400, 470], tilt: -28 };
 }
 
-function padel(s: RenderSpec): Drawn {
-  const shape = s.variant || "teardrop";
-  let face: string;
-  if (shape === "round") face = ellipsePath(400, 330, 205, 228);
-  else if (shape === "diamond")
-    face = `M 400 92 C 520 92 600 170 610 250 C 618 330 590 420 540 500 C 500 560 450 600 400 612 C 350 600 300 560 260 500 C 210 420 182 330 190 250 C 200 170 280 92 400 92 Z`;
-  else
-    face = `M 400 98 C 530 98 610 180 610 290 C 610 400 540 500 470 560 C 440 586 420 600 400 606 C 380 600 360 586 330 560 C 260 500 190 400 190 290 C 190 180 270 98 400 98 Z`;
-
-  let holes = "";
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 8; c++) {
-      const x = 400 + (c - 3.5) * 38 + (r % 2 ? 19 : 0);
-      const y = 210 + r * 38;
-      holes += `<circle cx="${x}" cy="${y}" r="6.2"/>`;
-    }
-  }
-  const defs = `
-    <clipPath id="pd-face"><path d="${face}" transform="translate(400 340) scale(.86) translate(-400 -340)"/></clipPath>
-    ${soft("pd-surf", s.primary, 120)}
-    ${cyl("pd-frame", shade(s.primary, -0.4), 1)}
-    ${cyl("pd-grip", s.secondary, 0.9)}
-    <pattern id="pd-wrap" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-      <rect width="24" height="24" fill="url(#pd-grip)"/><rect width="24" height="2" fill="${shade(s.secondary, -0.5)}" opacity=".5"/>
-    </pattern>`;
-  const body = `
-    <path d="M 372 600 L 428 600 L 418 690 L 382 690 Z" fill="url(#pd-frame)"/>
-    <rect x="377" y="684" width="46" height="196" rx="10" fill="url(#pd-wrap)"/>
-    <rect x="373" y="874" width="54" height="22" rx="8" fill="url(#pd-frame)"/>
-    <path d="M 386 896 C 360 940 440 940 414 896" fill="none" stroke="${s.accent}" stroke-width="7" stroke-linecap="round"/>
-    <path d="${face}" fill="url(#pd-frame)"/>
-    <path d="${face}" transform="translate(400 340) scale(.955) translate(-400 -340)" fill="url(#pd-surf)"/>
-    <g clip-path="url(#pd-face)">
-      <path d="M 120 520 L 700 120 L 700 210 L 120 610 Z" fill="${s.accent}" opacity=".95"/>
-      <path d="M 120 600 L 700 200 L 700 222 L 120 622 Z" fill="${shade(s.primary, 0.5)}" opacity=".6"/>
-      <g fill="${shade(s.primary, -0.55)}" opacity=".85">${holes}</g>
-    </g>
-    <text x="400" y="178" text-anchor="middle" ${FONT} font-weight="800" font-size="30" letter-spacing="10" fill="${isLight(s.primary) ? shade(s.primary, -0.75) : "#f7f5ee"}">${esc((s.mark || "").toUpperCase())}</text>
-    <path d="${face}" transform="translate(400 340) scale(.955) translate(-400 -340)" fill="none" stroke="#fffdf6" stroke-width="3" opacity=".3" pathLength="100" stroke-dasharray="0 62 20 18"/>`;
-  return { body, defs, focus: [430, 330], tilt: -24 };
-}
-
 // ─── Balls ──────────────────────────────────────────────────────────────────
 function ballMarkup(id: string, cx: number, cy: number, r: number, color: string, seam = "#fbfaf3", dot?: string) {
   return {
@@ -574,9 +532,7 @@ function dampener(s: RenderSpec): Drawn {
 const drawers: Record<RenderKind, (s: RenderSpec) => Drawn> = {
   racket: (s) => racket(s),
   "junior-racket": (s) => racket(s, { junior: true }),
-  padel,
   "ball-tube": (s) => ballTube(s, 4),
-  "padel-balls": (s) => ballTube(s, 3),
   "ball-bucket": ballBucket,
   shoe,
   polo: (s) => tee(s, true),

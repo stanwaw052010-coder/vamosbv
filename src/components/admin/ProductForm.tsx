@@ -20,6 +20,7 @@ export type ProductInput = {
   isNew: boolean;
   price: string;
   compareAtPrice: string;
+  stringingPrice: string;
   tagline: Loc | null;
   description: Loc | null;
   optionKey: string;
@@ -52,13 +53,14 @@ function Text({ label, hint, error, className, ...p }: React.InputHTMLAttributes
   );
 }
 
-export function ProductForm({ initial, brands, categories, attributes }: { initial: ProductInput; brands: { id: number; name: string }[]; categories: { id: number; label: string }[]; attributes: AttrMeta[] }) {
+export function ProductForm({ initial, brands, categories, attributes }: { initial: ProductInput; brands: { id: number; name: string }[]; categories: { id: number; label: string; slug?: string }[]; attributes: AttrMeta[] }) {
   const [v, setV] = useState<ProductInput>(initial);
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProduct, null);
   const set = <K extends keyof ProductInput>(k: K, val: ProductInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const attrByKey = useMemo(() => new Map(attributes.map((a) => [a.key, a])), [attributes]);
   const e = state?.fields ?? {};
   const totalStock = v.variants.reduce((n, r) => n + (Number(r.stock) || 0), 0);
+  const isString = categories.find((c) => c.id === v.categoryId)?.slug === "strings" || v.specs.some((r) => r.key === "productType" && r.value === "string");
 
   return (
     <form
@@ -212,6 +214,18 @@ export function ProductForm({ initial, brands, categories, attributes }: { initi
           <h2 className="font-medium">Pricing</h2>
           <Text label="Price (€, incl. VAT)" value={v.price} onChange={(x) => set("price", x.target.value)} error={e.price} inputMode="decimal" placeholder="0.00" />
           <Text label="Compare-at price (€)" hint="shows as reduced" value={v.compareAtPrice} onChange={(x) => set("compareAtPrice", x.target.value)} error={e.compareAtPrice} inputMode="decimal" placeholder="—" />
+          {(isString || v.stringingPrice) && (
+            <Text
+              label="Stringing price (€ per racket)"
+              hint="string only, labour is added from Settings"
+              value={v.stringingPrice}
+              onChange={(x) => set("stringingPrice", x.target.value)}
+              error={e.stringingPrice}
+              inputMode="decimal"
+              placeholder={v.variants.some((r) => r.optionValue === "set") ? "set price" : "—"}
+            />
+          )}
+          {isString && <p className="text-xs text-ink-soft">Customers can pick this string when booking a restring. Empty: the “set” variant price is used; a string sold only on reels needs a stringing price to be offered.</p>}
         </section>
         <section className="space-y-4 rounded-[10px] border border-line bg-paper p-5">
           <h2 className="font-medium">Colour</h2>

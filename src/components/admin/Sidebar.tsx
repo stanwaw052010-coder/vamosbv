@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Boxes, FileText, FolderTree, Inbox, LayoutDashboard, Mail, Menu, Package, Settings, ShoppingBag, Star, Tag, Users, X, ExternalLink, LogOut } from "lucide-react";
+import { BarChart3, Boxes, Grid3x3, FileText, FolderTree, Inbox, LayoutDashboard, Mail, Menu, Package, Settings, ShoppingBag, Star, Tag, Users, X, ExternalLink, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { adminLogout } from "@/app/admin/actions/auth";
 import { cn } from "@/lib/cn";
 
-type Counts = { toFulfil: number; reviews: number; messages: number; lowStock: number };
+type Counts = { toFulfil: number; stringing: number; reviews: number; messages: number; lowStock: number };
 
 export function Sidebar({ user, counts }: { user: { name: string; role: string }; counts: Counts }) {
   const path = usePathname();
@@ -19,6 +19,7 @@ export function Sidebar({ user, counts }: { user: { name: string; role: string }
       label: "Sales",
       items: [
         { href: "/admin/orders", label: "Orders", icon: ShoppingBag, badge: counts.toFulfil },
+        { href: "/admin/stringing", label: "Stringing", icon: Grid3x3, badge: counts.stringing },
         { href: "/admin/messages", label: "Messages", icon: Inbox, badge: counts.messages },
         { href: "/admin/emails", label: "Email log", icon: Mail },
       ],

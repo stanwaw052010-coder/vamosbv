@@ -15,6 +15,8 @@ import { Reviews } from "@/components/product/Reviews";
 import { ProductRail } from "@/components/product/ProductRail";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { Reveal } from "@/components/ui/Reveal";
+import { ButtonLink } from "@/components/ui/Button";
+import { stringOptions } from "@/lib/stringing/server";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/product/[slug]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
@@ -43,6 +45,14 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
   const homeEta = shipping.methods.find((m) => m.enabled && m.type === "home");
   const pct = p.compareAtPrice ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
   const isRacket = p.specs.productType === "racket" || p.topCategorySlug === "rackets";
+  // Stringing service call-to-action: rackets prefill the racket, offered strings prefill the string.
+  const stringing = getSettings().stringing.enabled
+    ? isRacket && p.specs.productType === "racket"
+      ? { title: d.stringing.ctaRacketTitle, text: d.stringing.ctaRacketText, button: d.stringing.ctaRacketButton, href: `${href("/stringing/book")}?racket=${p.slug}` }
+      : stringOptions(locale).some((o) => o.id === p.id)
+        ? { title: d.stringing.ctaStringTitle, text: d.stringing.ctaStringText, button: d.stringing.ctaStringButton, href: `${href("/stringing/book")}?string=${p.slug}` }
+        : null
+    : null;
 
   const crumbs = [
     { label: d.product.home, href: href("/") },
@@ -98,6 +108,20 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
             <BuyBox product={p} colourways={p.colourways} delivery={{ freeThreshold: shipping.freeShippingThreshold, eta: homeEta ? tr(homeEta.eta, locale).toLowerCase() : null }} />
+            {stringing && (
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[12px] bg-court-900 p-5 text-chalk">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="flex items-center gap-2 font-medium">
+                    <span className="h-1.5 w-1.5 rounded-full bg-optic" aria-hidden />
+                    {stringing.title}
+                  </p>
+                  <p className="mt-1 text-sm text-chalk/75">{stringing.text}</p>
+                </div>
+                <ButtonLink href={stringing.href} variant="accent" size="sm" arrow>
+                  {stringing.button}
+                </ButtonLink>
+              </div>
+            )}
           </div>
         </div>
       </div>

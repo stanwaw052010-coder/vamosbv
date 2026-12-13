@@ -49,7 +49,30 @@ export type Policies = {
   terms: LocalizedText | null;
 };
 
-export type Settings = { store: StoreInfo; shipping: ShippingConfig; policies: Policies };
+/**
+ * Racket stringing service. All prices are PLACEHOLDERS until the store confirms them
+ * (`confirmed`); the storefront says so while `confirmed` is false.
+ */
+export type StringingConfig = {
+  enabled: boolean;
+  confirmed: boolean;
+  /** Labour per racket in cents when the string comes from the shop. */
+  labour: number;
+  /** Labour per racket when the customer brings their own string. */
+  ownStringLabour: number;
+  /** Shown as the standard turnaround; empty = no promise is shown. */
+  turnaround: LocalizedText | null;
+  express: { enabled: boolean; price: number; turnaround: LocalizedText | null };
+  overgrip: { enabled: boolean; price: number };
+  stencil: { enabled: boolean; price: number };
+  dropOff: { inStore: boolean; byPost: boolean };
+  /** Return of the strung racket by post (Belgium), price per booking in cents. */
+  returnByPost: { enabled: boolean; price: number };
+  /** Shown on the booking page and in the confirmation email, e.g. where to leave rackets. */
+  instructions: LocalizedText | null;
+};
+
+export type Settings = { store: StoreInfo; shipping: ShippingConfig; policies: Policies; stringing: StringingConfig };
 
 const L = (en: string, nl: string, de: string, fr: string, ru: string): LocalizedText => ({ en, nl, de, fr, ru });
 
@@ -132,4 +155,18 @@ export const defaultSettings: Settings = {
     ],
   },
   policies: { returns: null, privacy: null, terms: null },
+  // Placeholder prices (confirmed: false): the store sets its real prices in Admin → Settings.
+  stringing: {
+    enabled: true,
+    confirmed: false,
+    labour: 1500,
+    ownStringLabour: 1500,
+    turnaround: null,
+    express: { enabled: true, price: 1000, turnaround: null },
+    overgrip: { enabled: true, price: 400 },
+    stencil: { enabled: true, price: 200 },
+    dropOff: { inStore: true, byPost: true },
+    returnByPost: { enabled: true, price: 895 },
+    instructions: null,
+  },
 };

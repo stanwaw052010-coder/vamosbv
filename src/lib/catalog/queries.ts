@@ -127,6 +127,7 @@ export const getAllProducts = cache((locale: Locale): ProductSummary[] => {
       price: minPrice,
       compareAtPrice: cheapest?.compareAtPrice ?? null,
       priceVaries: new Set(prices).size > 1,
+      stringingPrice: p.stringingPrice ?? null,
       images: (iBy.get(p.id) ?? []).map((i) => i.url),
       isNew: p.isNew,
       featured: p.featured,

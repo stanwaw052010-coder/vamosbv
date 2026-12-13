@@ -58,6 +58,9 @@ export function Footer({ locale, categories }: { locale: Locale; categories: Cat
           <nav aria-label={d.footer.help} className="lg:col-span-2">
             <p className={col}>{d.footer.help}</p>
             <ul className="space-y-3">
+              <li><Link href={href("/stringing")} className={link}>{d.nav.stringing}</Link></li>
+              <li><Link href={href("/stringing/string-finder")} className={link}>{d.nav.stringFinder}</Link></li>
+              <li><Link href={href("/racket-finder")} className={link}>{d.nav.racketFinder}</Link></li>
               <li><Link href={href("/delivery")} className={link}>{d.nav.delivery}</Link></li>
               <li><Link href={href("/contact")} className={link}>{d.nav.contact}</Link></li>
               <li><Link href={href("/account")} className={link}>{d.nav.account}</Link></li>

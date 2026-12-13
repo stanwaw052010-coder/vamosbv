@@ -27,6 +27,8 @@ export type ProductSummary = {
   compareAtPrice: number | null;
   /** True when variants have different prices ("from" price). */
   priceVaries: boolean;
+  /** Strings: per-racket price in the stringing service, when the store set one. */
+  stringingPrice: number | null;
   images: string[];
   isNew: boolean;
   featured: boolean;

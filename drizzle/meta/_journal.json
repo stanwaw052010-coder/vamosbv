@@ -15,6 +15,13 @@
       "when": 1797108761783,
       "tag": "0001_password_resets",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797155784641,
+      "tag": "0002_stringing",
+      "breakpoints": true
     }
   ]
 }

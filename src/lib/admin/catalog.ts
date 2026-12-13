@@ -8,7 +8,7 @@ export function categoryOptions() {
   const rows = db.select().from(s.categories).orderBy(asc(s.categories.position)).all();
   const byId = new Map(rows.map((c) => [c.id, c]));
   return rows
-    .map((c) => ({ id: c.id, label: c.parentId ? `${byId.get(c.parentId)?.name.en ?? "?"} › ${c.name.en}` : c.name.en, parent: c.parentId }))
+    .map((c) => ({ id: c.id, label: c.parentId ? `${byId.get(c.parentId)?.name.en ?? "?"} › ${c.name.en}` : c.name.en, slug: c.slug, parent: c.parentId }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 

@@ -78,7 +78,7 @@ export const attributes: Record<string, AttributeDef> = {
     key: "colorFamily",
     type: "enum",
     label: L("Colour", "Kleur", "Farbe", "Couleur", "Цвет"),
-    order: ["white", "green", "blue", "yellow", "red", "sand", "grey"],
+    order: ["white", "green", "blue", "yellow", "orange", "red", "sand", "grey", "black"],
     values: {
       white: L("White", "Wit", "Weiß", "Blanc", "Белый"),
       green: L("Green", "Groen", "Grün", "Vert", "Зелёный"),
@@ -87,6 +87,8 @@ export const attributes: Record<string, AttributeDef> = {
       red: L("Red / clay", "Rood / gravel", "Rot / Sand", "Rouge / brique", "Красный"),
       sand: L("Sand", "Zand", "Sand", "Sable", "Песочный"),
       grey: L("Grey", "Grijs", "Grau", "Gris", "Серый"),
+      orange: L("Orange", "Oranje", "Orange", "Orange", "Оранжевый"),
+      black: L("Black", "Zwart", "Schwarz", "Noir", "Чёрный"),
     },
   },
   shoeWeight: { key: "shoeWeight", type: "text", unit: "g", label: L("Weight (EU 42)", "Gewicht (EU 42)", "Gewicht (EU 42)", "Poids (EU 42)", "Вес (EU 42)") },
@@ -176,8 +178,17 @@ export const attributes: Record<string, AttributeDef> = {
       polyester: L("Polyester (mono)", "Polyester (mono)", "Polyester (Mono)", "Polyester (mono)", "Полиэстер (моно)"),
       multifilament: L("Multifilament", "Multifilament", "Multifilament", "Multifilament", "Мультифиламент"),
       "shaped-poly": L("Shaped polyester", "Gevormde polyester", "Profilierte Polyester", "Polyester profilé", "Профилированный полиэстер"),
+      "synthetic-gut": L("Synthetic gut", "Synthetische darm", "Synthetik", "Boyau synthétique", "Синтетика"),
+      "natural-gut": L("Natural gut", "Natuurdarm", "Naturdarm", "Boyau naturel", "Натуральная кишка"),
+      hybrid: L("Hybrid set", "Hybride set", "Hybrid-Set", "Set hybride", "Гибридный комплект"),
     },
   },
+  // String profile, rated 1–5 by the store. Used by the string finder and shown as bars on string pages.
+  power: { key: "power", type: "text", unit: "/ 5", label: L("Power", "Power", "Power", "Puissance", "Мощность") },
+  control: { key: "control", type: "text", unit: "/ 5", label: L("Control", "Controle", "Kontrolle", "Contrôle", "Контроль") },
+  spin: { key: "spin", type: "text", unit: "/ 5", label: L("Spin", "Spin", "Spin", "Effet", "Вращение") },
+  comfort: { key: "comfort", type: "text", unit: "/ 5", label: L("Comfort", "Comfort", "Komfort", "Confort", "Комфорт") },
+  durability: { key: "durability", type: "text", unit: "/ 5", label: L("Durability", "Duurzaamheid", "Haltbarkeit", "Durabilité", "Долговечность") },
   gauge: { key: "gauge", type: "enum", unit: "mm", label: L("Gauge", "Dikte", "Stärke", "Jauge", "Калибр") },
   feel: {
     key: "feel",
@@ -189,19 +200,6 @@ export const attributes: Record<string, AttributeDef> = {
       cushioned: L("Cushioned", "Gedempt", "Gedämpft", "Amorti", "Амортизирующий"),
     },
   },
-  shape: {
-    key: "shape",
-    type: "enum",
-    label: L("Shape", "Vorm", "Form", "Forme", "Форма"),
-    order: ["round", "teardrop", "diamond"],
-    values: {
-      round: L("Round", "Rond", "Rund", "Ronde", "Круглая"),
-      teardrop: L("Teardrop", "Druppel", "Tropfen", "Goutte", "Каплевидная"),
-      diamond: L("Diamond", "Diamant", "Diamant", "Diamant", "Ромб"),
-    },
-  },
-  core: { key: "core", type: "text", label: L("Core", "Kern", "Kern", "Noyau", "Сердечник") },
-  face: { key: "face", type: "text", label: L("Face material", "Slagvlak", "Schlagfläche", "Surface de frappe", "Ударная поверхность") },
   juniorLength: { key: "juniorLength", type: "enum", unit: "″", label: L("Length", "Lengte", "Länge", "Longueur", "Длина") },
   age: { key: "age", type: "text", label: L("Recommended age", "Aanbevolen leeftijd", "Empfohlenes Alter", "Âge conseillé", "Рекомендуемый возраст") },
   pairs: { key: "pairs", type: "text", label: L("Pairs", "Paar", "Paar", "Paires", "Пар") },
@@ -270,9 +268,6 @@ export const specOrder = [
   "stringPattern",
   "stiffness",
   "beam",
-  "shape",
-  "core",
-  "face",
   "juniorLength",
   "age",
   "surface",
@@ -286,6 +281,11 @@ export const specOrder = [
   "volume",
   "material",
   "gauge",
+  "power",
+  "control",
+  "spin",
+  "comfort",
+  "durability",
   "feel",
   "ballType",
   "ballsPerTube",
@@ -295,5 +295,5 @@ export const specOrder = [
   "level",
 ];
 
-/** Spec keys shown as the "key numbers" strip on rackets & padel. */
-export const keySpecs = ["headSize", "weight", "balance", "stringPattern", "shape", "juniorLength", "gauge", "capacity"];
+/** Spec keys shown as the "key numbers" strip on rackets. */
+export const keySpecs = ["headSize", "weight", "balance", "stringPattern", "juniorLength", "gauge", "capacity"];

@@ -5,13 +5,27 @@ import { fromCents } from "@/lib/admin/forms";
 import { AdminPage, Card, Flash, Label } from "@/components/admin/ui";
 import { Localized, Submit } from "@/components/admin/client";
 import { savePolicies, saveShipping, saveStoreInfo } from "@/app/admin/actions/settings";
+import { saveStringingSettings } from "@/app/admin/actions/stringing";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   await requireAdminRole();
   const sp = await searchParams;
-  const { store, shipping, policies } = getSettings();
+  const { store, shipping, policies, stringing: st } = getSettings();
+  const price = (name: string, label: string, value: number, toggle?: { name: string; on: boolean }) => (
+    <div>
+      <Label htmlFor={`st-${name}`}>{label}</Label>
+      <div className="flex items-center gap-3">
+        <input id={`st-${name}`} name={name} defaultValue={fromCents(value)} className="field !w-28 tabular" inputMode="decimal" />
+        {toggle && (
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            <input type="checkbox" name={toggle.name} defaultChecked={toggle.on} className="h-4 w-4 accent-court-900" /> Offered
+          </label>
+        )}
+      </div>
+    </div>
+  );
   const field = (name: keyof typeof store, label: string, hint?: string, placeholder?: string) => (
     <div>
       <Label htmlFor={`s-${name}`} hint={hint}>{label}</Label>
@@ -22,7 +36,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     <AdminPage title="Settings" description="Store details, shipping and legal texts. Nothing here is invented: empty fields show “to be provided by the store” in the shop.">
       <Flash sp={sp} />
       <nav className="mb-6 flex flex-wrap gap-1.5 text-sm">
-        {[["#store", "Store details"], ["#shipping", "Shipping"], ["#policies", "Policies"]].map(([h, l]) => (
+        {[["#store", "Store details"], ["#stringing", "Stringing"], ["#shipping", "Shipping"], ["#policies", "Policies"]].map(([h, l]) => (
           <a key={h} href={h} className="rounded-full border border-line px-3 py-1.5 text-ink-soft hover:border-ink">{l}</a>
         ))}
       </nav>
@@ -46,6 +60,38 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               {field("facebookUrl", "Facebook page", "https://…")}
               <div className="md:col-span-2"><Localized name="about" label="About page story" value={store.about} multiline rows={6} hint="Markdown" /></div>
               <div className="md:col-span-2"><Submit>Save store details</Submit></div>
+            </form>
+          </Card>
+        </section>
+
+        <section id="stringing" className="scroll-mt-6">
+          <Card title="Stringing service" description="Prices are per racket, including VAT. The string itself is charged at its stringing price (or its “set” price) from the product page. Customers pay in the shop; the booking shows an estimate.">
+            <form action={saveStringingSettings} className="space-y-6">
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
+                <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="enabled" defaultChecked={st.enabled} className="h-4 w-4 accent-court-900" /> Accept online bookings</label>
+                <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="confirmed" defaultChecked={st.confirmed} className="h-4 w-4 accent-court-900" /> These prices are confirmed (hides the “placeholder prices” note)</label>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {price("labour", "Labour with our string (€)", st.labour)}
+                {price("ownStringLabour", "Labour with customer’s string (€)", st.ownStringLabour)}
+                {price("expressPrice", "Express surcharge (€)", st.express.price, { name: "expressEnabled", on: st.express.enabled })}
+                {price("overgripPrice", "Overgrip (€)", st.overgrip.price, { name: "overgripEnabled", on: st.overgrip.enabled })}
+                {price("stencilPrice", "Logo stencil (€)", st.stencil.price, { name: "stencilEnabled", on: st.stencil.enabled })}
+                {price("returnPostPrice", "Return by post, Belgium (€ per booking)", st.returnByPost.price, { name: "returnPostEnabled", on: st.returnByPost.enabled })}
+              </div>
+              <fieldset>
+                <legend className="mb-2 text-[0.8125rem] font-medium">How customers can bring rackets</legend>
+                <div className="flex flex-wrap gap-x-8 gap-y-2">
+                  <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="dropInStore" defaultChecked={st.dropOff.inStore} className="h-4 w-4 accent-court-900" /> At the shop</label>
+                  <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="dropByPost" defaultChecked={st.dropOff.byPost} className="h-4 w-4 accent-court-900" /> By post</label>
+                </div>
+              </fieldset>
+              <div className="grid gap-5 lg:grid-cols-2">
+                <Localized name="turnaround" label="Standard turnaround" hint="e.g. “Ready within 2 working days” — leave empty to promise nothing" value={st.turnaround} />
+                <Localized name="expressTurnaround" label="Express turnaround" hint="e.g. “Same day if dropped off before 11:00”" value={st.express.turnaround} />
+              </div>
+              <Localized name="instructions" label="Good to know before you come" hint="shown on the stringing page (Markdown)" value={st.instructions} multiline rows={5} />
+              <Submit>Save stringing</Submit>
             </form>
           </Card>
         </section>

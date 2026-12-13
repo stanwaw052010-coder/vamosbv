@@ -8,6 +8,7 @@ export function sidebarCounts() {
   const n = (q: { n: number } | undefined) => q?.n ?? 0;
   return {
     toFulfil: n(db.select({ n: count() }).from(s.orders).where(inArray(s.orders.status, ["paid", "processing"])).get()),
+    stringing: n(db.select({ n: count() }).from(s.stringingJobs).where(inArray(s.stringingJobs.status, ["requested", "received", "in_progress"])).get()),
     reviews: n(db.select({ n: count() }).from(s.reviews).where(eq(s.reviews.status, "pending")).get()),
     messages: n(db.select({ n: count() }).from(s.contactMessages).where(eq(s.contactMessages.handled, false)).get()),
     lowStock: n(

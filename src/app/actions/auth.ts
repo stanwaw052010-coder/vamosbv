@@ -73,6 +73,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
     .get();
   // Link earlier guest orders placed with the same email to the new account.
   db.update(s.orders).set({ userId: user.id }).where(and(eq(s.orders.email, parsed.data.email), isNull(s.orders.userId))).run();
+  db.update(s.stringingJobs).set({ userId: user.id }).where(and(eq(s.stringingJobs.email, parsed.data.email), isNull(s.stringingJobs.userId))).run();
   await createSession(user.id);
   redirect(safeNext(str(form, "next"), locale));
 }

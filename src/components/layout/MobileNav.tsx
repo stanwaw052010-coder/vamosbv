@@ -22,6 +22,8 @@ export function MobileNav({ categories }: { categories: CategoryNode[] }) {
   const toHref = useLocaleHref();
   const close = () => setOpen(false);
   const secondary = [
+    { href: "/stringing", label: d.nav.stringing },
+    { href: "/racket-finder", label: d.nav.racketFinder },
     { href: "/sale", label: d.nav.sale },
     { href: "/journal", label: d.nav.journal },
     { href: "/about", label: d.nav.about },

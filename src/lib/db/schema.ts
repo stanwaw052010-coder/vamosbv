@@ -115,6 +115,8 @@ export const products = sqliteTable(
     price: integer("price").notNull(),
     /** Previous price (strike-through) when the product is discounted. */
     compareAtPrice: integer("compare_at_price"),
+    /** Strings only: price of one racket's worth of this string in the stringing service (cents). Null = use the "set" variant price. */
+    stringingPrice: integer("stringing_price"),
     /** Technical specifications keyed by attribute key. */
     specs: text("specs", { mode: "json" }).$type<Record<string, SpecValue>>().notNull().default(sql`'{}'`),
     /** Name of the variant axis, e.g. "grip", "size", "pack", "gauge"; null when single variant. */
@@ -291,6 +293,89 @@ export const orderEvents = sqliteTable(
   },
   (t) => [index("order_events_order_idx").on(t.orderId)],
 );
+
+// ─── Racket stringing service ─────────────────────────────────────────────
+export type StringingStatus = "requested" | "received" | "in_progress" | "ready" | "completed" | "cancelled";
+
+/** A string as chosen at booking time (snapshot, so later catalogue edits don't change the job). */
+export type StringChoice = { productId: number | null; name: string; gauge: string | null; material: string | null };
+
+export type StringingLine = { kind: "labour" | "string" | "overgrip" | "stencil" | "express"; amount: number };
+
+export type StringingItem = {
+  racketBrand: string;
+  racketModel: string;
+  quantity: number;
+  mode: "catalog" | "hybrid" | "own";
+  /** Mains string (also used for the crosses unless the job is a hybrid). Null when the customer brings their own. */
+  mains: StringChoice | null;
+  crosses: StringChoice | null;
+  ownString: string | null;
+  /** Tension in kilograms; `unit` is only the customer's display preference. */
+  tensionMains: number;
+  tensionCrosses: number;
+  unit: "kg" | "lbs";
+  preStretch: boolean;
+  overgrip: boolean;
+  stencil: boolean;
+  notes: string | null;
+  /** Priced on the server: price per racket and its breakdown, in cents. */
+  unitPrice: number;
+  lines: StringingLine[];
+};
+
+export const stringingJobs = sqliteTable(
+  "stringing_jobs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    number: text("number").notNull(),
+    /** Random token giving guest access to the job status page. */
+    accessToken: text("access_token").notNull(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    customerName: text("customer_name").notNull(),
+    locale: text("locale").notNull().default("en"),
+    status: text("status").$type<StringingStatus>().notNull().default("requested"),
+    items: text("items", { mode: "json" }).$type<StringingItem[]>().notNull(),
+    express: integer("express", { mode: "boolean" }).notNull().default(false),
+    dropOff: text("drop_off", { enum: ["store", "post"] }).notNull(),
+    returnMethod: text("return_method", { enum: ["store", "post"] }).notNull(),
+    returnAddress: text("return_address", { mode: "json" }).$type<ShippingAddress | null>(),
+    preferredDate: text("preferred_date"),
+    notes: text("notes"),
+    rackets: integer("rackets").notNull(),
+    subtotal: integer("subtotal").notNull(),
+    returnShipping: integer("return_shipping").notNull().default(0),
+    total: integer("total").notNull(),
+    paymentStatus: text("payment_status", { enum: ["unpaid", "paid"] }).notNull().default("unpaid"),
+    paymentMethod: text("payment_method"),
+    paidAt: integer("paid_at", { mode: "timestamp" }),
+    trackingNumber: text("tracking_number"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("stringing_jobs_number_idx").on(t.number),
+    index("stringing_jobs_user_idx").on(t.userId),
+    index("stringing_jobs_status_idx").on(t.status),
+  ],
+);
+
+export const stringingEvents = sqliteTable(
+  "stringing_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    jobId: integer("job_id").notNull().references(() => stringingJobs.id, { onDelete: "cascade" }),
+    status: text("status").$type<StringingStatus>().notNull(),
+    note: text("note"),
+    actor: text("actor"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index("stringing_events_job_idx").on(t.jobId)],
+);
+
+export type StringingJob = typeof stringingJobs.$inferSelect;
+export type StringingEvent = typeof stringingEvents.$inferSelect;
 
 // ─── Content ──────────────────────────────────────────────────────────────
 export const posts = sqliteTable(

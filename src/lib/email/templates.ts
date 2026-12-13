@@ -1,10 +1,12 @@
 import "server-only";
-import type { Order, OrderItem } from "@/lib/db/schema";
+import type { Order, OrderItem, StringingJob } from "@/lib/db/schema";
+import { setupSummary } from "@/lib/stringing/shared";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { fmt, money } from "@/lib/i18n/format";
 import { lp } from "@/lib/i18n/paths";
 import { site } from "@/config/site";
+import { getSettings } from "@/lib/settings";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -101,4 +103,77 @@ export function contactStaffEmail(m: { name: string; email: string; topic: strin
   const body = `<h1 style="margin:0 0 14px;font-size:22px">${esc(d.email.contactSubject)}</h1><table role="presentation" cellpadding="0" cellspacing="0">${rows}</table>
 <p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(m.message)}</p>`;
   return { subject: `${d.email.contactSubject} — ${m.name}`, html: layout(body, d), text: `${m.name} <${m.email}>\n${m.topic ?? ""} ${m.orderNumber ?? ""}\n\n${m.message}` };
+}
+
+// ─── Stringing ────────────────────────────────────────────────────────────────
+
+const jobLocale = (j: StringingJob) => (isLocale(j.locale) ? j.locale : "en") as Locale;
+
+export function stringingJobUrl(j: StringingJob) {
+  return `${site.url}${lp(jobLocale(j), `/stringing/job/${j.number}`)}?t=${j.accessToken}`;
+}
+
+function jobTable(j: StringingJob, locale: Locale, d: ReturnType<typeof getDictionary>) {
+  const t = d.stringing;
+  const rows = j.items
+    .map((i) => {
+      const racket = `${i.quantity} × ${esc(i.racketBrand)} ${esc(i.racketModel)}`;
+      const setup = esc(setupSummary(i, t.modeOwn));
+      return `<tr><td style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px">${racket}<br><span style="color:#6b7d72;font-size:13px">${setup}</span></td>
+<td align="right" valign="top" style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px;white-space:nowrap">${money(i.unitPrice * i.quantity, locale)}</td></tr>`;
+    })
+    .join("");
+  const ret = j.returnShipping ? `<tr><td style="padding:6px 0;font-size:14px;color:#3f5449">${esc(t.returnLine)}</td><td align="right" style="padding:6px 0;font-size:14px">${money(j.returnShipping, locale)}</td></tr>` : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}${ret}<tr><td style="padding:8px 0;font-size:14px;font-weight:700">${esc(t.total)}</td><td align="right" style="padding:8px 0;font-size:14px;font-weight:700">${money(j.total, locale)}</td></tr></table>`;
+}
+
+export function stringingBookedEmail(j: StringingJob) {
+  const locale = jobLocale(j);
+  const d = getDictionary(locale);
+  const first = j.customerName.split(" ")[0];
+  const s = getSettingsSafe();
+  const where = j.dropOff === "store" ? (s.address ? fmt(d.stringing.dropOffStoreAt, { address: s.address }) : d.stringing.dropOffStoreTbc) : d.stringing.dropOffPostText;
+  const body = `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;color:#35664c;text-transform:uppercase">${esc(fmt(d.email.stringingNumberNote, { number: j.number }))}</p>
+<h1 style="margin:0 0 14px;font-size:24px">${esc(d.stringing.bookedTitle)}</h1>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.email.stringingIntro, { name: first }))}</p>
+${jobTable(j, locale, d)}
+<p style="margin:18px 0 6px;font-size:14px;line-height:1.5;color:#3f5449">${esc(where)}</p>
+<p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#6b7d72">${esc(fmt(d.email.stringingPriceNote, { total: money(j.total, locale) }))}</p>
+${button(stringingJobUrl(j), d.email.stringingView)}`;
+  const text = `${fmt(d.email.stringingIntro, { name: first })}\n${fmt(d.email.stringingNumberNote, { number: j.number })}\n\n${j.items
+    .map((i) => `${i.quantity} x ${i.racketBrand} ${i.racketModel} — ${setupSummary(i, d.stringing.modeOwn)}`)
+    .join("\n")}\n${fmt(d.email.stringingPriceNote, { total: money(j.total, locale) })}\n\n${where}\n${stringingJobUrl(j)}`;
+  return { subject: fmt(d.email.stringingSubject, { number: j.number }), html: layout(body, d), text };
+}
+
+export function stringingStaffEmail(j: StringingJob) {
+  const d = getDictionary("en");
+  const how = `${j.dropOff === "store" ? "Drop-off at the shop" : "Arrives by post"} → ${j.returnMethod === "store" ? "collect at the shop" : "return by post"}${j.express ? " · EXPRESS" : ""}`;
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">New stringing booking ${esc(j.number)}</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(j.customerName)} · ${esc(j.email)} · ${esc(j.phone)}<br>${esc(how)}${j.preferredDate ? `<br>Expected: ${esc(j.preferredDate)}` : ""}</p>
+${jobTable(j, "en", d)}
+${j.notes ? `<p style="margin:18px 0 0;padding:14px 16px;background:#f6f5ee;border-radius:8px;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(j.notes)}</p>` : ""}
+<p style="margin-top:22px">${button(`${site.url}/admin/stringing/${j.id}`, "Open in admin")}</p>`;
+  return { subject: `Stringing ${j.number} — ${j.rackets} racket${j.rackets === 1 ? "" : "s"}${j.express ? " (express)" : ""}`, html: layout(body, d), text: `${j.number} — ${j.customerName} — ${site.url}/admin/stringing/${j.id}` };
+}
+
+export function stringingStatusEmail(j: StringingJob) {
+  const locale = jobLocale(j);
+  const d = getDictionary(locale);
+  const first = j.customerName.split(" ")[0];
+  const status = d.stringing.statuses[j.status];
+  const extra = j.status === "ready" ? (j.returnMethod === "post" ? d.email.stringingReadyPost : d.email.stringingReadyStore) : "";
+  const tracking = j.trackingNumber ? `<p style="margin:0 0 18px;font-size:15px"><strong>${esc(fmt(d.email.trackingLine, { tracking: j.trackingNumber }))}</strong></p>` : "";
+  const body = `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;color:#35664c;text-transform:uppercase">${esc(fmt(d.email.stringingNumberNote, { number: j.number }))}</p>
+<h1 style="margin:0 0 14px;font-size:24px">${esc(status)}</h1>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.email.stringingStatusIntro, { name: first, status }))}${extra ? `<br>${esc(extra)}` : ""}</p>${tracking}
+${button(stringingJobUrl(j), d.email.stringingView)}`;
+  const text = `${fmt(d.email.stringingStatusIntro, { name: first, status })}${extra ? `\n${extra}` : ""}${j.trackingNumber ? `\n${fmt(d.email.trackingLine, { tracking: j.trackingNumber })}` : ""}\n${stringingJobUrl(j)}`;
+  return { subject: fmt(d.email.stringingStatusSubject, { number: j.number, status }), html: layout(body, d), text };
+}
+
+/** Shop address for drop-off instructions (empty until the store fills in its details). */
+function getSettingsSafe() {
+  const st = getSettings().store;
+  return { address: st.address.trim() };
 }

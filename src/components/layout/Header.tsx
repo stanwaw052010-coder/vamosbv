@@ -12,7 +12,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useSession } from "./Providers";
 import { cn } from "@/lib/cn";
 
-const PRIMARY = ["rackets", "shoes", "apparel", "padel"];
+const PRIMARY = ["rackets", "shoes", "apparel"];
 
 export function Header({ categories, demoBar }: { categories: CategoryNode[]; demoBar: string | null }) {
   const { d, href, locale } = useI18n();
@@ -111,12 +111,17 @@ export function Header({ categories, demoBar }: { categories: CategoryNode[]; de
                   />
                 </Link>
               ))}
+              <Link href={href("/stringing")} onMouseEnter={scheduleClose} className="group relative flex h-full items-center gap-1.5 px-2 text-[0.875rem] xl:px-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-optic" aria-hidden />
+                {d.nav.stringing}
+                <span className={cn("absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100", pathname.includes("/stringing") && "scale-x-100")} />
+              </Link>
               <Link href={href("/sale")} onMouseEnter={scheduleClose} className="group relative flex h-full items-center gap-1.5 px-2 text-[0.875rem] xl:px-3">
                 <span className="h-1.5 w-1.5 rounded-full bg-clay" aria-hidden />
                 {d.nav.sale}
                 <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
               </Link>
-              <Link href={href("/journal")} onMouseEnter={scheduleClose} className="group relative flex h-full items-center px-2 text-[0.875rem] xl:px-3">
+              <Link href={href("/journal")} onMouseEnter={scheduleClose} className="group relative hidden h-full items-center px-2 text-[0.875rem] xl:flex xl:px-3">
                 {d.nav.journal}
                 <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
               </Link>

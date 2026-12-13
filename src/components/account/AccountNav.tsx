@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, LayoutGrid, LogOut, Package, UserRound } from "lucide-react";
+import { Grid3x3, Heart, LayoutGrid, LogOut, Package, UserRound } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { logout } from "@/app/actions/auth";
 import { cn } from "@/lib/cn";
@@ -12,6 +12,7 @@ export function AccountNav() {
   const items = [
     { href: href("/account"), label: d.account.overview, icon: LayoutGrid, exact: true },
     { href: href("/account/orders"), label: d.account.orders, icon: Package },
+    { href: href("/account/stringing"), label: d.account.stringing, icon: Grid3x3 },
     { href: href("/account/profile"), label: d.account.profile, icon: UserRound },
     { href: href("/wishlist"), label: d.wishlist.title, icon: Heart },
   ];

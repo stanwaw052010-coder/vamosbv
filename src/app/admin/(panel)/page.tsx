@@ -34,17 +34,22 @@ export default async function Dashboard() {
     .orderBy(s.productVariants.stock)
     .limit(8)
     .all();
+  const stringingOpen = db.select({ n: count() }).from(s.stringingJobs).where(inArray(s.stringingJobs.status, ["requested", "received", "in_progress"])).get()!.n;
+  const stringingReady = db.select({ n: count() }).from(s.stringingJobs).where(eq(s.stringingJobs.status, "ready")).get()!.n;
   const demoProducts = db.select({ n: count() }).from(s.products).where(eq(s.products.isDemo, true)).get()!.n;
+  const unpriced = db.select({ n: count() }).from(s.products).where(and(eq(s.products.price, 0), eq(s.products.status, "draft"))).get()!.n;
   const cfg = getSettings();
 
   const checklist = [
     { done: !ephemeralStorage, label: "Host with a persistent disk for the database and photos (this server resets them)", href: null },
     { done: !!cfg.store.legalName && !!cfg.store.email && !!cfg.store.address && !!cfg.store.vatNumber, label: "Store details (legal name, address, VAT number, email)", href: "/admin/settings" },
+    { done: cfg.stringing.confirmed, label: "Confirm stringing prices and turnaround", href: "/admin/settings#stringing" },
     { done: cfg.shipping.confirmed, label: "Confirm shipping rates and free-delivery threshold", href: "/admin/settings#shipping" },
     { done: !!cfg.policies.returns && !!cfg.policies.terms && !!cfg.policies.privacy, label: "Publish returns policy, terms and privacy policy", href: "/admin/settings#policies" },
     { done: activeProvider() === "stripe", label: "Connect payments (Stripe keys in the server environment)", href: null },
     { done: smtpConfigured(), label: "Connect email delivery (SMTP settings in the server environment)", href: "/admin/emails" },
     { done: !!process.env.INSTAGRAM_ACCESS_TOKEN, label: "Connect Instagram feed (access token)", href: null },
+    { done: unpriced === 0, label: `Price the store's own products and publish them (${unpriced} drafts without a price)`, href: "/admin/products?status=draft" },
     { done: demoProducts === 0, label: `Replace demo catalogue with real products (${demoProducts} demo products left)`, href: "/admin/products?demo=1" },
     { done: !site.demoMode, label: "Switch off demo mode (NEXT_PUBLIC_DEMO_MODE=false)", href: null },
   ];
@@ -53,13 +58,14 @@ export default async function Dashboard() {
   const stats = [
     { label: "Revenue · 30 days", value: euro(paid.revenue), sub: `${paid.n} paid orders` },
     { label: "To fulfil", value: String(toFulfil), sub: "Paid or processing", href: "/admin/orders?status=paid" },
+    { label: "Stringing to do", value: String(stringingOpen), sub: `${stringingReady} ready for pick-up`, href: "/admin/stringing" },
     { label: "Awaiting payment", value: String(awaiting), sub: "Not yet paid", href: "/admin/orders?status=pending_payment" },
     { label: "Customers", value: String(customers), sub: "Registered accounts", href: user.role === "admin" ? "/admin/users" : undefined },
   ];
 
   return (
     <AdminPage title={`Hello, ${user.name.split(" ")[0]}`} description="Overview of orders, stock and what is still needed before launch.">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {stats.map((st) => {
           const body = (
             <>

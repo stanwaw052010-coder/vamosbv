@@ -13,12 +13,16 @@ const LAYOUT: Record<string, string> = {
   rackets: "col-span-2 row-span-2 lg:col-span-6",
   shoes: "lg:col-span-3",
   apparel: "lg:col-span-3",
-  padel: "lg:col-span-3",
   balls: "lg:col-span-3",
+  "strings-grips": "lg:col-span-3",
+  bags: "lg:col-span-4",
+  accessories: "lg:col-span-4",
+  // Spans both columns on phones so the odd tile count leaves no gap.
+  junior: "col-span-2 lg:col-span-4",
 };
 
 export function CategoryBento({ categories, d, locale }: { categories: CategoryNode[]; d: Dictionary; locale: Locale }) {
-  const order = ["rackets", "shoes", "apparel", "padel", "balls", "bags", "strings-grips", "accessories", "junior"];
+  const order = ["rackets", "shoes", "apparel", "balls", "strings-grips", "bags", "accessories", "junior"];
   const rank = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : 99);
   const sorted = [...categories].sort((a, b) => rank(a.slug) - rank(b.slug));
   return (

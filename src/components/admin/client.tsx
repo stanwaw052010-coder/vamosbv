@@ -75,3 +75,11 @@ export function Localized({ name, label, value, multiline, rows = 4, required, h
 export function AutoSelect(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} onChange={(e) => e.currentTarget.form?.requestSubmit()} />;
 }
+
+export function PrintButton() {
+  return (
+    <Button type="button" size="sm" onClick={() => window.print()}>
+      Print
+    </Button>
+  );
+}

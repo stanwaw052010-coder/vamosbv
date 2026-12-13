@@ -4,6 +4,10 @@
  * claims anything the data does not contain. Replace with the client's own copy in the admin.
  */
 import type { Locale, LocalizedText } from "@/lib/i18n/config";
+import { attributes } from "@/lib/catalog/attributes";
+
+/** Localized string material name from the attribute registry. */
+const mat = (s: Record<string, unknown>, l: "en" | "nl" | "de" | "fr" | "ru") => attributes.material.values?.[String(s.material)]?.[l] ?? String(s.material);
 import { formatAttrValue as fv } from "@/lib/catalog/attributes";
 
 type T = Record<Locale, string>;
@@ -143,6 +147,27 @@ export const taglines = {
     "Contrôle net et accroche pour les frappes amples.",
     "Чёткий контроль и «зацеп» для полных замахов.",
   ),
+  stringSyn: t(
+    "An honest all-rounder at a friendly price.",
+    "Een eerlijke allrounder voor een vriendelijke prijs.",
+    "Ein ehrlicher Allrounder zum fairen Preis.",
+    "Un polyvalent honnête à prix doux.",
+    "Честный универсал по доступной цене.",
+  ),
+  stringGut: t(
+    "Unmatched feel, power and tension stability.",
+    "Ongeëvenaard gevoel, power en spanningsbehoud.",
+    "Unerreichtes Gefühl, Power und Spannungsstabilität.",
+    "Toucher, puissance et tenue de tension inégalés.",
+    "Непревзойдённые ощущения, мощь и стабильность натяжения.",
+  ),
+  stringHybrid: t(
+    "Polyester control in the mains, comfort in the crosses.",
+    "Polyester-controle in de lengtesnaren, comfort in de dwarssnaren.",
+    "Polyester-Kontrolle in den Längs-, Komfort in den Quersaiten.",
+    "Le contrôle du polyester en montants, le confort en travers.",
+    "Контроль полиэстера в продольных, комфорт в поперечных.",
+  ),
   stringMulti: t(
     "Soft, lively and kind to the arm.",
     "Zacht, levendig en vriendelijk voor de arm.",
@@ -198,41 +223,6 @@ export const taglines = {
     "Gezielte Polsterung und Blasenschutz.",
     "Amorti ciblé et protection contre les ampoules.",
     "Точечная амортизация и защита от мозолей.",
-  ),
-  padelPower: t(
-    "Diamond-shaped power for the smash.",
-    "Diamantvormige power voor de smash.",
-    "Diamant-Power für den Smash.",
-    "La puissance d’une forme diamant pour le smash.",
-    "Мощь ромбовидной формы для смэша.",
-  ),
-  padelControl: t(
-    "Round-shaped control and a forgiving sweet spot.",
-    "Ronde controle en een vergevingsgezinde sweet spot.",
-    "Runde Kontrolle und ein fehlerverzeihender Sweetspot.",
-    "Le contrôle d’une forme ronde et un sweet spot tolérant.",
-    "Круглая форма — контроль и прощающее «сладкое пятно».",
-  ),
-  padelHybrid: t(
-    "Teardrop balance between control and attack.",
-    "Druppelvormige balans tussen controle en aanval.",
-    "Tropfenform: Balance zwischen Kontrolle und Angriff.",
-    "La goutte : l’équilibre entre contrôle et attaque.",
-    "Каплевидная форма — баланс контроля и атаки.",
-  ),
-  padelBalls: t(
-    "Lively padel balls with consistent pressure.",
-    "Levendige padelballen met constante druk.",
-    "Lebendige Padelbälle mit konstantem Druck.",
-    "Des balles de padel vives à pression constante.",
-    "Живые мячи для падела со стабильным давлением.",
-  ),
-  padelBag: t(
-    "A structured padel bag with a thermal racket compartment.",
-    "Een stevige padeltas met thermisch racketvak.",
-    "Eine formstabile Padeltasche mit Thermofach.",
-    "Un sac de padel structuré avec compartiment isotherme.",
-    "Каркасная сумка для падела с термоотделением.",
   ),
   junior: t(
     "Sized for small hands, built for big progress.",
@@ -341,11 +331,11 @@ const builders: Record<string, Record<Locale, Builder>> = {
       `${name} ${s.bagType === "backpack" ? `вмещает ${s.capacity} ракетки в мягком отделении` : `вмещает до ${s.capacity} ракеток`}, основной объём ${s.volume} л — для обуви, одежды и мячей.`,
   },
   strings: {
-    en: ({ name, specs: s }) => `${name} is a ${s.gauge} mm ${s.material === "multifilament" ? "multifilament" : "polyester"} string, available as a 12 m set or a 200 m reel. Tension is a personal choice — our team can advise you.`,
-    nl: ({ name, specs: s }) => `${name} is een ${s.material === "multifilament" ? "multifilament" : "polyester"} snaar van ${s.gauge} mm, als set van 12 m of rol van 200 m. Spanning is persoonlijk — ons team adviseert je graag.`,
-    de: ({ name, specs: s }) => `${name} ist eine ${s.material === "multifilament" ? "Multifilament" : "Polyester"}-Saite in ${s.gauge} mm, als 12-m-Set oder 200-m-Rolle. Die Bespannung ist Geschmackssache — unser Team berät Sie gern.`,
-    fr: ({ name, specs: s }) => `${name} est un cordage ${s.material === "multifilament" ? "multifilament" : "polyester"} de ${s.gauge} mm, en garniture de 12 m ou en bobine de 200 m. La tension est affaire de goût — notre équipe vous conseille.`,
-    ru: ({ name, specs: s }) => `${name} — ${s.material === "multifilament" ? "мультифиламентная" : "полиэстерная"} струна ${s.gauge} мм: набор 12 м или бобина 200 м. Натяжение — дело вкуса, наша команда поможет подобрать.`,
+    en: ({ name, specs: s }) => `${name} is a ${s.gauge} mm ${mat(s, "en").toLowerCase()} string. Take it home as a set, or let us string it into your racket at the tension you choose.`,
+    nl: ({ name, specs: s }) => `${name} is een snaar van ${s.gauge} mm in ${mat(s, "nl").toLowerCase()}. Neem hem mee als set of laat ons je racket ermee besnaren op de spanning die jij kiest.`,
+    de: ({ name, specs: s }) => `${name} ist eine ${s.gauge}-mm-Saite aus ${mat(s, "de")}. Nehmen Sie sie als Set mit oder lassen Sie Ihren Schläger von uns in Ihrer Wunschhärte besaiten.`,
+    fr: ({ name, specs: s }) => `${name} est un cordage ${mat(s, "fr").toLowerCase()} de ${s.gauge} mm. Emportez-le en garniture ou laissez-nous corder votre raquette à la tension de votre choix.`,
+    ru: ({ name, specs: s }) => `${name} — струна ${s.gauge} мм, материал: ${mat(s, "ru").toLowerCase()}. Возьмите набор или доверьте нам перетяжку вашей ракетки с нужным натяжением.`,
   },
   grips: {
     en: ({ name }) => `${name} wraps cleanly from butt cap to throat. Replace your overgrip as soon as it loses its feel — usually every few sessions.`,
@@ -360,20 +350,6 @@ const builders: Record<string, Record<Locale, Builder>> = {
     de: ({ name }) => `${name}: das kleine Detail, das lange Einheiten angenehmer macht.`,
     fr: ({ name }) => `${name} : le petit détail qui rend les longues séances plus confortables.`,
     ru: ({ name }) => `${name}: деталь, с которой долгие тренировки становятся комфортнее.`,
-  },
-  padel: {
-    en: ({ name, specs: s }) => `${name} — ${s.weight} g, ${s.core} core and a ${String(s.face).toLowerCase()} face. Always play with the wrist strap fastened.`,
-    nl: ({ name, specs: s }) => `${name} — ${s.weight} g, kern van ${s.core} en een slagvlak in ${String(s.face).toLowerCase()}. Speel altijd met de polsband vast.`,
-    de: ({ name, specs: s }) => `${name} — ${s.weight} g, Kern aus ${s.core} und Schlagfläche aus ${String(s.face).toLowerCase()}. Immer mit angelegter Handschlaufe spielen.`,
-    fr: ({ name, specs: s }) => `${name} — ${s.weight} g, noyau ${s.core} et surface en ${String(s.face).toLowerCase()}. Jouez toujours avec la dragonne attachée.`,
-    ru: ({ name, specs: s }) => `${name} — ${s.weight} г, сердечник ${s.core}, ударная поверхность: ${String(s.face).toLowerCase()}. Всегда играйте с закреплённым темляком.`,
-  },
-  padelGear: {
-    en: ({ name }) => `${name} — selected for regular club play.`,
-    nl: ({ name }) => `${name} — geselecteerd voor regelmatig clubspel.`,
-    de: ({ name }) => `${name} — ausgewählt für regelmäßiges Vereinsspiel.`,
-    fr: ({ name }) => `${name} — sélectionné pour le jeu régulier en club.`,
-    ru: ({ name }) => `${name} — для регулярной игры в клубе.`,
   },
 };
 

@@ -23,6 +23,7 @@ const payloadSchema = z.object({
   isNew: z.boolean(),
   price: z.string(),
   compareAtPrice: z.string(),
+  stringingPrice: z.string().optional().default(""),
   optionKey: z.string(),
   colorName: z.string().trim().max(40),
   colorHex: z.string().trim().max(9),
@@ -52,6 +53,8 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
   const price = toCents(p.price);
   const compare = p.compareAtPrice.trim() ? toCents(p.compareAtPrice) : null;
   if (price == null || price <= 0) fields.price = "Enter a price, e.g. 24.95";
+  const stringingPrice = p.stringingPrice.trim() ? toCents(p.stringingPrice) : null;
+  if (p.stringingPrice.trim() && (stringingPrice == null || stringingPrice <= 0)) fields.stringingPrice = "Enter a price per racket, e.g. 14.95 (or leave empty)";
   if (p.compareAtPrice.trim() && (compare == null || (price != null && compare <= price))) fields.compareAtPrice = "Must be higher than the price (or leave empty)";
   if (!p.brandId) fields.brandId = "Choose a brand";
   if (!p.categoryId) fields.categoryId = "Choose a category";
@@ -95,6 +98,7 @@ export async function saveProduct(_: ProductFormState, form: FormData): Promise<
     isNew: p.isNew,
     price: price!,
     compareAtPrice: compare,
+    stringingPrice,
     tagline,
     description,
     optionKey,
@@ -189,7 +193,11 @@ export async function bulkProductStatus(form: FormData) {
   await requireStaff();
   const ids = form.getAll("ids").map(Number).filter(Boolean);
   const status = z.enum(["active", "draft", "archived"]).parse(form.get("status"));
-  if (ids.length) db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, ids)).run();
+  // A product without a price can never go live: it would be sold for €0.
+  const unpriced = status === "active" && ids.length ? db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.price, 0))).all().map((r) => r.id) : [];
+  const targets = ids.filter((id) => !unpriced.includes(id));
+  if (targets.length) db.update(s.products).set({ status, updatedAt: new Date() }).where(inArray(s.products.id, targets)).run();
   revalidatePath("/", "layout");
-  redirect(`/admin/products?saved=${encodeURIComponent(`${ids.length} product(s) set to ${status}.`)}`);
+  const note = unpriced.length ? ` ${unpriced.length} without a price stayed in draft: open them and enter a price first.` : "";
+  redirect(`/admin/products?saved=${encodeURIComponent(`${targets.length} product(s) set to ${status}.${note}`)}`);
 }
