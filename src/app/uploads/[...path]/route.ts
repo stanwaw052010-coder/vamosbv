@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { uploadsRoot as ROOT } from "@/lib/storage";
 
-const ROOT = path.resolve(process.cwd(), "storage/uploads");
 const TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };
 
 /** Serves images uploaded through the admin (stored outside /public so they work after build). */

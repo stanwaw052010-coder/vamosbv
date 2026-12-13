@@ -5,7 +5,12 @@
 export const site = {
   name: "Vamos",
   /** Legal/company details are not in the brief yet — fill them in Admin → Settings. */
-  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  // On Vercel, fall back to the project's production domain when NEXT_PUBLIC_SITE_URL is not set.
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    "http://localhost:3000",
   currency: "EUR" as const,
   /** Belgian standard VAT rate, used only to display the VAT share included in prices. */
   vatRate: 0.21,

@@ -3,8 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { uploadsRoot as ROOT } from "@/lib/storage";
 
-const ROOT = path.resolve(process.cwd(), "storage/uploads");
 const MAX_BYTES = 15 * 1024 * 1024;
 const FORMATS = new Set(["jpeg", "png", "webp", "avif", "heif", "tiff", "gif"]);
 

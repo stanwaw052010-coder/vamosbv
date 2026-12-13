@@ -14,7 +14,7 @@
     "setup": "npm run db:migrate && npm run db:seed"
   },
   "engines": {
-    "node": ">=20.12"
+    "node": "22.x"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",

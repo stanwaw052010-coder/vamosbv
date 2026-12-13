@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { lp } from "@/lib/i18n/paths";
 import { isLocale } from "@/lib/i18n/config";
 import { createStripeCheckout } from "./stripe";
+import { ephemeralStorage } from "@/lib/storage";
 
 /**
  * Payment layer. "stripe" is used only when PAYMENT_PROVIDER=stripe and a secret key is present;
@@ -12,6 +13,8 @@ import { createStripeCheckout } from "./stripe";
 export type ProviderId = "stripe" | "demo";
 
 export function activeProvider(): ProviderId {
+  // Orders on ephemeral storage can vanish, so real payments are never taken there (see lib/storage).
+  if (ephemeralStorage) return "demo";
   return process.env.PAYMENT_PROVIDER === "stripe" && process.env.STRIPE_SECRET_KEY ? "stripe" : "demo";
 }
 

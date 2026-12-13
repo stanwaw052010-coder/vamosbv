@@ -8,7 +8,7 @@ Online store for tennis and padel equipment, built for Belgium and the rest of E
 
 ## Quick start
 
-Requirements: **Node.js 20.12+** (22 LTS recommended), npm. No external database is needed: the store uses SQLite.
+Requirements: **Node.js 22** (LTS), npm. No external database is needed: the store uses SQLite.
 
 ```bash
 npm install
@@ -54,6 +54,7 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `NEXT_PUBLIC_SITE_URL` | yes | Public URL, e.g. `https://www.example.be`. Used for SEO, sitemap, emails and payment return URLs. |
 | `NEXT_PUBLIC_DEMO_MODE` | yes | `true` shows demo banners and blocks indexing (`robots.txt: Disallow: /`). Set to `false` in production. |
 | `DATABASE_PATH` | no | SQLite file. Default `./data/store.db`. |
+| `UPLOADS_DIR` | no | Folder for uploaded photos. Default `./storage/uploads`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account. Set before `npm run setup`. |
 | `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
@@ -108,7 +109,16 @@ Uploaded images are stored in `storage/uploads/` and served at `/uploads/…`.
 ## Deployment
 
 The app needs a **Node.js server with a persistent disk**, because the SQLite database and uploaded photos are files. Good fits: a VPS (Hetzner, OVH, DigitalOcean) behind Nginx/Caddy, Render or Railway with a volume, Fly.io with a volume, or Docker.
-Serverless platforms with read-only file systems (e.g. Vercel) are **not** suitable without moving to Postgres and object storage first.
+Paths can be changed with `DATABASE_PATH` and `UPLOADS_DIR` (e.g. to a mounted volume).
+
+### Vercel (preview only)
+
+Vercel has no persistent disk: only `/tmp` is writable, it belongs to one server instance and is wiped when that instance stops. On Vercel (`VERCEL` is set) the store therefore runs as a **self-resetting preview**:
+- each new server instance creates its own database in `/tmp/vamos/` and fills it with the demo catalogue;
+- orders, accounts, admin changes and uploaded photos last only as long as that instance, and are not shared between instances;
+- real payments are switched off (Stripe keys are ignored) and the admin shows a "Preview hosting" warning.
+
+This is good for showing the design and the flows. Do **not** run the live store there. A live store on Vercel would first need a hosted database (e.g. Turso or Postgres) and object storage for photos (e.g. Vercel Blob), which is a code change.
 
 Persist and back up:
 - `data/store.db` (plus `-wal`/`-shm` while running). For a consistent online backup run `sqlite3 data/store.db ".backup backup.db"`.

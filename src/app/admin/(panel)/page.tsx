@@ -9,6 +9,7 @@ import { activeProvider } from "@/lib/payments";
 import { smtpConfigured } from "@/lib/email/send";
 import { LOW_STOCK } from "@/lib/admin/guard";
 import { site } from "@/config/site";
+import { ephemeralStorage } from "@/lib/storage";
 import { AdminPage, Card, Pill, Table, ORDER_LABEL, ORDER_TONE, euro, dt } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -37,6 +38,7 @@ export default async function Dashboard() {
   const cfg = getSettings();
 
   const checklist = [
+    { done: !ephemeralStorage, label: "Host with a persistent disk for the database and photos (this server resets them)", href: null },
     { done: !!cfg.store.legalName && !!cfg.store.email && !!cfg.store.address && !!cfg.store.vatNumber, label: "Store details (legal name, address, VAT number, email)", href: "/admin/settings" },
     { done: cfg.shipping.confirmed, label: "Confirm shipping rates and free-delivery threshold", href: "/admin/settings#shipping" },
     { done: !!cfg.policies.returns && !!cfg.policies.terms && !!cfg.policies.privacy, label: "Publish returns policy, terms and privacy policy", href: "/admin/settings#policies" },
