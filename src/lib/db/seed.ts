@@ -178,6 +178,24 @@ function demoStatements(db: DB): BatchStatement[] {
 export const DEFAULT_ADMIN_PASSWORD = "ChangeMe-2027!";
 
 /**
+ * What stops ADMIN_EMAIL / ADMIN_PASSWORD from creating an admin of a store that keeps its data
+ * (the default password is published in this repository). Names the problem, never the values:
+ * this ends up in build logs.
+ */
+function adminSetupProblem(): string | null {
+  const email = process.env.ADMIN_EMAIL?.trim() ?? "";
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  const problems: string[] = [];
+  if (!email) problems.push("ADMIN_EMAIL is not set");
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push("ADMIN_EMAIL is not an email address");
+  if (!password) problems.push("ADMIN_PASSWORD is not set");
+  else if (password === DEFAULT_ADMIN_PASSWORD) problems.push("ADMIN_PASSWORD is the public default password");
+  else if (password.length < 12) problems.push("ADMIN_PASSWORD is shorter than 12 characters");
+  return problems.length ? problems.join("; ") : null;
+}
+const FIX_HINT = "Set them in the environment variables (Vercel: project → Settings → Environment Variables), then redeploy.";
+
+/**
  * `hosted`: the database lives on (a hosted database reachable from the internet): the first admin
  * then needs its own ADMIN_PASSWORD even in demo mode, because the default one is public.
  */
@@ -192,13 +210,13 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
 
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@store.local").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
-  const strongPassword = adminPassword !== DEFAULT_ADMIN_PASSWORD && adminPassword.length >= 12;
 
   // Access recovery: a new ADMIN_RESET value gives ADMIN_EMAIL admin access with ADMIN_PASSWORD, once
   // per value (the value is remembered, so later runs do not undo a password changed in the admin).
   const adminReset = process.env.ADMIN_RESET?.trim() || undefined;
   if (adminReset && adminReset !== state.adminReset) {
-    if (!strongPassword) throw new Error("ADMIN_RESET needs ADMIN_EMAIL and an ADMIN_PASSWORD of 12+ characters (not the default).");
+    const problem = adminSetupProblem();
+    if (problem) throw new Error(`ADMIN_RESET is set, but ${problem}. ${FIX_HINT}`);
     const existing = await db.select({ id: s.users.id, emailVerifiedAt: s.users.emailVerifiedAt }).from(s.users).where(eq(s.users.email, adminEmail)).get();
     if (existing) {
       await db.update(s.users).set({ role: "admin", passwordHash: hashPassword(adminPassword), emailVerifiedAt: existing.emailVerifiedAt ?? new Date(), updatedAt: new Date() }).where(eq(s.users.id, existing.id)).run();
@@ -214,10 +232,9 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
     if (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, adminEmail)).get()) {
       log(`• No admin account, but ${adminEmail} is already registered: set ADMIN_EMAIL to another address to create the first admin.`);
     } else {
-      // The default password is published in this repository: never use it outside a throwaway demo.
-      if ((opts.hosted || process.env.NEXT_PUBLIC_DEMO_MODE === "false") && !strongPassword) {
-        throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters, not the default) before creating the first admin of a store that keeps its data.");
-      }
+      // A local throwaway demo may use the defaults; a store that keeps its data may not.
+      const problem = opts.hosted || process.env.NEXT_PUBLIC_DEMO_MODE === "false" ? adminSetupProblem() : null;
+      if (problem) throw new Error(`Cannot create the store's first admin: ${problem}. ${FIX_HINT}`);
       await db.insert(s.users).values({ email: adminEmail, passwordHash: hashPassword(adminPassword), name: "Store admin", role: "admin", emailVerifiedAt: new Date() }).run();
       log(`✓ Admin account created: ${adminEmail}`);
     }
