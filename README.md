@@ -37,7 +37,7 @@ npm start                      # serves on port 3000 (use PORT=8080 npm start to
 | `npm run typecheck` | Generates route types and runs `tsc` |
 | `npm run setup` | `db:migrate` + `db:seed` |
 | `npm run db:migrate` | Applies SQL migrations in `drizzle/` (also applied automatically on first connection to a local file; a Turso database is migrated by the build) |
-| `npm run db:seed` | Settings, first admin (while the store has none), the store's own string reels and the demo catalogue (once, on an empty store). What was added once is not added again after it was deleted in the admin |
+| `npm run db:seed` | Settings, first admin (while the store has none), the store's own string reels and rackets, and the demo catalogue (once, on an empty store). What was added once is not added again after it was deleted in the admin |
 | `npm run db:seed -- --empty` | Settings and admin only: start with an empty catalogue |
 | `npm run db:reset` | **Deletes** the local database and seeds it again (`-- --empty` for a clean store). Refuses to run when `TURSO_DATABASE_URL` is set |
 | `npm run db:generate` | Generates a new migration after changing `src/lib/db/schema.ts` |
@@ -181,7 +181,7 @@ Setup:
 4. Settings → Functions → **Function Region**: the Vercel region in the same city as the Turso database (Frankfurt → `fra1`, Dublin/Ireland → `dub1`, …). A page makes several database queries one after another, so server and database must be close.
 5. Redeploy. The build log shows the `prepare-db` lines: migrations applied, admin created, catalogue seeded.
 
-What the build does: `npm run build` runs `scripts/prepare-db.ts` before `next build`. With `TURSO_DATABASE_URL` set it applies pending migrations and seeds what is missing: settings, the first admin (only while the store has no admin), the store's own string reels and, in demo mode, the demo catalogue (once, on an empty store). A `seed` row in the settings table remembers what was added, so products or admins deleted in the admin do not come back with the next deployment. Every deployment environment whose variables point at this database (Production, Preview) migrates it: connect the database to Production only, or give Preview its own database, if branches change the schema.
+What the build does: `npm run build` runs `scripts/prepare-db.ts` before `next build`. With `TURSO_DATABASE_URL` set it applies pending migrations and seeds what is missing: settings, the first admin (only while the store has no admin), the store's own string reels and rackets and, in demo mode, the demo catalogue (once, on an empty store). A `seed` row in the settings table remembers what was added, so products or admins deleted in the admin do not come back with the next deployment. Every deployment environment whose variables point at this database (Production, Preview) migrates it: connect the database to Production only, or give Preview its own database, if branches change the schema.
 
 Without these services Vercel falls back to a **self-resetting preview**:
 - no Turso: each server instance creates its own database in `/tmp/vamos/` from the demo catalogue; orders, accounts and admin changes last only as long as that instance; real payments are switched off and the admin shows a "Preview hosting" warning;
@@ -205,7 +205,7 @@ Run a single instance: the login rate limiter is in-memory.
 ## Going live
 
 1. Settings: fill in **Admin → Settings**: legal name, VAT number, address, email and phone, shipping rates per zone and the free-shipping threshold (tick *confirmed*), returns policy, terms, privacy policy.
-2. Catalogue: start with `npm run db:reset -- --empty` on your own server, or set `NEXT_PUBLIC_DEMO_MODE=false` before the first deployment with Turso, or archive the demo products later (Admin → Products → filter *Demo products* → tick them → set the status to *archived*). Then add real brands, categories and products with real photos. The store’s own 17 string reels are seeded in every case as **active, “price on request”** (no price, stock 0): open each in Admin → Products and enter the price, stock and stringing price to make it buyable. Reset first, then enter prices: a reset deletes the database.
+2. Catalogue: start with `npm run db:reset -- --empty` on your own server, or set `NEXT_PUBLIC_DEMO_MODE=false` before the first deployment with Turso, or archive the demo products later (Admin → Products → filter *Demo products* → tick them → set the status to *archived*). Then add real brands, categories and products with real photos. The store’s own 17 string reels and 16 rackets are seeded in every case as **active, “price on request”** (no price; reels with stock 0, rackets with their grip sizes and quantities from the store's list): open each in Admin → Products and enter the price (and, for strings, stock and stringing price) to make it buyable. A price-on-request product with stock shows the sizes in stock (e.g. grip L1, L2) on its page. Reset first, then enter prices: a reset deletes the database.
 3. Stringing: set the real prices and options in **Admin → Settings → Stringing** and tick *confirmed*.
 4. Payments: set `PAYMENT_PROVIDER=stripe` with live keys and the webhook (above). Run one real low-value test purchase and refund it.
 5. Email: configure SMTP, otherwise customers do not receive confirmation links, order confirmations or reset links. Quickest: the store's Gmail. Turn on 2-Step Verification on the Google account, create an **app password** (Google Account → Security → App passwords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=vamos.bv@gmail.com`, `SMTP_PASSWORD=<app password>` on the server (on Vercel: Project → Settings → Environment Variables, then redeploy). Then open **Admin → Email log → Delivery check** and send a test email: it shows at once whether Gmail accepted it, or the exact error. Gmail often files emails that an account sends to itself under *Sent* rather than the Inbox, so point staff alerts at another address with `STORE_NOTIFICATIONS_EMAIL` if they should land in an inbox. Gmail has daily sending limits; when volume grows, move to a sending service (Postmark, Brevo, Mailgun, Amazon SES) with your own domain and SPF/DKIM.
@@ -229,7 +229,7 @@ src/
   lib/db/              Drizzle schema + libSQL connection (local SQLite file or Turso), seed
   lib/commerce/        pricing, orders, shipping, pickup points
   lib/stringing/       booking pricing, tension maths, string and racket recommendations
-  lib/catalog/store-catalog.ts  the store's real products (string reels), seeded as "price on request";
+  lib/catalog/store-catalog.ts  the store's real products (string reels, rackets), seeded as "price on request";
                                 a product an admin already entered by hand (same SKU or name key) only gets the photo
   lib/payments/        demo + Stripe providers
   lib/email/           templates (5 languages) + sender/outbox
@@ -255,6 +255,6 @@ storage/uploads/       uploaded images (not in git)
 - The rate limiter (login, contact form, test email) is in-memory. On a single server it is exact; on Vercel each server instance counts on its own, so the limits are looser.
 - Customers can delete their account themselves, but there is no self-service data export yet: handle such GDPR requests manually. Customers cannot change the email of their account themselves (they write to the store).
 - VAT uses one rate, Belgian 21% (`src/config/site.ts`). Cross-border EU B2C sales above the €10,000 OSS threshold need destination-country VAT, which is not computed yet.
-- Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products. The real string reels (Luxilon, Babolat, Solinco, Yonex, Signum Pro) use the store's own photos.
+- Demo brands (Aurelle, Kinetik, …) are fictional and their products are generated illustrations, not real products. The real string reels and rackets (Babolat, Wilson, HEAD, Yonex, Solinco, Luxilon, Tecnifibre, Signum Pro) use the store's own photos.
 - Stringing bookings are not paid online by design: payment is recorded in the admin at hand-over. Booking slots and stringer capacity are not managed; the preferred date is a wish, not a reservation.
 - Postal return of rackets is limited to Belgium.

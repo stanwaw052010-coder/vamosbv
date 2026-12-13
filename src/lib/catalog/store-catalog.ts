@@ -1,10 +1,10 @@
 /**
  * Products the store actually stocks, with the store's own photos (public/products/…).
  *
- * Everything here is read off the packaging in the store's photos: name, gauge, reel length,
- * colour, reference numbers and barcodes. Prices and stock were not supplied, so every product is
- * created as a draft with no price: it stays hidden from the shop until someone enters a price
- * and stock in Admin → Products and sets it to Active.
+ * Strings: everything is read off the packaging in the store's photos (name, gauge, reel length,
+ * colour, reference numbers, barcodes). Rackets: model, weight, grip sizes and quantities from the
+ * store's stock list. No prices were supplied, so every product is created as active with price 0,
+ * which the shop shows as "price on request" until someone enters a price in Admin → Products.
  *
  * Seeding is idempotent (matched by slug), so products an admin has edited are never overwritten.
  * A product that an admin already created by hand is recognised by its SKU or by `match` (name keys)
@@ -253,4 +253,151 @@ export function storeDescription(p: StoreProduct): LocalizedText {
   ];
   const j = (a: string[]) => a.filter(Boolean).join(" ");
   return { en: j(en), nl: j(nl), de: j(de), fr: j(fr), ru: j(ru) };
+}
+
+// ─── Rackets ────────────────────────────────────────────────────────────────
+
+/**
+ * Rackets in stock, from the store's list (model, weight, grip size, quantity) and its photos.
+ * No prices were supplied: they are shown as "price on request", with the grip sizes in stock.
+ * Head size is given only where the name or the frame print in the photo states it.
+ */
+export type StoreRacket = {
+  slug: string;
+  name: string;
+  brand: string;
+  weight: number;
+  headSize?: number;
+  colorFamily?: string;
+  colorName?: string;
+  colorHex?: string;
+  /** Grip size ("0"…"4") → rackets in stock. */
+  grips: Record<string, number>;
+  images: string[];
+  match: string[];
+};
+
+const rk = (set: string, views: number[]) => views.map((n) => `/products/rackets/${set}/${n}.webp`);
+const ALL5 = [1, 2, 3, 4, 5];
+
+export const storeRackets: StoreRacket[] = [
+  // Photos of the Pure Aero (305 g) frame; the 285 g and 270 g models share its colours.
+  { slug: "babolat-pure-aero-305", name: "Babolat Pure Aero (305 g)", brand: "babolat", weight: 305, colorFamily: "yellow", colorName: "Grey / Yellow", colorHex: "#c9d22e", grips: { "4": 1 }, images: rk("babolat-pure-aero", ALL5), match: ["pureaero305"] },
+  { slug: "babolat-pure-aero-285", name: "Babolat Pure Aero (285 g)", brand: "babolat", weight: 285, colorFamily: "yellow", colorName: "Grey / Yellow", colorHex: "#c9d22e", grips: { "1": 1 }, images: rk("babolat-pure-aero", ALL5), match: ["pureaero285"] },
+  { slug: "babolat-pure-aero-270", name: "Babolat Pure Aero (270 g)", brand: "babolat", weight: 270, colorFamily: "yellow", colorName: "Grey / Yellow", colorHex: "#c9d22e", grips: { "0": 1 }, images: rk("babolat-pure-aero", ALL5), match: ["pureaero270"] },
+  // Frame print in the photo: 300 g, 645 cm² (100 in²).
+  { slug: "babolat-pure-drive-300", name: "Babolat Pure Drive (300 g)", brand: "babolat", weight: 300, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "2": 2 }, images: rk("babolat-pure-drive", ALL5), match: ["puredrive300"] },
+  // Same colours as the 300 g; the close-ups that show the 300 g frame print are left out.
+  { slug: "babolat-pure-drive-285", name: "Babolat Pure Drive (285 g)", brand: "babolat", weight: 285, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "1": 1, "2": 1 }, images: rk("babolat-pure-drive", [1, 2, 5]), match: ["puredrive285"] },
+  // Limited edition: no photo supplied (its colours differ), upload one in Admin → Products.
+  // The list named grip 3 twice (1 + 2 rackets): added up.
+  { slug: "babolat-pure-drive-le-300", name: "Babolat Pure Drive LE (300 g)", brand: "babolat", weight: 300, grips: { "3": 3 }, images: [], match: ["puredrivele300"] },
+  { slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive LE (285 g)", brand: "babolat", weight: 285, grips: { "1": 3, "2": 1 }, images: [], match: ["puredrivele285"] },
+  // Frame print in the photo: 270 g, 660 cm² (102 in²).
+  { slug: "babolat-evo-drive-270", name: "Babolat Evo Drive (270 g)", brand: "babolat", weight: 270, headSize: 102, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "1": 2 }, images: rk("babolat-evo-drive", [1, 2, 3, 4, 5, 6]), match: ["evodrive270", "driveevo270"] },
+  { slug: "babolat-evo-drive-lite-255", name: "Babolat Evo Drive Lite (255 g)", brand: "babolat", weight: 255, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "0": 2 }, images: rk("babolat-evo-drive-lite", ALL5), match: ["evodrivelite", "driveevolite"] },
+  { slug: "wilson-ultra-100l-280", name: "Wilson Ultra 100L (280 g)", brand: "wilson", weight: 280, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#2f5fd0", grips: { "1": 1 }, images: rk("wilson-ultra-100l", [1, 2, 3, 4, 5, 6]), match: ["ultra100l"] },
+  { slug: "wilson-blade-305", name: "Wilson Blade (305 g)", brand: "wilson", weight: 305, colorFamily: "green", colorName: "Green", colorHex: "#1f6b5c", grips: { "3": 2 }, images: rk("wilson-blade", [1, 2, 3, 4, 5, 6]), match: ["blade305"] },
+  { slug: "wilson-redline-305", name: "Wilson Redline (305 g)", brand: "wilson", weight: 305, colorFamily: "red", colorName: "Red", colorHex: "#e0402a", grips: { "3": 2 }, images: rk("wilson-redline", [1, 2, 3, 4]), match: ["redline305"] },
+  // Same colours as the 305 g: only the whole-racket photos.
+  { slug: "wilson-redline-100-300", name: "Wilson Redline 100 (300 g)", brand: "wilson", weight: 300, headSize: 100, colorFamily: "red", colorName: "Red", colorHex: "#e0402a", grips: { "2": 1 }, images: rk("wilson-redline", [1, 2]), match: ["redline100"] },
+  { slug: "head-extreme-mp-300", name: "HEAD Extreme MP 100 (300 g)", brand: "head", weight: 300, headSize: 100, colorFamily: "yellow", colorName: "Lime", colorHex: "#c6e03a", grips: { "2": 2 }, images: rk("head-extreme-mp", [1, 2, 3, 4, 5, 6]), match: ["extrememp"] },
+  { slug: "yonex-ezone-105-275", name: "Yonex EZONE 105 (275 g)", brand: "yonex", weight: 275, headSize: 105, colorFamily: "blue", colorName: "Blast Blue", colorHex: "#2f63c8", grips: { "1": 2 }, images: rk("yonex-ezone-105", [1, 2, 3, 4]), match: ["ezone105"] },
+  { slug: "yonex-vcore-300", name: "Yonex VCORE (300 g)", brand: "yonex", weight: 300, colorFamily: "red", colorName: "Red", colorHex: "#d8333a", grips: { "2": 1 }, images: rk("yonex-vcore", ALL5), match: ["vcore300", "vcore100"] },
+];
+
+const RACKET: L5 = { en: "Tennis racket", nl: "Tennisracket", de: "Tennisschläger", fr: "Raquette de tennis", ru: "Теннисная ракетка" };
+
+/** "Tennis racket · 300 g · 100 in²". */
+export function racketTagline(r: StoreRacket): LocalizedText {
+  const out = {} as L5;
+  for (const l of Object.keys(RACKET) as (keyof L5)[]) {
+    out[l] = [RACKET[l], `${r.weight} ${l === "ru" ? "г" : "g"}`, r.headSize ? `${r.headSize} in²` : ""].filter(Boolean).join(" · ");
+  }
+  return out;
+}
+
+/** Description from the facts we have: model, weight, head size where known. */
+export function racketDescription(r: StoreRacket): LocalizedText {
+  const h = r.headSize;
+  return {
+    en: `${r.name}: tennis racket, ${r.weight} g${h ? `, head size ${h} in²` : ""}. The grip sizes in stock are shown on this page. We string it with the string of your choice: pick one when you book a restring.`,
+    nl: `${r.name}: tennisracket, ${r.weight} g${h ? `, kopgrootte ${h} in²` : ""}. De gripmaten op voorraad staan op deze pagina. Wij bespannen hem met de snaar van je keuze: kies er een wanneer je een bespanning boekt.`,
+    de: `${r.name}: Tennisschläger, ${r.weight} g${h ? `, Kopfgröße ${h} in²` : ""}. Die vorrätigen Griffstärken finden Sie auf dieser Seite. Wir bespannen ihn mit der Saite Ihrer Wahl: wählen Sie sie bei der Buchung einer Bespannung.`,
+    fr: `${r.name} : raquette de tennis, ${r.weight} g${h ? `, tamis ${h} in²` : ""}. Les tailles de manche en stock sont indiquées sur cette page. Nous la cordons avec le cordage de votre choix : choisissez-le en réservant un cordage.`,
+    ru: `${r.name}: теннисная ракетка, ${r.weight} г${h ? `, размер головы ${h} in²` : ""}. Размеры ручки в наличии указаны на этой странице. Натянем струну на ваш выбор: выберите её при заказе перетяжки.`,
+  };
+}
+
+// ─── What the seed inserts ──────────────────────────────────────────────────
+
+/** One store product in the shape the seed inserts (strings and rackets alike). */
+export type StoreItem = {
+  slug: string;
+  sku: string;
+  name: string;
+  brand: string;
+  category: string;
+  specs: Record<string, SpecValue>;
+  colorName: string | null;
+  colorHex: string | null;
+  styleGroup: string | null;
+  tagline: LocalizedText;
+  description: LocalizedText;
+  optionKey: string;
+  variants: { sku: string; value: string; stock: number }[];
+  images: string[];
+  match: string[];
+  ean?: string;
+  /** Order in listings: strings first, then rackets. */
+  position: number;
+};
+
+export function storeItems(): StoreItem[] {
+  const strings: StoreItem[] = storeProducts.map((p, i) => ({
+    slug: p.slug,
+    sku: p.sku,
+    name: p.name,
+    brand: p.brand,
+    category: p.category,
+    specs: p.specs,
+    colorName: p.colorName,
+    colorHex: p.colorHex,
+    styleGroup: p.styleGroup ?? null,
+    tagline: storeTagline(p),
+    description: storeDescription(p),
+    optionKey: "length",
+    variants: [{ sku: `${p.sku}-reel`, value: "reel", stock: 0 }],
+    images: p.images,
+    match: p.match ?? [],
+    ean: p.facts.ean,
+    position: 200 + i,
+  }));
+  const rackets: StoreItem[] = storeRackets.map((r, i) => {
+    const sku = r.slug.toUpperCase();
+    const specs: Record<string, SpecValue> = { productType: "racket", weight: r.weight };
+    if (r.headSize) specs.headSize = r.headSize;
+    if (r.colorFamily) specs.colorFamily = r.colorFamily;
+    return {
+      slug: r.slug,
+      sku,
+      name: r.name,
+      brand: r.brand,
+      category: "rackets",
+      specs,
+      colorName: r.colorName ?? null,
+      colorHex: r.colorHex ?? null,
+      styleGroup: null,
+      tagline: racketTagline(r),
+      description: racketDescription(r),
+      optionKey: "grip",
+      variants: Object.entries(r.grips)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([grip, stock]) => ({ sku: `${sku}-L${grip}`, value: grip, stock })),
+      images: r.images,
+      match: r.match,
+      position: 300 + i,
+    };
+  });
+  return [...strings, ...rackets];
 }

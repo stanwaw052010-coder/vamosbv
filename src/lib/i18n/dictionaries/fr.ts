@@ -133,6 +133,8 @@ const fr: Dictionary = {
     priceOnRequest: "Prix sur demande",
     askPrice: "Demander le prix",
     onRequestNote: "Prix et disponibilité sur demande : envoyez-nous un message, nous répondons par e-mail.",
+    optionsInStock: "{name} en stock",
+    onRequestPriceNote: "Prix sur demande : envoyez-nous un message, nous répondons par e-mail.",
     inStock: "En stock",
     lowStock: "Plus que {n} en stock",
     outOfStock: "Rupture de stock",

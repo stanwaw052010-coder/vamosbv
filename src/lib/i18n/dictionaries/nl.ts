@@ -133,6 +133,8 @@ const nl: Dictionary = {
     priceOnRequest: "Prijs op aanvraag",
     askPrice: "Vraag de prijs",
     onRequestNote: "Prijs en beschikbaarheid op aanvraag: stuur ons een bericht en we antwoorden per e-mail.",
+    optionsInStock: "{name} op voorraad",
+    onRequestPriceNote: "Prijs op aanvraag: stuur ons een bericht en we antwoorden per e-mail.",
     inStock: "Op voorraad",
     lowStock: "Nog {n} beschikbaar",
     outOfStock: "Niet op voorraad",

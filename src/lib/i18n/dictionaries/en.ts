@@ -133,6 +133,8 @@ const en = {
     priceOnRequest: "Price on request",
     askPrice: "Ask for the price",
     onRequestNote: "Price and availability on request: send us a message and we reply by email.",
+    optionsInStock: "{name} in stock",
+    onRequestPriceNote: "Price on request: send us a message and we reply by email.",
     inStock: "In stock",
     lowStock: "Only {n} left",
     outOfStock: "Out of stock",

@@ -15,7 +15,7 @@ import { demoPosts } from "../demo/posts";
 import { buildDescription, buildTagline } from "../demo/copy";
 import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
-import { storeBrands, storeDescription, storeProducts, storeTagline } from "../catalog/store-catalog";
+import { storeBrands, storeItems } from "../catalog/store-catalog";
 
 type DB = LibSQLDatabase<typeof s>;
 
@@ -36,17 +36,19 @@ type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string
 const SEED_KEY = "seed";
 
 /**
- * The store's real products (own photos, details from the packaging). Added as active products
- * without a price, so the shop shows them as "price on request" until the store enters a price and
- * stock. Existing rows (matched by slug) are never touched, so admin edits survive a re-seed, and a
- * product added once (`done`) is not added again after an admin deleted it.
+ * The store's real products (strings and rackets, own photos). Added as active products without a
+ * price, so the shop shows them as "price on request" until the store enters one; rackets come with
+ * the grip sizes and quantities from the store's stock list. Existing rows (matched by slug) are never
+ * touched, so admin edits survive a re-seed, and a product added once (`done`) is not added again
+ * after an admin deleted it.
  * Returns the slugs that are now seeded.
  */
 async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string) => void): Promise<string[]> {
+  const storeProducts = storeItems();
   const slugs = storeProducts.map((p) => p.slug);
   const existing = await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.slug, slugs)).all();
   const existingId = new Map(existing.map((r) => [r.slug, r.id]));
-  // Real products an admin entered by hand: one of them may be a string listed here.
+  // Real products an admin entered by hand: one of them may be a product listed here.
   const handMade = await db.select({ id: s.products.id, name: s.products.name, slug: s.products.slug, sku: s.products.sku }).from(s.products).where(and(eq(s.products.isDemo, false), notInArray(s.products.slug, slugs))).all();
   const key = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
   const knownCategories = new Set((await db.select({ slug: s.categories.slug }).from(s.categories).all()).map((r) => r.slug));
@@ -68,7 +70,7 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
   const added: string[] = [];
   const adopted: string[] = [];
   const kept: string[] = [];
-  for (const [i, p] of storeProducts.entries()) {
+  for (const p of storeProducts) {
     const id = existingId.get(p.slug);
     if (id) {
       // The photos were re-cut and renamed (<slug>-1.webp -> <slug>.webp): point old rows at the new files.
@@ -78,9 +80,9 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
       continue;
     }
     if (done.has(p.slug)) continue; // deleted in the admin: leave it deleted
-    // Already entered by hand (same SKU/EAN, or the name names this string): keep that product and only
-    // give it the store's photo. Remembered in the seed state, so this happens once.
-    const same = handMade.find((r) => r.sku === p.sku || (!!p.facts.ean && r.sku === p.facts.ean) || (p.match ?? []).some((k) => key(r.name).includes(k) || key(r.slug).includes(k)));
+    // Already entered by hand (same SKU/EAN, or the name names this product): keep that product and only
+    // give it the store's photos. Remembered in the seed state, so this happens once.
+    const same = handMade.find((r) => r.sku === p.sku || (!!p.ean && r.sku === p.ean) || p.match.some((k) => key(r.name).includes(k) || key(r.slug).includes(k)));
     if (same) {
       handMade.splice(handMade.indexOf(same), 1);
       if (p.images.length) {
@@ -101,21 +103,21 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
         name: p.name,
         brandId: brandId(p.brand),
         categoryId: categoryId(p.category),
-        tagline: storeTagline(p),
-        description: storeDescription(p),
+        tagline: p.tagline,
+        description: p.description,
         // No price was supplied: 0 shows "price on request" until an admin enters one.
         price: 0,
         specs: p.specs,
-        optionKey: "length",
+        optionKey: p.optionKey,
         colorName: p.colorName,
         colorHex: p.colorHex,
-        styleGroup: p.styleGroup ?? null,
+        styleGroup: p.styleGroup,
         status: "active",
         isDemo: false,
-        position: 200 + i,
+        position: p.position,
       }),
     );
-    statements.push(db.insert(s.productVariants).values({ productId: productId(p.slug), sku: `${p.sku}-reel`, optionValue: "reel", price: null, stock: 0, position: 0 }));
+    statements.push(db.insert(s.productVariants).values(p.variants.map((v, j) => ({ productId: productId(p.slug), sku: v.sku, optionValue: v.value, price: null, stock: v.stock, position: j }))));
     if (p.images.length) statements.push(db.insert(s.productImages).values(p.images.map((url, j) => ({ productId: productId(p.slug), url, alt: p.name, position: j + 1 }))));
     added.push(p.slug);
   }

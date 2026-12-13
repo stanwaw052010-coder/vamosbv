@@ -133,6 +133,8 @@ const ru: Dictionary = {
     priceOnRequest: "Цена по запросу",
     askPrice: "Узнать цену",
     onRequestNote: "Цена и наличие по запросу: напишите нам, и мы ответим по email.",
+    optionsInStock: "{name} в наличии",
+    onRequestPriceNote: "Цена по запросу: напишите нам, и мы ответим по email.",
     inStock: "В наличии",
     lowStock: "Осталось {n} шт.",
     outOfStock: "Нет в наличии",

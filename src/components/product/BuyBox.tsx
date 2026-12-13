@@ -48,6 +48,8 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
   // No price set: the product is shown, customers ask the store instead of buying online.
   const onRequest = isPriceOnRequest(p);
   const askHref = href(`/contact?product=${encodeURIComponent(p.slug)}`);
+  // Price on request, but the sizes in stock are known (e.g. a racket's grip sizes): list them.
+  const showsStock = onRequest && !!p.optionKey && p.variants.some((v) => v.stock > 0);
   const soldOut = !onRequest && p.stock <= 0;
   const optionName = (p.optionLabel ?? "").toLowerCase();
 
@@ -126,6 +128,22 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
         </div>
       )}
 
+      {showsStock && (
+        // Price on request: no picker, but say which sizes the store has (e.g. grip sizes of a racket).
+        <div className="mt-8">
+          <p className="text-sm text-ink-mute">{fmt(d.product.optionsInStock, { name: p.optionLabel ?? "" })}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {p.variants
+              .filter((v) => v.stock > 0)
+              .map((v) => (
+                <li key={v.id} className="flex h-10 min-w-[3.5rem] items-center justify-center rounded-[6px] border border-line-strong bg-paper px-3 text-sm tabular">
+                  {v.label}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
       {hasOptions && !onRequest && (
         <fieldset id="option-picker" className="mt-8">
           <legend className="flex w-full items-center justify-between text-sm">
@@ -172,7 +190,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
 
       <div className="mt-6 min-h-6 text-sm">
         {onRequest ? (
-          <span className="flex items-start gap-2 text-court-700"><Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />{d.product.onRequestNote}</span>
+          <span className="flex items-start gap-2 text-court-700"><Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />{showsStock ? d.product.onRequestPriceNote : d.product.onRequestNote}</span>
         ) : soldOut ? (
           <span className="flex items-center gap-2 text-clay"><span className="h-2 w-2 rounded-full bg-clay" />{d.product.soldOut}</span>
         ) : variant && variant.stock <= 0 ? (
