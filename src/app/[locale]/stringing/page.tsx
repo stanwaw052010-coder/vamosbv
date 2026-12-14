@@ -10,6 +10,7 @@ import { stringOptions } from "@/lib/stringing/server";
 import { profileOf } from "@/lib/stringing/finder";
 import { formatAttrValue } from "@/lib/catalog/attributes";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { QuickBookTrigger } from "@/components/stringing/QuickBooking";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -77,9 +78,7 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
             <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-chalk/80 sm:text-lg">{t.heroText}</p>
             {cfg.enabled ? (
               <div className="mt-9 flex flex-wrap gap-3">
-                <ButtonLink href={href("/stringing/book")} variant="accent" size="lg" arrow>
-                  {t.book}
-                </ButtonLink>
+                <QuickBookTrigger>{t.book}</QuickBookTrigger>
                 <ButtonLink href={href("/stringing/string-finder")} variant="outline-light" size="lg">
                   {t.findString}
                 </ButtonLink>
@@ -249,9 +248,7 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
             </div>
             {cfg.enabled && (
               <div className="lg:col-span-4 lg:text-right">
-                <ButtonLink href={href("/stringing/book")} size="lg" arrow>
-                  {t.book}
-                </ButtonLink>
+                <QuickBookTrigger variant="primary">{t.book}</QuickBookTrigger>
               </div>
             )}
           </div>

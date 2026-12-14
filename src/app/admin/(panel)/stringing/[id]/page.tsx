@@ -92,7 +92,7 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
                       <div>
                         <dt className="text-xs text-ink-mute">{i.mode === "hybrid" ? "Продольные" : "Струна"}</dt>
                         <dd className="font-medium">
-                          {i.mode === "own" ? <>Своя струна клиента: {i.ownString}</> : i.mains?.productId ? <Link href={`/admin/products/${i.mains.productId}`} className="hover:underline">{i.mains.name}</Link> : i.mains?.name}
+                          {i.mode === "advice" ? <>Подобрать с клиентом</> : i.mode === "own" ? <>Своя струна клиента: {i.ownString}</> : i.mains?.productId ? <Link href={`/admin/products/${i.mains.productId}`} className="hover:underline">{i.mains.name}</Link> : i.mains?.name}
                           {i.mode !== "own" && i.mains?.material && <span className="block text-xs font-normal text-ink-mute">{formatAttrValue("material", i.mains.material, "ru")}{i.mains.gauge && ` · ${i.mains.gauge} мм`}</span>}
                         </dd>
                       </div>
@@ -106,7 +106,7 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
                       )}
                       <div>
                         <dt className="text-xs text-ink-mute">Натяжение{i.tensionMains === i.tensionCrosses ? "" : " продольных"}</dt>
-                        <dd className="font-medium tabular">{tension(i.tensionMains)}</dd>
+                        <dd className="font-medium tabular">{i.mode === "advice" ? "по согласованию" : tension(i.tensionMains)}</dd>
                       </div>
                       {i.tensionMains !== i.tensionCrosses && (
                         <div>
@@ -114,10 +114,12 @@ export default async function StringingJobAdmin({ params, searchParams }: PagePr
                           <dd className="font-medium tabular">{tension(i.tensionCrosses)}</dd>
                         </div>
                       )}
-                      <div>
-                        <dt className="text-xs text-ink-mute">Клиент указал в</dt>
-                        <dd>{i.unit === "kg" ? "кг" : i.unit}</dd>
-                      </div>
+                      {i.mode !== "advice" && (
+                        <div>
+                          <dt className="text-xs text-ink-mute">Клиент указал в</dt>
+                          <dd>{i.unit === "kg" ? "кг" : i.unit}</dd>
+                        </div>
+                      )}
                       <div>
                         <dt className="text-xs text-ink-mute">Дополнительно</dt>
                         <dd>{[i.preStretch && "Предрастяжка", i.overgrip && "Овергрип", i.stencil && "Логотип на струнах"].filter(Boolean).join(" · ") || "—"}</dd>

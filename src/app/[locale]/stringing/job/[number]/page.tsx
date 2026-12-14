@@ -86,7 +86,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/[loc
                         {i.quantity > 1 && `${i.quantity} × `}
                         {racketName(i.racketBrand, i.racketModel)}
                       </p>
-                      <p className="mt-1 text-sm text-ink-soft">{setupSummary(i, t.modeOwn)}</p>
+                      <p className="mt-1 text-sm text-ink-soft">{setupSummary(i, t.modeOwn, t.modeAdvice)}</p>
                       <p className="mt-1 text-sm text-ink-mute">
                         {[i.mode === "hybrid" && t.modeHybrid, i.preStretch && t.preStretch, i.overgrip && t.overgripExtra, i.stencil && t.stencilExtra].filter(Boolean).join(" · ")}
                       </p>

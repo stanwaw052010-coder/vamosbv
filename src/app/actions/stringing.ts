@@ -7,14 +7,15 @@ import { createStringingJob } from "@/lib/stringing/server";
 import { MAX_RACKETS, TENSION_MAX, TENSION_MIN } from "@/lib/stringing/shared";
 
 const text = (max: number) => z.string().trim().max(max);
-const tension = z.number().min(TENSION_MIN).max(TENSION_MAX);
+// 0 = to be agreed with the stringer (quick booking); otherwise within the machine's range.
+const tension = z.number().min(0).max(TENSION_MAX);
 
 const itemSchema = z
   .object({
-    racketBrand: text(40).min(1),
+    racketBrand: text(40),
     racketModel: text(80).min(1),
     quantity: z.number().int().min(1).max(MAX_RACKETS),
-    mode: z.enum(["catalog", "hybrid", "own"]),
+    mode: z.enum(["catalog", "hybrid", "own", "advice"]),
     mainsId: z.number().int().positive().nullable(),
     crossesId: z.number().int().positive().nullable(),
     ownString: text(120).nullable(),
@@ -27,7 +28,8 @@ const itemSchema = z
     notes: text(500).nullable(),
   })
   .superRefine((v, ctx) => {
-    if (v.mode !== "own" && !v.mainsId) ctx.addIssue({ code: "custom", path: ["mainsId"], message: "string" });
+    if ((v.mode === "catalog" || v.mode === "hybrid") && !v.mainsId) ctx.addIssue({ code: "custom", path: ["mainsId"], message: "string" });
+    if (v.mode !== "advice" && (v.tensionMains < TENSION_MIN || v.tensionCrosses < TENSION_MIN)) ctx.addIssue({ code: "custom", path: ["tensionMains"], message: "tension" });
     if (v.mode === "hybrid" && !v.crossesId) ctx.addIssue({ code: "custom", path: ["crossesId"], message: "string" });
     if (v.mode === "own" && !v.ownString) ctx.addIssue({ code: "custom", path: ["ownString"], message: "own" });
   });

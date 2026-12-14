@@ -324,7 +324,8 @@ export type StringingItem = {
   racketBrand: string;
   racketModel: string;
   quantity: number;
-  mode: "catalog" | "hybrid" | "own";
+  /** "advice": quick booking: the string and tension are agreed with the stringer (no string or tension yet; tensions are 0). */
+  mode: "catalog" | "hybrid" | "own" | "advice";
   /** Mains string (also used for the crosses unless the job is a hybrid). Null when the customer brings their own. */
   mains: StringChoice | null;
   crosses: StringChoice | null;

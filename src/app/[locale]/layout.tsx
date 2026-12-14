@@ -13,6 +13,7 @@ import { site } from "@/config/site";
 import { Providers } from "@/components/layout/Providers";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { QuickBooking } from "@/components/stringing/QuickBooking";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { MobileNav } from "@/components/layout/MobileNav";
@@ -65,6 +66,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           </main>
           <Footer locale={locale} categories={categories} nav={nav} />
           <CartDrawer />
+          <QuickBooking />
           <SearchOverlay />
           <MobileNav categories={categories} nav={nav} />
           <CompareTray />

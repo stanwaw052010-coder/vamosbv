@@ -136,7 +136,7 @@ function jobTable(j: StringingJob, locale: Locale, d: ReturnType<typeof getDicti
   const rows = j.items
     .map((i) => {
       const racket = `${i.quantity} × ${esc(racketName(i.racketBrand, i.racketModel))}`;
-      const setup = esc(setupSummary(i, t.modeOwn));
+      const setup = esc(setupSummary(i, t.modeOwn, t.modeAdvice));
       return `<tr><td style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px">${racket}<br><span style="color:#6b7d72;font-size:13px">${setup}</span></td>
 <td align="right" valign="top" style="padding:8px 0;border-bottom:1px solid #ebe8dc;font-size:14px;white-space:nowrap">${money(i.unitPrice * i.quantity, locale)}</td></tr>`;
     })
@@ -164,7 +164,7 @@ ${jobTable(j, locale, d)}
 <p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#6b7d72">${esc(fmt(d.email.stringingPriceNote, { total: money(j.total, locale) }))}</p>
 ${button(stringingJobUrl(j), d.email.stringingView)}`;
   const text = `${fmt(d.email.stringingIntro, { name: first })}\n${fmt(d.email.stringingNumberNote, { number: j.number })}\n\n${j.items
-    .map((i) => `${i.quantity} x ${racketName(i.racketBrand, i.racketModel)} — ${setupSummary(i, d.stringing.modeOwn)}`)
+    .map((i) => `${i.quantity} x ${racketName(i.racketBrand, i.racketModel)} — ${setupSummary(i, d.stringing.modeOwn, d.stringing.modeAdvice)}`)
     .join("\n")}\n${fmt(d.email.stringingPriceNote, { total: money(j.total, locale) })}${hasStringOnRequest(j.items) ? `\n${d.stringing.plusStringNote}` : ""}\n\n${where}\n${stringingJobUrl(j)}`;
   return { subject: fmt(d.email.stringingSubject, { number: j.number }), html: await layout(body, d), text };
 }

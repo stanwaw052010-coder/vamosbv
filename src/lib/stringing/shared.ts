@@ -65,7 +65,7 @@ export type ItemInput = {
   racketBrand: string;
   racketModel: string;
   quantity: number;
-  mode: "catalog" | "hybrid" | "own";
+  mode: "catalog" | "hybrid" | "own" | "advice";
   mainsId: number | null;
   crossesId: number | null;
   ownString: string | null;
@@ -106,13 +106,15 @@ export function priceBooking(
     const lines: StringingLine[] = [];
     let mains: StringOption | undefined;
     let crosses: StringOption | undefined;
-    if (it.mode !== "own") {
+    if (it.mode === "catalog" || it.mode === "hybrid") {
       mains = it.mainsId ? strings.get(it.mainsId) : undefined;
       crosses = it.mode === "hybrid" && it.crossesId ? strings.get(it.crossesId) : undefined;
       if (!mains || (it.mode === "hybrid" && !crosses)) return { ok: false, error: "string" };
       if (!mains.available || (crosses && !crosses.available)) return { ok: false, error: "unavailable" };
     }
     lines.push({ kind: "labour", amount: it.mode === "own" ? cfg.ownStringLabour : cfg.labour });
+    // Quick booking: the string is chosen with the stringer, so its price is confirmed later.
+    if (it.mode === "advice") lines.push({ kind: "string", amount: 0, onRequest: true });
     // A hybrid uses half a set of each string.
     if (mains) {
       if (mains.priceOnRequest || crosses?.priceOnRequest) lines.push({ kind: "string", amount: 0, onRequest: true });
@@ -136,8 +138,8 @@ export function priceBooking(
       mains: snap(mains),
       crosses: it.mode === "hybrid" ? snap(crosses) : null,
       ownString: it.mode === "own" ? it.ownString : null,
-      tensionMains: roundTension(it.tensionMains),
-      tensionCrosses: roundTension(it.tensionCrosses),
+      tensionMains: it.mode === "advice" ? 0 : roundTension(it.tensionMains),
+      tensionCrosses: it.mode === "advice" ? 0 : roundTension(it.tensionCrosses),
       unit: it.unit,
       preStretch: it.preStretch,
       overgrip: it.overgrip,
@@ -168,7 +170,8 @@ export function racketName(brand: string, model: string) {
   return lower === lb || lower.startsWith(`${lb} `) ? m : `${b} ${m}`.trim();
 }
 
-export function setupSummary(item: Pick<StringingItem, "mode" | "mains" | "crosses" | "ownString" | "tensionMains" | "tensionCrosses" | "unit">, ownLabel: string) {
+export function setupSummary(item: Pick<StringingItem, "mode" | "mains" | "crosses" | "ownString" | "tensionMains" | "tensionCrosses" | "unit">, ownLabel: string, adviceLabel = "") {
+  if (item.mode === "advice") return adviceLabel;
   const strings =
     item.mode === "own" ? `${ownLabel}${item.ownString ? `: ${item.ownString}` : ""}` : item.mode === "hybrid" ? `${item.mains?.name} / ${item.crosses?.name}` : (item.mains?.name ?? "");
   return `${strings} · ${tensionLabel(item.tensionMains, item.tensionCrosses, item.unit)}`;

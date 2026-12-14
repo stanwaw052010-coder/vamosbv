@@ -116,10 +116,13 @@ type UIState = {
   cartOpen: boolean;
   searchOpen: boolean;
   menuOpen: boolean;
+  /** Quick restring booking dialog (mounted in the layout when stringing is on). */
+  quickBookOpen: boolean;
   toasts: Toast[];
   setCartOpen: (v: boolean) => void;
   setSearchOpen: (v: boolean) => void;
   setMenuOpen: (v: boolean) => void;
+  setQuickBookOpen: (v: boolean) => void;
   toast: (t: Omit<Toast, "id">) => void;
   dismiss: (id: number) => void;
 };
@@ -128,10 +131,12 @@ export const useUI = create<UIState>()((set, get) => ({
   cartOpen: false,
   searchOpen: false,
   menuOpen: false,
+  quickBookOpen: false,
   toasts: [],
   setCartOpen: (cartOpen) => set({ cartOpen }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   setMenuOpen: (menuOpen) => set({ menuOpen }),
+  setQuickBookOpen: (quickBookOpen) => set({ quickBookOpen }),
   toast: (t) => {
     const id = ++toastId;
     set({ toasts: [...get().toasts.slice(-2), { ...t, id }] });

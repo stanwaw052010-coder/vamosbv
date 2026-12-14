@@ -118,7 +118,7 @@ export default async function StringingAdmin({ searchParams }: PageProps<"/admin
                           <span className="font-medium">{i.quantity > 1 && `${i.quantity}× `}{racketName(i.racketBrand, i.racketModel)}</span>
                           <span className="text-ink-mute">
                             {" — "}
-                            {i.mode === "own" ? `своя: ${i.ownString}` : i.mode === "hybrid" ? `${i.mains?.name} / ${i.crosses?.name}` : i.mains?.name}
+                            {i.mode === "advice" ? "подобрать с клиентом" : i.mode === "own" ? `своя: ${i.ownString}` : i.mode === "hybrid" ? `${i.mains?.name} / ${i.crosses?.name}` : i.mains?.name}
                             {" · "}
                             {i.tensionMains === i.tensionCrosses ? `${i.tensionMains} кг` : `${i.tensionMains}/${i.tensionCrosses} кг`}
                             {i.unit === "lbs" && ` (${kgToLbs(i.tensionMains)} lbs)`}

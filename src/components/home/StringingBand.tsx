@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { lp } from "@/lib/i18n/paths";
 import { Reveal } from "@/components/ui/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
+import { QuickBookTrigger } from "@/components/stringing/QuickBooking";
 import { MachinePhoto } from "@/components/stringing/parts";
 
 /** Home page: the stringing service and the racket finder. */
@@ -26,9 +27,7 @@ export function StringingBand({ d, locale, enabled }: { d: Dictionary; locale: L
               <p className="mt-5 max-w-md text-chalk/80">{h.stringingText}</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 {enabled && (
-                  <ButtonLink href={lp(locale, "/stringing/book")} variant="accent" arrow>
-                    {h.stringingCta}
-                  </ButtonLink>
+                  <QuickBookTrigger size="md">{h.stringingCta}</QuickBookTrigger>
                 )}
                 <ButtonLink href={lp(locale, "/stringing/string-finder")} variant="outline-light">
                   {h.stringingFinder}

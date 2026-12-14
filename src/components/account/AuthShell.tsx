@@ -11,7 +11,8 @@ export function AuthShell({ d, title, text, children }: { d: Dictionary; title: 
           src="/home/spotlight-pure-drive.webp"
           alt=""
           fill
-          sizes="50vw"
+          sizes="(min-width: 1024px) 50vw, 1px"
+          quality={90}
           className="object-cover object-[50%_30%]"
           priority
         />

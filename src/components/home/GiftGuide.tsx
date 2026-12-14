@@ -8,6 +8,7 @@ import { lp } from "@/lib/i18n/paths";
 import type { ProductSummary } from "@/lib/catalog/types";
 import type { Festive } from "@/lib/festive";
 import { Reveal } from "@/components/ui/Reveal";
+import { QuickBookLink } from "@/components/stringing/QuickBooking";
 
 /** Brands of a category, most products first: "Babolat, Wilson, HEAD and Yonex" style, joined per locale. */
 function brandList(products: ProductSummary[], locale: Locale, max = 4) {
@@ -32,13 +33,16 @@ function Flakes() {
   );
 }
 
+const cta = "inline-flex items-center gap-1.5 font-medium text-optic after:absolute after:inset-0 after:content-['']";
+const arrow = "h-4 w-4 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5";
+
 /** New Year home section: what to give a tennis player, with the store's own photos. */
 export function GiftGuide({ d, locale, festive, products, stringing }: { d: Dictionary; locale: Locale; festive: NonNullable<Festive>; products: ProductSummary[]; stringing: boolean }) {
   const f = d.festive;
   const rackets = products.filter((p) => p.topCategorySlug === "rackets");
   const strings = products.filter((p) => p.topCategorySlug === "strings-grips");
   const cards = [
-    rackets.length > 0 && { key: "racket", image: "/home/spotlight-pure-drive.webp", pos: "50% 30%", href: "/shop/rackets", extra: { href: "/racket-finder", label: d.home.racketFinderCta }, ...f.gifts.racket, text: withBrands(f.gifts.racket.text, brandList(rackets, locale)) },
+    rackets.length > 0 && { key: "racket", image: "/home/gift-racket.webp", pos: "50% 50%", href: "/shop/rackets", extra: { href: "/racket-finder", label: d.home.racketFinderCta }, ...f.gifts.racket, text: withBrands(f.gifts.racket.text, brandList(rackets, locale)) },
     strings.length > 0 && { key: "string", image: "/home/strings-reels.webp", pos: "50% 50%", href: "/shop/strings-grips", extra: { href: "/stringing/string-finder", label: d.nav.stringFinder }, ...f.gifts.string, text: withBrands(f.gifts.string.text, brandList(strings, locale)) },
     stringing && { key: "stringing", image: "/home/wilson-baiardo-l.webp", pos: "50% 50%", href: "/stringing/book", extra: null, ...f.gifts.stringing, plate: true },
   ].filter(Boolean) as { key: string; image: string; pos: string; href: string; extra: { href: string; label: string } | null; title: string; text: string; cta: string; plate?: boolean }[];
@@ -63,7 +67,8 @@ export function GiftGuide({ d, locale, festive, products, stringing }: { d: Dict
                   src={c.image}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 90vw"
+                  sizes="(min-width: 1536px) 480px, (min-width: 1024px) 32vw, (min-width: 640px) 46vw, 92vw"
+                  quality={90}
                   className={`${c.plate ? "object-contain p-6" : "object-cover"} transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]`}
                   style={{ objectPosition: c.pos }}
                 />
@@ -82,10 +87,18 @@ export function GiftGuide({ d, locale, festive, products, stringing }: { d: Dict
                 <h3 className="text-xl font-medium">{c.title}</h3>
                 <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-chalk/75">{c.text}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                  <Link href={lp(locale, c.href)} className="inline-flex items-center gap-1.5 font-medium text-optic after:absolute after:inset-0 after:content-['']">
-                    {c.cta}
-                    <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </Link>
+                  {c.key === "stringing" ? (
+                    // Opens the two-click booking right here.
+                    <QuickBookLink className={cta}>
+                      {c.cta}
+                      <ArrowUpRight className={arrow} />
+                    </QuickBookLink>
+                  ) : (
+                    <Link href={lp(locale, c.href)} className={cta}>
+                      {c.cta}
+                      <ArrowUpRight className={arrow} />
+                    </Link>
+                  )}
                   {c.extra && (
                     <Link href={lp(locale, c.extra.href)} className="relative z-10 text-chalk/70 underline decoration-chalk/30 underline-offset-4 transition-colors hover:text-chalk">
                       {c.extra.label}

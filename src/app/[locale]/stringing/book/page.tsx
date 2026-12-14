@@ -10,6 +10,7 @@ import { RACKET_BRANDS, TENSION_MAX, TENSION_MIN } from "@/lib/stringing/shared"
 import { PageIntro } from "@/components/lists/PageIntro";
 import { ButtonLink } from "@/components/ui/Button";
 import { BookingWizard } from "@/components/stringing/BookingWizard";
+import { QuickBookTrigger } from "@/components/stringing/QuickBooking";
 import { newDraft, OTHER_BRAND, type Draft } from "@/lib/stringing/draft";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/stringing/book">): Promise<Metadata> {
@@ -47,13 +48,12 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
         ...brandChoice(i.racketBrand),
         racketModel: i.racketModel,
         quantity: i.quantity,
-        mode: i.mode,
+        // A quick booking ("advice") has no string or tension yet: the form starts from its defaults.
+        mode: i.mode === "advice" ? "catalog" : i.mode,
         mainsId: i.mains?.productId != null && offered.has(i.mains.productId) ? i.mains.productId : null,
         crossesId: i.crosses?.productId != null && offered.has(i.crosses.productId) ? i.crosses.productId : null,
         ownString: i.ownString,
-        tensionMains: i.tensionMains,
-        tensionCrosses: i.tensionCrosses,
-        sameCrosses: i.tensionMains === i.tensionCrosses,
+        ...(i.mode === "advice" ? {} : { tensionMains: i.tensionMains, tensionCrosses: i.tensionCrosses, sameCrosses: i.tensionMains === i.tensionCrosses }),
         unit: i.unit,
         preStretch: i.preStretch,
         overgrip: i.overgrip,
@@ -81,6 +81,15 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
         crumbs={[{ label: d.product.home, href: href("/") }, { label: t.title, href: href("/stringing") }, { label: t.bookTitle }]}
       />
       <div className="container-x">
+        {cfg.enabled && cfg.dropOff.inStore && initial.length === 0 && (
+          // The short way: two clicks, string and tension agreed with the stringer.
+          <div className="mb-8 flex flex-col gap-3 rounded-[12px] border border-line bg-paper px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-ink-soft">{d.quick.banner}</p>
+            <QuickBookTrigger variant="outline" size="sm" arrow={false} className="self-start sm:self-auto">
+              {d.quick.bannerCta}
+            </QuickBookTrigger>
+          </div>
+        )}
         {cfg.enabled ? (
           <BookingWizard
             strings={strings}

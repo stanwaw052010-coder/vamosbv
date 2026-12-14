@@ -126,7 +126,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           ],
         })}
       />
-      <Hero festive={festive} />
+      <Hero festive={festive} stringing={stringing.enabled} />
       {festive && <GiftGuide d={d} locale={locale} festive={festive} products={preferReal(all)} stringing={stringing.enabled} />}
       <Values d={d} />
       <CategoryBento categories={categories} d={d} locale={locale} />

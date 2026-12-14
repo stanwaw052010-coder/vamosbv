@@ -101,6 +101,15 @@ The store is also a stringing workshop. Customers book a restring online; nothin
 
 Booking links appear in the header, mobile menu, footer, homepage, and on racket and string product pages (pre-filled).
 
+### Quick booking (two clicks)
+
+The homepage hero button **“Book a restring”**, the stringing page, the homepage stringing band and the New Year gift card open a short booking dialog instead of the 5-step form (the full form stays one link away, and is still where a racket can be sent by post):
+
+- **Signed-in customer with an earlier booking:** “Same as last time” is preselected, with name, phone and email filled in. Click the button, then *Book*: two clicks. The set-up is re-priced with today's catalogue and prices; if a string from that booking is no longer offered, the option is not shown.
+- **Everyone else:** racket (optional), how many, wishes, and name/phone/email. The booking is saved with the set-up **“string and tension to be agreed with the stringer”**: labour per racket, string on request, no tension yet. The admin job page and the printed racket tickets show *Подобрать с клиентом* / *по согласованию*.
+
+Quick bookings are drop-off and collection at the shop, without express. They use the same server checks, rate limit, emails and admin flow as the full form. If drop-off at the shop is switched off in Settings, the dialog sends customers to the full form.
+
 **How the price is built:** labour per racket (or labour with the customer's own string) + the string's *stringing price* + extras (overgrip, logo stencil, express) + return by post. The server re-prices every booking; the browser total is only a preview. Tensions are stored in kg (0.1 kg steps) and shown in kg and lbs.
 
 **Which strings can be booked:** every active product in the *Strings* category. The per-racket price is the product's **Stringing price** field, else the price of a `set` variant. Without either, the string is offered as **“string price on request”**: the booking total leaves it out and says so (form, status page, emails), and the admin sees “+ string price” and enters the final amount when recording the payment. A priced string that is out of stock is shown but cannot be selected.

@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUpRight, Snowflake } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { ButtonLink } from "@/components/ui/Button";
 import { RacketModel } from "./RacketModel";
+import { QuickBookTrigger } from "@/components/stringing/QuickBooking";
 import { Snowfall } from "@/components/festive/Snowfall";
 import type { Festive } from "@/lib/festive";
 import { cn } from "@/lib/cn";
@@ -81,7 +82,7 @@ function CourtLines() {
   );
 }
 
-export function Hero({ festive = null }: { festive?: Festive }) {
+export function Hero({ festive = null, stringing = false }: { festive?: Festive; stringing?: boolean }) {
   const { d, href } = useI18n();
   const reduce = useReducedMotion();
   // Snow starts after hydration, never with reduced motion, and stays off once the visitor turns it off.
@@ -148,12 +149,24 @@ export function Hero({ festive = null }: { festive?: Festive }) {
             {d.home.heroText}
           </motion.p>
           <motion.div className="mt-10 flex flex-wrap gap-3" initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.9, ease }}>
-            <ButtonLink href={href("/shop")} variant="accent" size="lg" arrow>
-              {d.home.heroCta}
-            </ButtonLink>
-            <ButtonLink href={href("/shop?sort=newest")} variant="outline-light" size="lg">
-              {d.home.heroCtaAlt}
-            </ButtonLink>
+            {/* Stringing on: booking a restring is the first action (two clicks: this, then "Book"). */}
+            {stringing ? (
+              <>
+                <QuickBookTrigger />
+                <ButtonLink href={href("/shop")} variant="outline-light" size="lg">
+                  {d.home.heroCta}
+                </ButtonLink>
+              </>
+            ) : (
+              <>
+                <ButtonLink href={href("/shop")} variant="accent" size="lg" arrow>
+                  {d.home.heroCta}
+                </ButtonLink>
+                <ButtonLink href={href("/shop?sort=newest")} variant="outline-light" size="lg">
+                  {d.home.heroCtaAlt}
+                </ButtonLink>
+              </>
+            )}
           </motion.div>
         </motion.div>
 

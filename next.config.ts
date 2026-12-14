@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     // Photos uploaded in the admin when Vercel Blob is connected.
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/uploads/**" }],
     formats: ["image/avif", "image/webp"],
+    // 75 is the default; 90 for the large editorial photos (home gift cards, sign-in panel).
+    qualities: [75, 90],
   },
   experimental: {
     globalNotFound: true,

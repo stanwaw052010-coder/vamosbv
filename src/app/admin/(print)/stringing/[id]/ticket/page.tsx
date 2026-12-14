@@ -48,7 +48,7 @@ export default async function Ticket({ params }: PageProps<"/admin/stringing/[id
               <tbody>
                 <tr className="border-t border-ink/15">
                   <th className="w-24 py-1.5 text-left font-normal text-ink-mute">{i.mode === "hybrid" ? "Продольные" : "Струна"}</th>
-                  <td className="py-1.5 font-medium">{i.mode === "own" ? `СВОЯ: ${i.ownString}` : withGauge(i.mains)}</td>
+                  <td className="py-1.5 font-medium">{i.mode === "advice" ? "ПОДОБРАТЬ С КЛИЕНТОМ" : i.mode === "own" ? `СВОЯ: ${i.ownString}` : withGauge(i.mains)}</td>
                 </tr>
                 {i.mode === "hybrid" && (
                   <tr className="border-t border-ink/15">
@@ -58,7 +58,7 @@ export default async function Ticket({ params }: PageProps<"/admin/stringing/[id
                 )}
                 <tr className="border-t border-ink/15">
                   <th className="py-1.5 text-left font-normal text-ink-mute">Натяжение</th>
-                  <td className="py-1.5 text-base font-semibold tabular">{i.tensionMains === i.tensionCrosses ? t(i.tensionMains) : `Прод. ${t(i.tensionMains)} · Попер. ${t(i.tensionCrosses)}`}</td>
+                  <td className="py-1.5 text-base font-semibold tabular">{i.mode === "advice" ? "по согласованию" : i.tensionMains === i.tensionCrosses ? t(i.tensionMains) : `Прод. ${t(i.tensionMains)} · Попер. ${t(i.tensionCrosses)}`}</td>
                 </tr>
                 <tr className="border-t border-ink/15">
                   <th className="py-1.5 text-left font-normal text-ink-mute">Дополнительно</th>

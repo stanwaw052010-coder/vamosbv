@@ -44,7 +44,7 @@ export default async function AccountStringingPage({ params }: PageProps<"/[loca
                       </span>
                     </p>
                     <p className="mt-1 truncate text-sm text-ink-soft">
-                      {j.items.map((i) => `${racketName(i.racketBrand, i.racketModel)} — ${setupSummary(i, t.modeOwn)}`).join(" · ")}
+                      {j.items.map((i) => `${racketName(i.racketBrand, i.racketModel)} — ${setupSummary(i, t.modeOwn, t.modeAdvice)}`).join(" · ")}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-mute">
                       {formatDate(j.createdAt, locale)} · {plural(j.rackets, t.racketsCount)}

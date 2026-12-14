@@ -337,7 +337,7 @@ export function BookingWizard(p: WizardProps) {
                     {x.quantity > 1 && `${x.quantity} × `}
                     {racketName(brand, x.racketModel) || fmt(t.racketN, { n: i + 1 })}
                   </span>
-                  {ready && q && <span className="block text-ink-mute">{setupSummary({ ...q }, t.modeOwn)}</span>}
+                  {ready && q && <span className="block text-ink-mute">{setupSummary({ ...q }, t.modeOwn, t.modeAdvice)}</span>}
                 </span>
                 {ready && q && <span className="shrink-0 tabular">{money(q.unitPrice * q.quantity)}</span>}
               </div>
