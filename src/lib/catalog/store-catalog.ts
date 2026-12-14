@@ -228,11 +228,13 @@ export const storeProducts: StoreProduct[] = [
     images: img("tecnifibre-x-one-biphase-130"), match: ["xonebiphase130", "xone130"],
   },
   {
+    // Sharper photo sent later (reel on black, put on white); new file name so caches drop the old one.
     slug: "wilson-sensation-comfort-130", sku: "WILSON-SENSATION-COMFORT-130", name: "Wilson Sensation Comfort 1.30", brand: "wilson", category: "strings",
     specs: { productType: "string", material: "multifilament", gauge: "1.30", colorFamily: "white" },
     colorName: "Natural", colorHex: "#ece8d2", reelMetres: 200,
     facts: { labelWords: "Comfort" },
-    images: img("wilson-sensation-comfort-130"), match: ["sensationcomfort130", "sensation130"],
+    images: img("wilson-sensation-comfort-130-v2"), match: ["sensationcomfort130", "sensation130"],
+    before: { images: img("wilson-sensation-comfort-130") },
   },
 ];
 
