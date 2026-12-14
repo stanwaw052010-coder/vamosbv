@@ -854,6 +854,23 @@ const de: Dictionary = {
     findRacket: "Meine Schläger zeigen",
   },
   toast: { addedToCart: "Zum Warenkorb hinzugefügt", view: "Ansehen" },
+  festive: {
+    before: "Frohe Festtage!",
+    countdown: pl({"one": "noch 1 Tag bis {year}", "other": "noch {n} Tage bis {year}"}),
+    after: "Frohes neues Jahr {year}!",
+    snowOff: "Schnee aus",
+    snowOn: "Schnee an",
+    giftsEyebrow: "Neujahr {year}",
+    giftsTitle: "Geschenke für Tennisspieler",
+    giftsText: "Ein Schläger, eine Saite oder eine frische Bespannung: etwas, das die ganze Saison auf dem Platz zum Einsatz kommt.",
+    gifts: {
+      racket: { title: "Ein neuer Schläger", text: "{brands}. Der Schläger-Finder hilft, einen passend zu Niveau und Spielstil zu wählen.", cta: "Schläger ansehen" },
+      string: { title: "Eine Saite", text: "{brands}. Der Saiten-Finder schlägt eine passende vor.", cta: "Saiten ansehen" },
+      stringing: { title: "Eine frische Bespannung", text: "Auf unserer Wilson Baiardo L, mit Saite und Spannung nach Wahl.", cta: "Bespannung buchen" },
+    },
+    help: "Unsicher, was passt?",
+    helpLink: "Schreiben Sie uns",
+  },
 };
 
 export default de;

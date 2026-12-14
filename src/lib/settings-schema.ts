@@ -72,7 +72,10 @@ export type StringingConfig = {
   instructions: LocalizedText | null;
 };
 
-export type Settings = { store: StoreInfo; shipping: ShippingConfig; policies: Policies; stringing: StringingConfig };
+/** Seasonal look of the storefront. "auto" = New Year look from 1 December to 10 January (Brussels time). */
+export type FestiveConfig = { newYear: "auto" | "on" | "off" };
+
+export type Settings = { store: StoreInfo; shipping: ShippingConfig; policies: Policies; stringing: StringingConfig; festive: FestiveConfig };
 
 /** The store's public email address (given by the store). Shown on the site and used as the reply address of emails. */
 export const STORE_EMAIL = "vamos.bv@gmail.com";
@@ -172,4 +175,5 @@ export const defaultSettings: Settings = {
     returnByPost: { enabled: true, price: 895 },
     instructions: null,
   },
+  festive: { newYear: "auto" },
 };

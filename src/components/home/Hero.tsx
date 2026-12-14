@@ -1,11 +1,43 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Snowflake } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { ButtonLink } from "@/components/ui/Button";
 import { RacketModel } from "./RacketModel";
+import { Snowfall } from "@/components/festive/Snowfall";
+import type { Festive } from "@/lib/festive";
+import { cn } from "@/lib/cn";
+
+const SNOW_KEY = "vamos:snow";
+
+/** New Year greeting with the countdown, and the visitor's own snow switch (remembered on this device). */
+function FestiveBadge({ festive, snow, onToggle, canSnow }: { festive: NonNullable<Festive>; snow: boolean; onToggle: () => void; canSnow: boolean }) {
+  const { d, fmt, plural } = useI18n();
+  const f = d.festive;
+  const text = festive.phase === "before" ? `${fmt(f.before, { year: festive.year })} · ${plural(festive.days, f.countdown, { year: festive.year })}` : fmt(f.after, { year: festive.year });
+  return (
+    <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-chalk/15 bg-chalk/[0.06] py-1 pl-3.5 pr-1 text-[0.8125rem] text-chalk/90 backdrop-blur-sm">
+      <Snowflake className="h-4 w-4 shrink-0 text-optic" strokeWidth={1.8} aria-hidden />
+      <span className="truncate">{text}</span>
+      {canSnow ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-pressed={snow}
+          aria-label={snow ? f.snowOff : f.snowOn}
+          title={snow ? f.snowOff : f.snowOn}
+          className={cn("inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors", snow ? "border-optic bg-optic text-court-950" : "border-chalk/25 text-chalk/70 hover:border-chalk/60")}
+        >
+          <Snowflake className="h-3.5 w-3.5" strokeWidth={2} />
+        </button>
+      ) : (
+        <span className="w-2" />
+      )}
+    </span>
+  );
+}
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -49,9 +81,19 @@ function CourtLines() {
   );
 }
 
-export function Hero() {
+export function Hero({ festive = null }: { festive?: Festive }) {
   const { d, href } = useI18n();
   const reduce = useReducedMotion();
+  // Snow starts after hydration, never with reduced motion, and stays off once the visitor turns it off.
+  const [snow, setSnow] = useState(false);
+  useEffect(() => {
+    if (festive && !reduce) setSnow(localStorage.getItem(SNOW_KEY) !== "off");
+  }, [festive, reduce]);
+  const toggleSnow = () =>
+    setSnow((on) => {
+      localStorage.setItem(SNOW_KEY, on ? "off" : "on");
+      return !on;
+    });
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const racketY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
@@ -75,7 +117,12 @@ export function Hero() {
       <div className="grain absolute inset-0 -z-10" aria-hidden />
 
       <div className="container-x relative grid min-h-[max(40rem,min(100svh,64rem))] items-center gap-6 pb-28 pt-[calc(var(--header-h)+3rem)] lg:grid-cols-12 lg:pb-24">
-        <motion.div style={{ y: textY, opacity: fade }} className="relative z-10 lg:col-span-7">
+        <motion.div style={{ y: textY, opacity: fade }} className="relative z-30 lg:col-span-7">
+          {festive && (
+            <motion.div className="mb-7" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1, ease }}>
+              <FestiveBadge festive={festive} snow={snow} onToggle={toggleSnow} canSnow={!reduce} />
+            </motion.div>
+          )}
           <motion.p className="t-eyebrow flex items-center gap-3 text-chalk/70" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2, ease }}>
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-optic opacity-60 motion-reduce:hidden" />
@@ -123,6 +170,8 @@ export function Hero() {
           </motion.div>
         </div>
       </div>
+
+      {festive && snow && <Snowfall className="pointer-events-none absolute inset-0 z-20 h-full w-full" />}
 
       <motion.div style={{ opacity: fade }} className="container-x absolute inset-x-0 bottom-7 hidden items-center gap-3 text-chalk/50 lg:flex">
         <span className="relative inline-flex h-9 w-5 justify-center rounded-full border border-chalk/30">

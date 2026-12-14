@@ -341,7 +341,17 @@
   }
 }
 
+/* New Year garland under the header (components/festive/Garland.tsx). */
+@keyframes bulb-twinkle {
+  0%, 100% { opacity: 0.55; filter: none; }
+  50% { opacity: 1; filter: drop-shadow(0 0 3px var(--bulb)) drop-shadow(0 0 6px var(--bulb)); }
+}
+.garland-bulb {
+  animation: bulb-twinkle 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .garland-bulb { opacity: 1; }
   *,
   *::before,
   *::after {

@@ -842,6 +842,23 @@ const en = {
     addedToCart: "Added to your bag",
     view: "View",
   },
+  festive: {
+    before: "Happy holidays!",
+    countdown: pl({"one": "1 day to {year}", "other": "{n} days to {year}"}),
+    after: "Happy New Year {year}!",
+    snowOff: "Turn snow off",
+    snowOn: "Turn snow on",
+    giftsEyebrow: "New Year {year}",
+    giftsTitle: "Gifts for a tennis player",
+    giftsText: "A racket, a string or a fresh restring: something they will use on court all season.",
+    gifts: {
+      racket: { title: "A new racket", text: "{brands}. The racket finder helps pick one for their level and style.", cta: "Shop rackets" },
+      string: { title: "A string", text: "{brands}. The string finder suggests one that suits.", cta: "Shop strings" },
+      stringing: { title: "A fresh restring", text: "On our Wilson Baiardo L, with the string and tension of their choice.", cta: "Book a restring" },
+    },
+    help: "Not sure what to choose?",
+    helpLink: "Write to us",
+  },
 };
 
 export default en;

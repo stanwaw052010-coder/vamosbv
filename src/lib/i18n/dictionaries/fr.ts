@@ -849,6 +849,23 @@ const fr: Dictionary = {
     findRacket: "Voir mes raquettes",
   },
   toast: { addedToCart: "Ajouté à votre panier", view: "Voir" },
+  festive: {
+    before: "Joyeuses fêtes !",
+    countdown: pl({"one": "plus qu’1 jour avant {year}", "other": "plus que {n} jours avant {year}"}),
+    after: "Bonne année {year} !",
+    snowOff: "Désactiver la neige",
+    snowOn: "Activer la neige",
+    giftsEyebrow: "Nouvel An {year}",
+    giftsTitle: "Cadeaux pour un joueur de tennis",
+    giftsText: "Une raquette, un cordage ou un recordage tout frais : de quoi jouer toute la saison.",
+    gifts: {
+      racket: { title: "Une nouvelle raquette", text: "{brands}. Le guide raquette aide à choisir selon le niveau et le style de jeu.", cta: "Voir les raquettes" },
+      string: { title: "Un cordage", text: "{brands}. Le guide cordage en propose un adapté.", cta: "Voir les cordages" },
+      stringing: { title: "Un recordage tout frais", text: "Sur notre machine Wilson Baiardo L, avec le cordage et la tension de leur choix.", cta: "Réserver un cordage" },
+    },
+    help: "Vous hésitez ?",
+    helpLink: "Écrivez-nous",
+  },
 };
 
 export default fr;

@@ -8,6 +8,8 @@ import { alternates, absolute, jsonLd } from "@/lib/seo";
 import type { ProductSummary } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
 import { Hero } from "@/components/home/Hero";
+import { GiftGuide } from "@/components/home/GiftGuide";
+import { festiveState } from "@/lib/festive";
 import { Values } from "@/components/home/Values";
 import { CategoryBento } from "@/components/home/CategoryBento";
 import { ProductTabs } from "@/components/home/ProductTabs";
@@ -89,7 +91,8 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   const brandCounts = new Set(preferReal(all).map((p) => p.brandSlug));
   const brands = (await getBrands()).filter((b) => brandCounts.has(b.slug));
-  const { store, stringing } = await getSettings();
+  const { store, stringing, festive: festiveCfg } = await getSettings();
+  const festive = festiveState(festiveCfg.newYear);
   // Demo articles (drawn covers) give way once the store has its own products; its own articles show.
   const posts = (hasReal ? (await getPosts(locale)).filter((p) => !p.isDemo) : await getPosts(locale)).slice(0, 3);
   const categories = await getCategoryTree(locale);
@@ -123,7 +126,8 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           ],
         })}
       />
-      <Hero />
+      <Hero festive={festive} />
+      {festive && <GiftGuide d={d} locale={locale} festive={festive} products={preferReal(all)} stringing={stringing.enabled} />}
       <Values d={d} />
       <CategoryBento categories={categories} d={d} locale={locale} />
       <StringingBand d={d} locale={locale} enabled={stringing.enabled} />

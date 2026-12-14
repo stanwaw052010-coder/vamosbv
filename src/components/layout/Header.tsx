@@ -8,13 +8,14 @@ import type { CategoryNode } from "@/lib/catalog/types";
 import { useI18n } from "@/lib/i18n/client";
 import { useCart, useUI, useWishlist, useHydrated } from "@/lib/store/client";
 import { Logo } from "@/components/brand/Logo";
+import { Garland } from "@/components/festive/Garland";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useSession } from "./Providers";
 import { cn } from "@/lib/cn";
 
 const PRIMARY = ["rackets", "strings-grips", "shoes", "apparel"];
 
-export function Header({ categories, nav, demoBar }: { categories: CategoryNode[]; nav: { sale: boolean; journal: boolean }; demoBar: string | null }) {
+export function Header({ categories, nav, demoBar, festive = false }: { categories: CategoryNode[]; nav: { sale: boolean; journal: boolean }; demoBar: string | null; festive?: boolean }) {
   const { d, href, locale } = useI18n();
   const pathname = usePathname();
   const overlayRoute = pathname === `/${locale}`;
@@ -69,7 +70,7 @@ export function Header({ categories, nav, demoBar }: { categories: CategoryNode[
         </div>
       )}
       <motion.header
-        className={cn("sticky top-0 z-40", overlayRoute && "-mb-[var(--header-h)]")}
+        className={cn("sticky top-0 z-40", overlayRoute && "-mb-[calc(var(--header-h)+1px)]")}
         animate={{ y: hidden ? "-100%" : "0%" }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         onMouseLeave={scheduleClose}
@@ -85,7 +86,7 @@ export function Header({ categories, nav, demoBar }: { categories: CategoryNode[
               <Menu className="h-5 w-5" strokeWidth={1.6} />
             </button>
             <Link href={href("/")} className="shrink-0 text-[1.2rem] sm:text-[1.45rem] lg:text-[1.3rem] xl:text-[1.45rem] max-lg:absolute max-lg:left-1/2 max-lg:-translate-x-1/2" aria-label="Vamos — home">
-              <Logo tone={tone} />
+              <Logo tone={tone} hat={festive} />
             </Link>
 
             <nav aria-label="Main" className="ml-3 hidden h-full items-center lg:flex xl:ml-8 xl:gap-1">
@@ -159,6 +160,8 @@ export function Header({ categories, nav, demoBar }: { categories: CategoryNode[
               </button>
             </div>
           </div>
+
+          {festive && <Garland tone={tone} />}
 
           <AnimatePresence>
             {megaOpen && (

@@ -839,6 +839,23 @@ const nl: Dictionary = {
     findRacket: "Toon mijn rackets",
   },
   toast: { addedToCart: "Toegevoegd aan je winkelmand", view: "Bekijk" },
+  festive: {
+    before: "Fijne feestdagen!",
+    countdown: pl({"one": "nog 1 dag tot {year}", "other": "nog {n} dagen tot {year}"}),
+    after: "Gelukkig nieuwjaar {year}!",
+    snowOff: "Sneeuw uit",
+    snowOn: "Sneeuw aan",
+    giftsEyebrow: "Nieuwjaar {year}",
+    giftsTitle: "Cadeaus voor een tennisser",
+    giftsText: "Een racket, een snaar of een verse bespanning: iets wat ze het hele seizoen op de baan gebruiken.",
+    gifts: {
+      racket: { title: "Een nieuw racket", text: "{brands}. De racketkeuzehulp helpt er een te kiezen voor niveau en speelstijl.", cta: "Bekijk rackets" },
+      string: { title: "Een snaar", text: "{brands}. De snarenkeuzehulp stelt er een voor die past.", cta: "Bekijk snaren" },
+      stringing: { title: "Een verse bespanning", text: "Op onze Wilson Baiardo L, met de snaar en spanning naar keuze.", cta: "Bespanning boeken" },
+    },
+    help: "Twijfel je?",
+    helpLink: "Stuur ons een bericht",
+  },
 };
 
 export default nl;

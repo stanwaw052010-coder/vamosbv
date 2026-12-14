@@ -15,6 +15,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
     shipping: { ...defaultSettings.shipping, ...((map.get("shipping") as object) ?? {}) },
     policies: { ...defaultSettings.policies, ...((map.get("policies") as object) ?? {}) },
     stringing: { ...defaultSettings.stringing, ...((map.get("stringing") as object) ?? {}) },
+    festive: { ...defaultSettings.festive, ...((map.get("festive") as object) ?? {}) },
   } as Settings;
 });
 

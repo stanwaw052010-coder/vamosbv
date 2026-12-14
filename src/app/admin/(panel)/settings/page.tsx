@@ -4,7 +4,8 @@ import { getSettings } from "@/lib/settings";
 import { fromCents } from "@/lib/admin/forms";
 import { AdminPage, Card, Flash, Label, ruText } from "@/components/admin/ui";
 import { Localized, Submit } from "@/components/admin/client";
-import { savePolicies, saveShipping, saveStoreInfo } from "@/app/admin/actions/settings";
+import { saveFestive, savePolicies, saveShipping, saveStoreInfo } from "@/app/admin/actions/settings";
+import { festiveState } from "@/lib/festive";
 import { saveStringingSettings } from "@/app/admin/actions/stringing";
 
 export const metadata: Metadata = { title: "Настройки" };
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: "Настройки" };
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   await requireAdminRole();
   const sp = await searchParams;
-  const { store, shipping, policies, stringing: st } = await getSettings();
+  const { store, shipping, policies, stringing: st, festive } = await getSettings();
+  const festiveNow = festiveState(festive.newYear);
   const price = (name: string, label: string, value: number, toggle?: { name: string; on: boolean }) => (
     <div>
       <Label htmlFor={`st-${name}`}>{label}</Label>
@@ -36,7 +38,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     <AdminPage title="Настройки" description="Данные магазина, доставка и юридические тексты. Здесь ничего не выдумано: пустые поля показываются на сайте как «будет указано магазином».">
       <Flash sp={sp} />
       <nav className="mb-6 flex flex-wrap gap-1.5 text-sm">
-        {[["#store", "Данные магазина"], ["#stringing", "Перетяжка"], ["#shipping", "Доставка"], ["#policies", "Правила"]].map(([h, l]) => (
+        {[["#store", "Данные магазина"], ["#festive", "Новый год"], ["#stringing", "Перетяжка"], ["#shipping", "Доставка"], ["#policies", "Правила"]].map(([h, l]) => (
           <a key={h} href={h} className="rounded-full border border-line px-3 py-1.5 text-ink-soft hover:border-ink">{l}</a>
         ))}
       </nav>
@@ -60,6 +62,31 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               {field("facebookUrl", "Страница Facebook", "https://…")}
               <div className="md:col-span-2"><Localized name="about" label="Текст страницы «О нас»" value={store.about} multiline rows={6} hint="Markdown" /></div>
               <div className="md:col-span-2"><Submit>Сохранить данные магазина</Submit></div>
+            </form>
+          </Card>
+        </section>
+
+        <section id="festive" className="scroll-mt-6">
+          <Card title="Новогоднее оформление" description="Снег с теннисными мячиками и поздравление с отсчётом до Нового года на главном экране, шапка Деда Мороза на логотипе, гирлянда под меню и блок «Подарок теннисисту» на главной. Покупатель может выключить снег у себя кнопкой со снежинкой.">
+            <form action={saveFestive} className="space-y-5">
+              <fieldset className="grid gap-2.5 sm:grid-cols-3">
+                <legend className="sr-only">Режим</legend>
+                {([
+                  ["auto", "Автоматически", "с 1 декабря по 10 января"],
+                  ["on", "Включено", "всегда, пока не выключите"],
+                  ["off", "Выключено", "обычный вид сайта"],
+                ] as const).map(([v, label, hint]) => (
+                  <label key={v} className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-line px-4 py-3 has-[:checked]:border-court-900 has-[:checked]:bg-court-100/50">
+                    <input type="radio" name="newYear" value={v} defaultChecked={festive.newYear === v} className="mt-1 h-4 w-4 accent-court-900" />
+                    <span>
+                      <span className="block text-sm font-medium">{label}</span>
+                      <span className="block text-xs text-ink-mute">{hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <p className="text-sm text-ink-soft">Сейчас на сайте: {festiveNow ? <strong className="font-medium text-court-700">новогоднее оформление включено</strong> : "обычный вид"}.</p>
+              <Submit>Сохранить</Submit>
             </form>
           </Card>
         </section>

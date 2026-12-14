@@ -32,13 +32,33 @@ export function Wordmark({ className, ink = "currentColor" }: { className?: stri
   );
 }
 
+/**
+ * New Year: a Santa hat on the ball. Drawn in the mark's own coordinates on a box 70 units taller,
+ * laid over the mark so the logo keeps its size and place.
+ */
+function SantaHat({ ink }: { ink: string }) {
+  return (
+    <svg viewBox="680 156 415 292" className="pointer-events-none absolute inset-x-0 bottom-0 h-[131.5%] w-full overflow-visible" aria-hidden="true">
+      <g transform="translate(893 246) rotate(-14) scale(0.74) translate(-895 -256)">
+        <path d="M 838 256 C 846 200 884 160 936 158 C 972 157 996 176 1004 204 C 990 196 972 194 958 202 C 948 218 948 238 952 254 Z" fill="#bf4f2a" />
+        <path d="M 936 158 C 972 157 996 176 1004 204 C 990 196 972 194 958 202 C 950 186 944 172 936 158 Z" fill="#a2401f" />
+        <rect x="828" y="242" width="134" height="28" rx="14" fill="#f6f5ee" stroke={ink} strokeWidth="5" />
+        <circle cx="1006" cy="210" r="17" fill="#f6f5ee" stroke={ink} strokeWidth="5" />
+      </g>
+    </svg>
+  );
+}
+
 /** Horizontal lock-up used in the header: mark + wordmark. */
-export function Logo({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
+export function Logo({ className, tone = "dark", hat = false }: { className?: string; tone?: "dark" | "light"; hat?: boolean }) {
   const ink = tone === "dark" ? "#16291f" : "#f6f5ee";
   const gap = tone === "dark" ? "#f6f5ee" : "#1a3125";
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="h-[1.35em] w-auto" ink={ink} gap={gap} />
+      <span className="relative inline-flex">
+        <LogoMark className="h-[1.35em] w-auto" ink={ink} gap={gap} />
+        {hat && <SantaHat ink={ink} />}
+      </span>
       <Wordmark className="h-[0.78em] w-auto" ink={ink} />
       <span className="sr-only">Vamos</span>
     </span>

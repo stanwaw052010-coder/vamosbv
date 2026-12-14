@@ -72,6 +72,15 @@ export async function saveShipping(form: FormData) {
   done("/admin/settings", "Доставка сохранена.");
 }
 
+export async function saveFestive(form: FormData) {
+  await requireAdminRole();
+  const mode = z.enum(["auto", "on", "off"]).safeParse(form.get("newYear"));
+  if (!mode.success) done("/admin/settings", "Выберите режим новогоднего оформления.", true);
+  await saveSetting("festive", { newYear: mode.data! });
+  revalidatePath("/", "layout");
+  done("/admin/settings", mode.data === "off" ? "Новогоднее оформление выключено." : mode.data === "on" ? "Новогоднее оформление включено." : "Новогоднее оформление: автоматически, с 1 декабря по 10 января.");
+}
+
 export async function savePolicies(form: FormData) {
   await requireAdminRole();
   await saveSetting("policies", { returns: readLocalized(form, "returns"), privacy: readLocalized(form, "privacy", 60000), terms: readLocalized(form, "terms", 60000) });

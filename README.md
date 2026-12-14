@@ -159,6 +159,17 @@ The store sells rackets and strings and strings rackets; the demo catalogue is o
 
 ---
 
+## New Year look
+
+From 1 December to 10 January (Brussels time) the storefront dresses up; **Admin → Settings → "Новогоднее оформление"** sets it to automatic, always on or off (setting `festive.newYear`: `auto | on | off`; logic in `src/lib/festive.ts`).
+
+- **Hero:** a greeting with a countdown to 1 January ("18 days to 2027"; from 1 January "Happy New Year 2027!") and snow with the odd falling tennis ball (`components/festive/Snowfall.tsx`, canvas). The snowflake button next to the greeting turns the snow off for that visitor (remembered in the browser). No snow with reduced motion; it pauses when off-screen or in a background tab.
+- **Header:** a Santa hat on the logo's ball and a twinkling string of lights under the menu (`components/festive/Garland.tsx`, brand colours only).
+- **Home:** a "Gifts for a tennis player" section after the hero with the store's own photos: rackets, strings (brands taken from the products on sale) and a restring (hidden when online booking is off). No offers, prices or delivery dates are promised.
+- Texts in all five languages under `festive` in the dictionaries.
+
+---
+
 ## Admin panel (`/admin`)
 
 Roles: **customer** (storefront only), **staff** (everything except settings and users) and **admin**.
