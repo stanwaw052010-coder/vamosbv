@@ -384,7 +384,13 @@ export const storeRackets: StoreRacket[] = [
     before: { images: rk("babolat-evo-drive-lite", ALL5), headSize: undefined },
   },
   { slug: "wilson-ultra-100l-280", name: "Wilson Ultra 100L (280 g)", brand: "wilson", weight: 280, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#2f5fd0", grips: { "1": 1 }, images: rk("wilson-ultra-100l", [1, 2, 3, 4, 5, 6]), match: ["ultra100l"] },
-  { slug: "wilson-blade-305", name: "Wilson Blade (305 g)", brand: "wilson", weight: 305, colorFamily: "green", colorName: "Green", colorHex: "#1f6b5c", grips: { "3": 2 }, images: rk("wilson-blade", [1, 2, 3, 4, 5, 6]), match: ["blade305"] },
+  // The store first sent photos of the previous Blade (dark green, black grip) by mistake; these are the
+  // racket it sells: jade green frame and grip, "BLADE" on the shaft, grip sticker 3 | 4 3/8 (L3).
+  {
+    slug: "wilson-blade-305", name: "Wilson Blade (305 g)", brand: "wilson", weight: 305, colorFamily: "green", colorName: "Green", colorHex: "#1f9474", grips: { "3": 2 },
+    images: rk("wilson-blade-v2", ALL5), match: ["blade305"],
+    before: { images: rk("wilson-blade", [1, 2, 3, 4, 5, 6]), colorHex: "#1f6b5c" },
+  },
   { slug: "wilson-redline-305", name: "Wilson Redline (305 g)", brand: "wilson", weight: 305, colorFamily: "red", colorName: "Red", colorHex: "#e0402a", grips: { "3": 2 }, images: rk("wilson-redline", [1, 2, 3, 4]), match: ["redline305"] },
   // Same colours as the 305 g: only the whole-racket photos.
   { slug: "wilson-redline-100-300", name: "Wilson Redline 100 (300 g)", brand: "wilson", weight: 300, headSize: 100, colorFamily: "red", colorName: "Red", colorHex: "#e0402a", grips: { "2": 1 }, images: rk("wilson-redline", [1, 2]), match: ["redline100"] },
