@@ -100,7 +100,8 @@ const LEVEL_TAGS: Record<RacketQuiz["level"], string[]> = {
 const WEIGHT_CENTER: Record<RacketQuiz["level"], number> = { beginner: 270, improving: 285, club: 300, competitive: 312 };
 
 export function isAdultRacket(p: ProductSummary) {
-  return p.specs.productType === "racket" && p.specs.juniorLength == null && Number.isFinite(num(p.specs.headSize));
+  // Needs at least one of weight or head size to be scored; a missing one counts as an average fit.
+  return p.specs.productType === "racket" && p.specs.juniorLength == null && (Number.isFinite(num(p.specs.weight)) || Number.isFinite(num(p.specs.headSize)));
 }
 export function isJuniorRacket(p: ProductSummary) {
   return p.specs.productType === "racket" && p.specs.juniorLength != null;
@@ -132,13 +133,17 @@ export function recommendRackets(products: ProductSummary[], q: RacketQuiz, limi
       const reasons: RacketReason[] = [];
       let score = 0;
 
-      const wGap = Math.abs(weight - center);
-      score -= wGap / 4;
-      if (wGap <= 12) reasons.push("weight");
+      if (Number.isFinite(weight)) {
+        const wGap = Math.abs(weight - center);
+        score -= wGap / 4;
+        if (wGap <= 12) reasons.push("weight");
+      } else score -= 4;
 
-      score -= Math.abs(head - headTarget) * 1.2;
-      if (head >= 100 && wantsBigHead) reasons.push("forgiving");
-      if (head <= 98 && q.want === "control") reasons.push("precise");
+      if (Number.isFinite(head)) {
+        score -= Math.abs(head - headTarget) * 1.2;
+        if (head >= 100 && wantsBigHead) reasons.push("forgiving");
+        if (head <= 98 && q.want === "control") reasons.push("precise");
+      } else score -= 3;
 
       if (Number.isFinite(ra)) {
         if (q.arm && ra > 64) score -= (ra - 64) * 2;

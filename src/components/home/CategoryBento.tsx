@@ -8,12 +8,7 @@ import { fmt, plural } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
 import { lp } from "@/lib/i18n/paths";
 import { cn } from "@/lib/cn";
-
-/** Photo tiles for the store's own categories (used unless an admin uploads a category image). */
-const PHOTO: Record<string, string> = {
-  rackets: "/home/rackets-head-extreme.webp",
-  "strings-grips": "/home/strings-reels.webp",
-};
+import { categoryPhoto } from "@/lib/catalog/category-photos";
 
 const LAYOUT: Record<string, string> = {
   rackets: "col-span-2 row-span-2 lg:col-span-6",
@@ -50,7 +45,7 @@ export function CategoryBento({ categories, d, locale }: { categories: CategoryN
       <div className="mt-12 grid auto-rows-[minmax(13rem,1fr)] grid-cols-2 gap-3 sm:auto-rows-[17rem] sm:gap-4 lg:grid-cols-12 lg:auto-rows-[19rem]">
         {sorted.map((c, i) => {
           const big = c.slug === "rackets";
-          const img = c.image || PHOTO[c.slug] || (c.artUrl ? c.artUrl.replace("/1.svg", big ? "/2.svg" : "/1.svg") : null);
+          const img = c.image || categoryPhoto(c.slug, "tile") || (c.artUrl ? c.artUrl.replace("/1.svg", big ? "/2.svg" : "/1.svg") : null);
           return (
             <Reveal key={c.slug} delay={(i % 4) * 0.06} className={cn(layout(c.slug), "min-h-0")}>
               <Link

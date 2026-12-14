@@ -57,6 +57,25 @@ export const storeBrands: StoreBrand[] = [
  */
 export const storeHiddenCategories = ["shoes", "apparel", "balls", "bags", "accessories", "junior"];
 
+/**
+ * The demo category texts and filters that no longer fit a store selling rackets and strings. The seed
+ * applies each change once, and only where the value is still what the demo catalogue wrote.
+ */
+export const storeCategoryChanges: Record<string, { name?: LocalizedText; description?: LocalizedText; filters?: string[] }> = {
+  "strings-grips": {
+    name: { en: "Strings", nl: "Snaren", de: "Saiten", fr: "Cordages", ru: "Струны" },
+    description: {
+      en: "Strings from Babolat, Luxilon, Solinco, Yonex and more. We string the one you choose into your racket.",
+      nl: "Snaren van Babolat, Luxilon, Solinco, Yonex en meer. Wij spannen de snaar die je kiest in je racket.",
+      de: "Saiten von Babolat, Luxilon, Solinco, Yonex und weiteren Marken. Wir besaiten Ihren Schläger mit der Saite Ihrer Wahl.",
+      fr: "Cordages Babolat, Luxilon, Solinco, Yonex et d’autres marques. Nous posons celui que vous choisissez sur votre raquette.",
+      ru: "Струны Babolat, Luxilon, Solinco, Yonex и других брендов. Натянем выбранную струну на вашу ракетку.",
+    },
+    filters: ["material", "gauge", "colorFamily", "productType", "feel"],
+  },
+  rackets: { filters: ["headSize", "weight", "grip", "colorFamily", "balanceType", "stringPattern", "level"] },
+};
+
 const img = (slug: string) => [`/products/strings/${slug}.webp`];
 
 export const storeProducts: StoreProduct[] = [

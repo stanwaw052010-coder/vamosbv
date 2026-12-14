@@ -13,7 +13,7 @@ import { setLocaleCookie, useLocaleHref } from "./LanguageSwitcher";
 import { useSession } from "./Providers";
 import { cn } from "@/lib/cn";
 
-export function MobileNav({ categories }: { categories: CategoryNode[] }) {
+export function MobileNav({ categories, nav }: { categories: CategoryNode[]; nav: { sale: boolean; journal: boolean } }) {
   const { d, href, locale } = useI18n();
   const open = useUI((s) => s.menuOpen);
   const setOpen = useUI((s) => s.setMenuOpen);
@@ -24,8 +24,8 @@ export function MobileNav({ categories }: { categories: CategoryNode[] }) {
   const secondary = [
     { href: "/stringing", label: d.nav.stringing },
     { href: "/racket-finder", label: d.nav.racketFinder },
-    { href: "/sale", label: d.nav.sale },
-    { href: "/journal", label: d.nav.journal },
+    ...(nav.sale ? [{ href: "/sale", label: d.nav.sale }] : []),
+    ...(nav.journal ? [{ href: "/journal", label: d.nav.journal }] : []),
     { href: "/about", label: d.nav.about },
     { href: "/delivery", label: d.nav.delivery },
     { href: "/contact", label: d.nav.contact },
@@ -70,7 +70,7 @@ export function MobileNav({ categories }: { categories: CategoryNode[] }) {
                           <Link href={href(`/shop/${c.slug}`)} onClick={close} className="flex-1 py-4 text-xl font-medium tracking-[-0.01em]">
                             {c.name}
                           </Link>
-                          {c.children.length > 0 && (
+                          {c.children.length > 1 && (
                             <button
                               type="button"
                               onClick={() => setExpanded(expanded === c.slug ? null : c.slug)}

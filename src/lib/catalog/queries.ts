@@ -45,7 +45,11 @@ export const getCategoryTree = cache(async (locale: Locale): Promise<CategoryNod
     if (r.parentId && nodes.has(r.parentId)) nodes.get(r.parentId)!.children.push(node);
     else if (!r.parentId) roots.push(node);
   }
-  for (const root of roots) root.productCount += root.children.reduce((a, c) => a + c.productCount, 0);
+  for (const root of roots) {
+    // Subcategories without products are left out of menus and category pages.
+    root.children = root.children.filter((c) => c.productCount > 0);
+    root.productCount += root.children.reduce((a, c) => a + c.productCount, 0);
+  }
   return roots;
 });
 
@@ -192,7 +196,9 @@ export const getProductDetail = cache(async (locale: Locale, slug: string): Prom
   const parent = cat?.parentId ? cats.get(cat.parentId) : undefined;
   const breadcrumbs = [] as ProductDetail["breadcrumbs"];
   if (parent) breadcrumbs.push({ slug: parent.slug, name: tr(parent.name, locale), path: `/shop/${parent.slug}` });
-  if (cat) breadcrumbs.push({ slug: cat.slug, name: tr(cat.name, locale), path: parent ? `/shop/${parent.slug}/${cat.slug}` : `/shop/${cat.slug}` });
+  // A subcategory named like its parent (Strings › Strings) adds nothing to the trail.
+  if (cat && !(parent && tr(parent.name, locale) === tr(cat.name, locale)))
+    breadcrumbs.push({ slug: cat.slug, name: tr(cat.name, locale), path: parent ? `/shop/${parent.slug}/${cat.slug}` : `/shop/${cat.slug}` });
   const colourways = row.styleGroup
     ? (await getAllProducts(locale))
         .filter((p) => p.styleGroup === row.styleGroup)

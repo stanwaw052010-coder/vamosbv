@@ -11,7 +11,7 @@ import { InstagramIcon } from "@/components/brand/SocialIcons";
 const PAYMENTS = ["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"];
 const CARRIERS = ["bpost", "DHL"];
 
-export async function Footer({ locale, categories }: { locale: Locale; categories: CategoryNode[] }) {
+export async function Footer({ locale, categories, nav }: { locale: Locale; categories: CategoryNode[]; nav: { sale: boolean; journal: boolean } }) {
   const { d, href } = getI18n(locale);
   const { store } = await getSettings();
   const hasContact = !!(store.email || store.phone || store.address);
@@ -47,11 +47,13 @@ export async function Footer({ locale, categories }: { locale: Locale; categorie
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href={href("/sale")} className="text-[0.9375rem] text-optic transition-colors hover:text-chalk">
-                  {d.nav.sale}
-                </Link>
-              </li>
+              {nav.sale && (
+                <li>
+                  <Link href={href("/sale")} className="text-[0.9375rem] text-optic transition-colors hover:text-chalk">
+                    {d.nav.sale}
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
 
@@ -70,7 +72,7 @@ export async function Footer({ locale, categories }: { locale: Locale; categorie
             <p className={`${col} mt-10`}>{d.footer.company}</p>
             <ul className="space-y-3">
               <li><Link href={href("/about")} className={link}>{d.nav.about}</Link></li>
-              <li><Link href={href("/journal")} className={link}>{d.nav.journal}</Link></li>
+              {nav.journal && <li><Link href={href("/journal")} className={link}>{d.nav.journal}</Link></li>}
             </ul>
           </nav>
 

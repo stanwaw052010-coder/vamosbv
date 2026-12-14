@@ -8,12 +8,11 @@ export function AuthShell({ d, title, text, children }: { d: Dictionary; title: 
     <div className="container-x grid gap-10 pb-24 pt-8 lg:grid-cols-12 lg:gap-16 lg:pt-12">
       <aside className="relative hidden overflow-hidden rounded-[14px] bg-court-900 text-chalk lg:col-span-6 lg:block">
         <Image
-          src="/demo/products/kinetik-velocity-98-tour/2.svg"
+          src="/home/spotlight-pure-drive.webp"
           alt=""
           fill
           sizes="50vw"
-          className="object-cover opacity-90"
-          unoptimized
+          className="object-cover object-[50%_30%]"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-t from-court-950/90 via-court-950/30 to-transparent" />

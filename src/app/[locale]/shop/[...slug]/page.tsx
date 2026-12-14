@@ -5,6 +5,7 @@ import { categoryIdsFor, findCategory, getAllProducts, getCategoryTree } from "@
 import { alternates } from "@/lib/seo";
 import type { Locale } from "@/lib/i18n/config";
 import { CatalogView } from "@/components/catalog/CatalogView";
+import { categoryPhoto } from "@/lib/catalog/category-photos";
 
 async function resolve(locale: Locale, slug: string[]) {
   if (slug.length > 2) return null;
@@ -23,10 +24,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/shop/[..
   const r = await resolve(locale, slug);
   if (!r) return {};
   return {
-    title: r.parent ? `${r.node.name} — ${r.parent.name}` : r.node.name,
+    title: r.parent && r.parent.name !== r.node.name ? `${r.node.name} — ${r.parent.name}` : r.node.name,
     description: r.node.description || r.parent?.description || undefined,
     alternates: alternates(locale, `/shop/${slug.join("/")}`),
-    openGraph: r.node.artUrl ? { images: [{ url: r.node.artUrl.replace("/1.svg", "/2.svg") }] } : undefined,
+    openGraph: (() => {
+      const root = r.parent ?? r.node;
+      const url = root.image || categoryPhoto(root.slug, "header") || (root.artUrl ? root.artUrl.replace("/1.svg", "/2.svg") : null);
+      return url ? { images: [{ url }] } : undefined;
+    })(),
   };
 }
 
@@ -46,26 +51,39 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
     { label: d.product.home, href: href("/") },
     { label: d.catalog.title, href: href("/shop") },
     { label: root.name, href: href(`/shop/${root.slug}`) },
-    ...(parent ? [{ label: node.name, href: href(`/shop/${root.slug}/${node.slug}`) }] : []),
+    ...(parent && node.name !== root.name ? [{ label: node.name, href: href(`/shop/${root.slug}/${node.slug}`) }] : []),
   ];
-  const links = root.children.length
-    ? [
-        { href: href(`/shop/${root.slug}`), label: d.catalog.all, count: root.productCount, active: !parent },
-        ...root.children.map((c) => ({ href: href(`/shop/${root.slug}/${c.slug}`), label: c.name, count: c.productCount, active: c.slug === node.slug })),
-      ]
-    : undefined;
+  // Quick links under the title: subcategories when there are several, otherwise the brands.
+  const path = href(`/shop/${slug.join("/")}`);
+  const brandParam = typeof sp.brand === "string" ? sp.brand : "";
+  const brands = new Map<string, { label: string; count: number }>();
+  for (const p of products) brands.set(p.brandSlug, { label: p.brand, count: (brands.get(p.brandSlug)?.count ?? 0) + 1 });
+  const links =
+    root.children.length > 1
+      ? [
+          { href: href(`/shop/${root.slug}`), label: d.catalog.all, count: root.productCount, active: !parent },
+          ...root.children.map((c) => ({ href: href(`/shop/${root.slug}/${c.slug}`), label: c.name, count: c.productCount, active: c.slug === node.slug })),
+        ]
+      : brands.size > 1
+        ? [
+            { href: path, label: d.catalog.all, count: products.length, active: !brandParam },
+            ...[...brands.entries()]
+              .sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label))
+              .map(([brand, b]) => ({ href: `${path}?brand=${brand}`, label: b.label, count: b.count, active: brandParam === brand })),
+          ]
+        : undefined;
   return (
     <CatalogView
       locale={locale}
       searchParams={sp}
       products={products}
       title={node.name}
-      eyebrow={parent ? parent.name : d.catalog.title}
+      eyebrow={parent && parent.name !== node.name ? parent.name : d.catalog.title}
       description={node.description || root.description}
       crumbs={crumbs}
       filterKeys={filterKeys}
       links={links}
-      art={root.image || (root.artUrl ? root.artUrl.replace("/1.svg", "/1.svg") : null)}
+      art={root.image || categoryPhoto(root.slug, "header") || root.artUrl}
     />
   );
 }

@@ -112,7 +112,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
         </div>
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
-            <BuyBox product={p} colourways={p.colourways} delivery={{ freeThreshold: shipping.freeShippingThreshold, eta: homeEta ? tr(homeEta.eta, locale).toLowerCase() : null }} />
+            <BuyBox product={p} colourways={p.colourways} delivery={{ freeThreshold: shipping.freeShippingThreshold, eta: homeEta ? tr(homeEta.eta, locale).toLowerCase() : null, confirmed: shipping.confirmed }} />
             {stringing && (
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[12px] bg-court-900 p-5 text-chalk">
                 <div className="min-w-0 flex-1 basis-56">

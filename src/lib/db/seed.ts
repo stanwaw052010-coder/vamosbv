@@ -15,7 +15,7 @@ import { demoPosts } from "../demo/posts";
 import { buildDescription, buildTagline } from "../demo/copy";
 import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
-import { storeBrands, storeHiddenCategories, storeItems } from "../catalog/store-catalog";
+import { storeBrands, storeCategoryChanges, storeHiddenCategories, storeItems } from "../catalog/store-catalog";
 
 type DB = LibSQLDatabase<typeof s>;
 
@@ -32,7 +32,7 @@ const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug"
 const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
 
 /** What a seed already added once (settings key `seed`). */
-type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[] };
+type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[]; demoRetired?: boolean };
 const SEED_KEY = "seed";
 
 /**
@@ -345,8 +345,35 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   }
   const hiddenCategories = [...hiddenBefore, ...toHide];
 
-  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories };
-  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [] })) {
+  // Once the store has its own products, the demo catalogue gives way: demo products are archived, demo
+  // articles go back to draft, and demo category texts that no longer fit are updated. Once only, so
+  // anything an admin brings back (Admin → Products / Journal) stays.
+  let demoRetired = !!state.demoRetired;
+  if (!demoRetired && (await db.select({ id: s.products.id }).from(s.products).where(eq(s.products.isDemo, false)).limit(1).get())) {
+    const now = new Date();
+    const products = await db.update(s.products).set({ status: "archived", updatedAt: now }).where(and(eq(s.products.isDemo, true), eq(s.products.status, "active"))).returning({ id: s.products.id }).all();
+    const posts = await db.update(s.posts).set({ status: "draft", updatedAt: now }).where(and(eq(s.posts.isDemo, true), eq(s.posts.status, "published"))).returning({ id: s.posts.id }).all();
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const changed: string[] = [];
+    for (const [slug, change] of Object.entries(storeCategoryChanges)) {
+      const def = demoCategories.find((c) => c.slug === slug);
+      const row = await db.select().from(s.categories).where(eq(s.categories.slug, slug)).get();
+      if (!def || !row) continue;
+      const set: Partial<typeof s.categories.$inferInsert> = {};
+      if (change.name && same(row.name, def.name)) set.name = change.name;
+      if (change.description && same(row.description, def.description)) set.description = change.description;
+      if (change.filters && same(row.filters, def.filters)) set.filters = change.filters;
+      if (Object.keys(set).length) {
+        await db.update(s.categories).set({ ...set, updatedAt: now }).where(eq(s.categories.id, row.id)).run();
+        changed.push(slug);
+      }
+    }
+    log(`✓ Demo catalogue retired: ${products.length} demo products archived, ${posts.length} demo articles set to draft${changed.length ? `, category texts updated: ${changed.join(", ")}` : ""}`);
+    demoRetired = true;
+  }
+
+  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories, demoRetired };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [], demoRetired: !!state.demoRetired })) {
     await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
   }
   log("✓ Seed complete");

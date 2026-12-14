@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/config";
 import { alternates } from "@/lib/seo";
@@ -22,10 +23,8 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
     <>
       <PageIntro eyebrow={d.about.eyebrow} title={d.about.title} lead={d.about.lead} crumbs={[{ label: d.product.home, href: href("/") }, { label: d.about.title }]} />
       <div className="container-x">
-        <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] bg-clay sm:aspect-[21/9]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/demo/products/kinetik-velocity-100/4.svg" alt="" className="h-full w-full object-cover" />
-          <span className="t-label absolute bottom-4 left-4 rounded-full bg-paper/90 px-3 py-1 text-ink-soft backdrop-blur">{d.common.demoContent}</span>
+        <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] bg-court-800 sm:aspect-[21/9]">
+          <Image src="/home/about-banner.webp" alt="" fill sizes="(min-width: 1280px) 1240px, 100vw" className="object-cover" priority />
         </div>
       </div>
       <section className="container-x grid gap-10 py-20 lg:grid-cols-12 lg:py-28">

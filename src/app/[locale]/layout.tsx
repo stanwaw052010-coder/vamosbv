@@ -5,7 +5,8 @@ import { locales, intlLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { resolveLocale } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getCategoryTree } from "@/lib/catalog/queries";
+import { getAllProducts, getCategoryTree } from "@/lib/catalog/queries";
+import { getPosts } from "@/lib/content/posts";
 import { site } from "@/config/site";
 import { Providers } from "@/components/layout/Providers";
 import { Header } from "@/components/layout/Header";
@@ -44,7 +45,9 @@ export const viewport: Viewport = {
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const locale = (await resolveLocale(params)) as Locale;
   const dictionary = getDictionary(locale);
-  const [user, categories] = await Promise.all([getCurrentUser(), getCategoryTree(locale)]);
+  const [user, categories, products, posts] = await Promise.all([getCurrentUser(), getCategoryTree(locale), getAllProducts(locale), getPosts(locale, 1)]);
+  // Offers and journal links only when there is something to show.
+  const nav = { sale: products.some((p) => p.compareAtPrice && p.compareAtPrice > p.price), journal: posts.length > 0 };
   const clientUser = user ? { id: user.id, name: user.name, email: user.email, role: user.role } : null;
 
   return (
@@ -54,14 +57,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <a href="#main" className="sr-only z-[100] rounded-full bg-court-900 px-4 py-2 text-chalk focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
             {dictionary.common.skip}
           </a>
-          <Header categories={categories} demoBar={site.demoMode ? dictionary.common.demoBanner : null} />
+          <Header categories={categories} nav={nav} demoBar={site.demoMode ? dictionary.common.demoBanner : null} />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <Footer locale={locale} categories={categories} />
+          <Footer locale={locale} categories={categories} nav={nav} />
           <CartDrawer />
           <SearchOverlay />
-          <MobileNav categories={categories} />
+          <MobileNav categories={categories} nav={nav} />
           <CompareTray />
           <Toaster />
         </Providers>

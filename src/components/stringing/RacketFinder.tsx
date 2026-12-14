@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, RotateCcw } from "lucide-react";
 import type { ProductSummary } from "@/lib/catalog/types";
 import { useI18n } from "@/lib/i18n/client";
-import { recommendRackets, type RacketQuiz } from "@/lib/stringing/finder";
+import { isJuniorRacket, recommendRackets, type RacketQuiz } from "@/lib/stringing/finder";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Price } from "@/components/ui/Price";
@@ -14,14 +14,15 @@ import { cn } from "@/lib/cn";
 const ease = [0.16, 1, 0.3, 1] as const;
 type Key = "who" | "age" | "level" | "swing" | "want" | "arm";
 
-/** One question at a time; children skip straight from age to results. */
+/** One question at a time; children skip straight from age to results. The adult/junior question appears only when junior rackets are in stock. */
 export function RacketFinder({ rackets }: { rackets: ProductSummary[] }) {
   const { d, fmt, href } = useI18n();
   const f = d.finder;
   const [q, setQ] = useState<Partial<RacketQuiz>>({});
   const [i, setI] = useState(0);
 
-  const order: Key[] = q.who === "junior" ? ["who", "age"] : ["who", "level", "swing", "want", "arm"];
+  const hasJunior = useMemo(() => rackets.some((p) => isJuniorRacket(p) && p.stock > 0), [rackets]);
+  const order: Key[] = q.who === "junior" ? ["who", "age"] : [...(hasJunior ? (["who"] as const) : []), "level", "swing", "want", "arm"];
   const done = i >= order.length;
   const key = order[Math.min(i, order.length - 1)];
 

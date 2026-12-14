@@ -77,9 +77,10 @@ export function CatalogView(props: Props) {
             )}
           </div>
           {props.art && (
-            <div className="pointer-events-none absolute -right-10 bottom-0 top-0 hidden w-[34%] max-w-[30rem] lg:block" aria-hidden>
+            // Drawn demo art bleeds off the right edge; a photo is shown whole, centred.
+            <div className={cn("pointer-events-none absolute bottom-0 top-0 hidden w-[34%] max-w-[30rem] lg:block", props.art.endsWith(".svg") ? "-right-10" : "right-0")} aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={props.art} alt="" className="h-full w-full object-cover object-left [mask-image:linear-gradient(90deg,transparent,#000_35%)]" />
+              <img src={props.art} alt="" className={cn("h-full w-full object-cover [mask-image:linear-gradient(90deg,transparent,#000_35%)]", props.art.endsWith(".svg") ? "object-left" : "object-center")} />
             </div>
           )}
         </div>

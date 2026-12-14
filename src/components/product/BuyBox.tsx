@@ -14,7 +14,7 @@ import { WishlistButton } from "./WishlistButton";
 import { CompareButton } from "./CompareButton";
 import { cn } from "@/lib/cn";
 
-export type DeliveryInfo = { freeThreshold: number | null; eta: string | null };
+export type DeliveryInfo = { freeThreshold: number | null; eta: string | null; confirmed: boolean };
 type Colourway = { slug: string; colorHex: string | null; colorName: string | null; current: boolean };
 
 export function BuyBox({ product: p, colourways, delivery }: { product: ProductSummary; colourways: Colourway[]; delivery: DeliveryInfo }) {
@@ -238,6 +238,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
             <span>
               <span className="font-medium">{fmt(d.product.freeShippingOver, { amount: money(delivery.freeThreshold) })}</span>
               {delivery.eta && <span className="block text-ink-mute">{fmt(d.product.deliveryTime, { eta: delivery.eta })}</span>}
+              {!delivery.confirmed && <span className="mt-1 block text-xs text-ink-mute">{d.delivery.demoRates}</span>}
             </span>
           </li>
         )}

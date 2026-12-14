@@ -224,7 +224,9 @@ export function buildFacets(
         });
     }
   }
-  facets.push({ key: "stock", label: labels.inStock, type: "toggle", count: base.filter((p) => matches(p, f, { skip: "stock" }) && p.stock > 0).length, selected: f.inStock });
+  // "In stock only" makes sense only when something here is in stock (price-on-request items carry no stock).
+  if (f.inStock || base.some((p) => p.stock > 0))
+    facets.push({ key: "stock", label: labels.inStock, type: "toggle", count: base.filter((p) => matches(p, f, { skip: "stock" }) && p.stock > 0).length, selected: f.inStock });
   const saleCount = base.filter((p) => matches(p, f, { skip: "sale" }) && !!p.compareAtPrice).length;
   if (saleCount > 0 || f.onSale) facets.push({ key: "sale", label: labels.onSale, type: "toggle", count: saleCount, selected: f.onSale });
   return facets;

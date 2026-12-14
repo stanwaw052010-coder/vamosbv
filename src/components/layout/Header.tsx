@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 
 const PRIMARY = ["rackets", "strings-grips", "shoes", "apparel"];
 
-export function Header({ categories, demoBar }: { categories: CategoryNode[]; demoBar: string | null }) {
+export function Header({ categories, nav, demoBar }: { categories: CategoryNode[]; nav: { sale: boolean; journal: boolean }; demoBar: string | null }) {
   const { d, href, locale } = useI18n();
   const pathname = usePathname();
   const overlayRoute = pathname === `/${locale}`;
@@ -116,15 +116,19 @@ export function Header({ categories, demoBar }: { categories: CategoryNode[]; de
                 {d.nav.stringing}
                 <span className={cn("absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100", pathname.includes("/stringing") && "scale-x-100")} />
               </Link>
-              <Link href={href("/sale")} onMouseEnter={scheduleClose} className="group relative flex h-full items-center gap-1.5 px-2 text-[0.875rem] xl:px-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-clay" aria-hidden />
-                {d.nav.sale}
-                <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
-              </Link>
-              <Link href={href("/journal")} onMouseEnter={scheduleClose} className="group relative hidden h-full items-center px-2 text-[0.875rem] xl:flex xl:px-3">
-                {d.nav.journal}
-                <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
-              </Link>
+              {nav.sale && (
+                <Link href={href("/sale")} onMouseEnter={scheduleClose} className="group relative flex h-full items-center gap-1.5 px-2 text-[0.875rem] xl:px-3">
+                  <span className="h-1.5 w-1.5 rounded-full bg-clay" aria-hidden />
+                  {d.nav.sale}
+                  <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
+                </Link>
+              )}
+              {nav.journal && (
+                <Link href={href("/journal")} onMouseEnter={scheduleClose} className="group relative hidden h-full items-center px-2 text-[0.875rem] xl:flex xl:px-3">
+                  {d.nav.journal}
+                  <span className="absolute inset-x-2 bottom-[18px] xl:inset-x-3 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
+                </Link>
+              )}
             </nav>
 
             <div className="ml-auto flex items-center gap-0.5">
@@ -176,7 +180,7 @@ export function Header({ categories, demoBar }: { categories: CategoryNode[]; de
                           <span className="font-mono text-[0.625rem] text-ink-mute">{String(i + 1).padStart(2, "0")}</span>
                           <span className="link-underline">{c.name}</span>
                         </Link>
-                        {c.children.length > 0 && (
+                        {c.children.length > 1 && (
                           <ul className="mt-2.5 space-y-1.5 pl-6">
                             {c.children.map((s) => (
                               <li key={s.slug}>

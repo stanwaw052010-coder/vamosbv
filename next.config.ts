@@ -5,11 +5,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@libsql/client", "libsql"],
   poweredByHeader: false,
   images: {
-    // Demo product imagery is generated SVG; the store's own photos ship in /products; uploads live in /uploads or Vercel Blob.
+    // Demo product imagery is generated SVG; the store's own photos ship in /products and /home; uploads live in /uploads or Vercel Blob.
     dangerouslyAllowSVG: true,
     contentDispositionType: "inline",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/products/**" }, { pathname: "/uploads/**" }],
+    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/products/**" }, { pathname: "/home/**" }, { pathname: "/uploads/**" }],
     // Photos uploaded in the admin when Vercel Blob is connected.
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/uploads/**" }],
     formats: ["image/avif", "image/webp"],

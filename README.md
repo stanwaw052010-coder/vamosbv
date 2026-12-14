@@ -142,13 +142,20 @@ The hero shows the store's own 3D racket (`public/models/racket.glb`), made from
 
 ## Store focus: rackets and stringing
 
-The store sells rackets and strings and strings rackets; the rest of the demo catalogue is out of sight.
+The store sells rackets and strings and strings rackets; the demo catalogue is out of sight.
 
 - **Hidden categories.** The seed hides `shoes`, `apparel`, `balls`, `bags`, `accessories` and `junior` once (list in `storeHiddenCategories`, `src/lib/catalog/store-catalog.ts`; remembered in the `seed` setting). **Admin → Categories → "Видна на сайте"** shows one again, and later deployments leave it visible.
 - **Products of hidden categories** (or of a subcategory under a hidden one) are left out everywhere in the shop: listings, search, home page, related products, the sitemap; their product pages answer 404. They stay in the admin. See `visibleCategoryIds` in `src/lib/catalog/queries.ts`.
 - **Home page, once the store has its own (non-demo) products:** product tabs per category (Rackets, Strings), the store's products first, one per photo set first; the spotlight shows the Babolat Pure Drive (300 g); brands, offers, the player-level block and the journal show only the store's own products and articles, so demo items (drawn images) disappear from it. The player-level block returns once rackets carry a `level` spec; the journal once the store publishes its own article. The Instagram section is removed.
 - **Images in `public/home/`**, composed from the store's own product photos (no generated art): `rackets-head-extreme.webp` (HEAD Extreme cut out on court green, rackets tile and mega menu), `spotlight-pure-drive.webp`, `strings-reels.webp` (four of the store's reels), and the store's stringing machine `wilson-baiardo-l.webp` / `-detail.webp` (transparent; home stringing band and `/stringing`). A category image uploaded in the admin takes precedence on the tiles.
 - **The machine** is described only with facts from Wilson's catalogue page for the Baiardo L (`stringing.machine*` texts in the dictionaries).
+- **Demo catalogue retired.** Once the store has its own (non-demo) products, the seed runs one step once (flag `demoRetired` in the `seed` setting): every active demo product is set to **archived** (not deleted; Admin → Товары shows them, and a status change brings one back), published demo articles go to **draft**, and the category texts in `storeCategoryChanges` (`src/lib/catalog/store-catalog.ts`) are applied: `strings-grips` is named "Strings" with a description of the real brands, and both categories get filters that fit the real products. A text the admin has already changed is not overwritten.
+- **Empty subcategories** (Control, Power & spin, Overgrips…) are left out of the category tree, so they vanish from menus and quick links and their pages answer 404; they come back when a product is assigned to them. A subcategory with the same name as its parent ("Strings" under "Strings") is not repeated in titles or breadcrumbs.
+- **Quick links under a category title:** subcategories when there are two or more, otherwise one chip per brand (`?brand=`), sorted by count. The sidebar filters (brand, head size, weight, grip size, material, gauge, colour…) and sorting stay as they were; "In stock only" is shown only when something in the list is in stock.
+- **Category header photos** (`src/lib/catalog/category-photos.ts`): `public/home/header-rackets.webp` (HEAD Extreme and Pure Aero) and `header-strings.webp` (four reels). An image uploaded on the category in the admin wins. The About page uses `about-banner.webp`; the sign-in pages use `spotlight-pure-drive.webp`.
+- **Offers and Journal links** in the header, footer and mobile menu (and in the sitemap) appear only when a product has a sale price or an article is published.
+- **Racket finder:** the adult/junior question is skipped when no junior racket is in stock; a racket with a weight but no head size (or the other way round) is still scored, with the missing value counted as an average fit.
+- **Product page delivery box:** while shipping rates are not confirmed in Settings, it carries the same "rates are provisional" note as the delivery page and checkout.
 
 ---
 
