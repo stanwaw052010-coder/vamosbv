@@ -75,7 +75,7 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
     : [];
   const improvedIds = improved.map((p) => existingId.get(p.slug)).filter((id): id is number => !!id);
   const improvedRows = improvedIds.length
-    ? await db.select({ id: s.products.id, specs: s.products.specs, tagline: s.products.tagline, description: s.products.description, colorName: s.products.colorName }).from(s.products).where(inArray(s.products.id, improvedIds)).all()
+    ? await db.select({ id: s.products.id, name: s.products.name, specs: s.products.specs, tagline: s.products.tagline, description: s.products.description, colorName: s.products.colorName, colorHex: s.products.colorHex }).from(s.products).where(inArray(s.products.id, improvedIds)).all()
     : [];
   const imagesOf = improvedIds.length ? await db.select({ productId: s.productImages.productId, url: s.productImages.url }).from(s.productImages).where(inArray(s.productImages.productId, improvedIds)).all() : [];
   // Same keys and values, in any key order.
@@ -109,14 +109,18 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
         }
       });
     }
-    // Specs, texts and colour: only where they are still what the seed wrote.
+    // Name, specs, texts and colour: only where they are still what the seed wrote.
     const row = improvedRows.find((r) => r.id === id);
     if (row) {
       const set: Partial<typeof s.products.$inferInsert> = {};
+      if (prev.name && row.name === prev.name && p.name !== prev.name) set.name = p.name;
       if (same(row.specs, prev.specs) && !same(row.specs, p.specs)) set.specs = p.specs;
       if (same(row.tagline, prev.tagline) && !same(row.tagline, p.tagline)) set.tagline = p.tagline;
       if (same(row.description, prev.description) && !same(row.description, p.description)) set.description = p.description;
-      if (row.colorName == null && p.colorName) Object.assign(set, { colorName: p.colorName, colorHex: p.colorHex });
+      const oldColour = prev.colorName !== undefined && row.colorName === prev.colorName && (row.colorHex ?? null) === (prev.colorHex ?? null);
+      if ((row.colorName == null || oldColour) && p.colorName && (p.colorName !== row.colorName || p.colorHex !== row.colorHex)) {
+        Object.assign(set, { colorName: p.colorName, colorHex: p.colorHex });
+      }
       if (Object.keys(set).length) {
         statements.push(db.update(s.products).set({ ...set, updatedAt: new Date() }).where(eq(s.products.id, row.id)));
         changed = true;

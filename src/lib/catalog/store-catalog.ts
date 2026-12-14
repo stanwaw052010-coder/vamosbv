@@ -336,8 +336,10 @@ export type StoreRacket = {
   grips: Record<string, number>;
   images: string[];
   match: string[];
+  /** Limited edition, by the name printed on the frame ("Spectra Edition"): a line in the description. */
+  edition?: string;
   /** What an earlier deployment seeded, where the store has since sent more (see StoreItem.previous). */
-  before?: Partial<Pick<StoreRacket, "images" | "headSize" | "colorFamily">>;
+  before?: Partial<Pick<StoreRacket, "images" | "headSize" | "colorFamily" | "name" | "colorName" | "colorHex" | "edition">>;
 };
 
 const rk = (set: string, views: number[]) => views.map((n) => `/products/rackets/${set}/${n}.webp`);
@@ -357,17 +359,19 @@ export const storeRackets: StoreRacket[] = [
     images: rk("babolat-pure-drive-team", ALL5), match: ["puredrive285"],
     before: { images: rk("babolat-pure-drive", [1, 2, 5]), headSize: undefined },
   },
-  // Limited edition, photos sent later (300 g: black grip, frame print 300 g, 645 cm²; 285 g: as above).
-  // The list named grip 3 of the 300 g twice (1 + 2 rackets): added up.
+  // Limited edition: the store says its LE rackets are the Spectra. Photos of the Spectra frame (iridescent
+  // navy, blue, gold and pink; "PURE DRIVE" on the throat, "SPECTRA EDITION" on the shaft, frame print 300 g,
+  // 645 cm²), shown on the 285 g too. They replace the photos of the regular blue Pure Drive these two showed
+  // before (and its name and colour). The list named grip 3 of the 300 g twice (1 + 2 rackets): added up.
   {
-    slug: "babolat-pure-drive-le-300", name: "Babolat Pure Drive LE (300 g)", brand: "babolat", weight: 300, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "3": 3 },
-    images: rk("babolat-pure-drive-le", ALL5), match: ["puredrivele300"],
-    before: { images: [], headSize: undefined, colorFamily: undefined },
+    slug: "babolat-pure-drive-le-300", name: "Babolat Pure Drive Spectra LE (300 g)", brand: "babolat", weight: 300, headSize: 100, colorFamily: "blue", colorName: "Spectra", colorHex: "#2b3a6e", grips: { "3": 3 },
+    images: rk("babolat-pure-drive-spectra", [1, 2, 3, 4]), match: ["puredrivele300", "spectra300"], edition: "Spectra Edition",
+    before: { images: rk("babolat-pure-drive-le", ALL5), name: "Babolat Pure Drive LE (300 g)", colorName: "Blue", colorHex: "#3b5f9e", edition: undefined },
   },
   {
-    slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive LE (285 g)", brand: "babolat", weight: 285, headSize: 100, colorFamily: "blue", colorName: "Blue", colorHex: "#3b5f9e", grips: { "1": 3, "2": 1 },
-    images: rk("babolat-pure-drive-team", ALL5), match: ["puredrivele285"],
-    before: { images: [], headSize: undefined, colorFamily: undefined },
+    slug: "babolat-pure-drive-le-285", name: "Babolat Pure Drive Spectra LE (285 g)", brand: "babolat", weight: 285, headSize: 100, colorFamily: "blue", colorName: "Spectra", colorHex: "#2b3a6e", grips: { "1": 3, "2": 1 },
+    images: rk("babolat-pure-drive-spectra", [1, 2, 3, 4]), match: ["puredrivele285", "spectra285"], edition: "Spectra Edition",
+    before: { images: rk("babolat-pure-drive-team", ALL5), name: "Babolat Pure Drive LE (285 g)", colorName: "Blue", colorHex: "#3b5f9e", edition: undefined },
   },
   // Frame print in the photo: 270 g, 660 cm² (102 in²).
   { slug: "babolat-evo-drive-270", name: "Babolat Evo Drive (270 g)", brand: "babolat", weight: 270, headSize: 102, colorFamily: "blue", colorName: "Light blue", colorHex: "#8fb3bd", grips: { "1": 2 }, images: rk("babolat-evo-drive", [1, 2, 3, 4, 5, 6]), match: ["evodrive270", "driveevo270"] },
@@ -398,15 +402,18 @@ export function racketTagline(r: StoreRacket): LocalizedText {
   return out;
 }
 
-/** Description from the facts we have: model, weight, head size where known. */
+const EDITION: L5 = { en: "Limited edition", nl: "Gelimiteerde editie", de: "Limitierte Edition", fr: "Édition limitée", ru: "Лимитированная серия" };
+
+/** Description from the facts we have: model, weight, head size where known, the edition. */
 export function racketDescription(r: StoreRacket): LocalizedText {
   const h = r.headSize;
+  const e = (l: keyof L5) => (r.edition ? ` ${EDITION[l]} (${r.edition}).` : "");
   return {
-    en: `${r.name}: tennis racket, ${r.weight} g${h ? `, head size ${h} in²` : ""}. The grip sizes in stock are shown on this page. We string it with the string of your choice: pick one when you book a restring.`,
-    nl: `${r.name}: tennisracket, ${r.weight} g${h ? `, kopgrootte ${h} in²` : ""}. De gripmaten op voorraad staan op deze pagina. Wij bespannen hem met de snaar van je keuze: kies er een wanneer je een bespanning boekt.`,
-    de: `${r.name}: Tennisschläger, ${r.weight} g${h ? `, Kopfgröße ${h} in²` : ""}. Die vorrätigen Griffstärken finden Sie auf dieser Seite. Wir bespannen ihn mit der Saite Ihrer Wahl: wählen Sie sie bei der Buchung einer Bespannung.`,
-    fr: `${r.name} : raquette de tennis, ${r.weight} g${h ? `, tamis ${h} in²` : ""}. Les tailles de manche en stock sont indiquées sur cette page. Nous la cordons avec le cordage de votre choix : choisissez-le en réservant un cordage.`,
-    ru: `${r.name}: теннисная ракетка, ${r.weight} г${h ? `, размер головы ${h} in²` : ""}. Размеры ручки в наличии указаны на этой странице. Натянем струну на ваш выбор: выберите её при заказе перетяжки.`,
+    en: `${r.name}: tennis racket, ${r.weight} g${h ? `, head size ${h} in²` : ""}.${e("en")} The grip sizes in stock are shown on this page. We string it with the string of your choice: pick one when you book a restring.`,
+    nl: `${r.name}: tennisracket, ${r.weight} g${h ? `, kopgrootte ${h} in²` : ""}.${e("nl")} De gripmaten op voorraad staan op deze pagina. Wij bespannen hem met de snaar van je keuze: kies er een wanneer je een bespanning boekt.`,
+    de: `${r.name}: Tennisschläger, ${r.weight} g${h ? `, Kopfgröße ${h} in²` : ""}.${e("de")} Die vorrätigen Griffstärken finden Sie auf dieser Seite. Wir bespannen ihn mit der Saite Ihrer Wahl: wählen Sie sie bei der Buchung einer Bespannung.`,
+    fr: `${r.name} : raquette de tennis, ${r.weight} g${h ? `, tamis ${h} in²` : ""}.${e("fr")} Les tailles de manche en stock sont indiquées sur cette page. Nous la cordons avec le cordage de votre choix : choisissez-le en réservant un cordage.`,
+    ru: `${r.name}: теннисная ракетка, ${r.weight} г${h ? `, размер головы ${h} in²` : ""}.${e("ru")} Размеры ручки в наличии указаны на этой странице. Натянем струну на ваш выбор: выберите её при заказе перетяжки.`,
   };
 }
 
@@ -592,7 +599,16 @@ export type StoreItem = {
    * tagline and description; rows elsewhere that still show an old photo get the new one in its place.
    * Anything changed in the admin is left alone.
    */
-  previous?: { images: string[]; specs: Record<string, SpecValue>; tagline: LocalizedText; description: LocalizedText };
+  previous?: {
+    images: string[];
+    specs: Record<string, SpecValue>;
+    tagline: LocalizedText;
+    description: LocalizedText;
+    /** Name and colour as seeded before; changed only while the product still has them. */
+    name?: string;
+    colorName?: string | null;
+    colorHex?: string | null;
+  };
   /** Order in listings: strings first, then rackets, then shoes and accessories. */
   position: number;
 };
@@ -649,7 +665,15 @@ export function storeItems(): StoreItem[] {
         .map(([grip, stock]) => ({ sku: `${sku}-L${grip}`, value: grip, stock })),
       images: r.images,
       match: r.match,
-      previous: old && { images: old.images, specs: racketSpecs(old), tagline: racketTagline(old), description: racketDescription(old) },
+      previous: old && {
+        images: old.images,
+        specs: racketSpecs(old),
+        tagline: racketTagline(old),
+        description: racketDescription(old),
+        name: old.name,
+        colorName: old.colorName ?? null,
+        colorHex: old.colorHex ?? null,
+      },
       position: 300 + i,
     };
   });
