@@ -13,7 +13,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useSession } from "./Providers";
 import { cn } from "@/lib/cn";
 
-const PRIMARY = ["rackets", "strings-grips", "shoes", "apparel"];
+const PRIMARY = ["rackets", "strings-grips", "shoes", "accessories", "apparel"];
 
 export function Header({ categories, nav, demoBar, festive = false }: { categories: CategoryNode[]; nav: { sale: boolean; journal: boolean }; demoBar: string | null; festive?: boolean }) {
   const { d, href, locale } = useI18n();

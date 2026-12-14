@@ -23,13 +23,24 @@ const LAYOUT: Record<string, string> = {
 };
 
 export function CategoryBento({ categories, d, locale }: { categories: CategoryNode[]; d: Dictionary; locale: Locale }) {
-  const order = ["rackets", "shoes", "apparel", "balls", "strings-grips", "bags", "accessories", "junior"];
+  const order = ["rackets", "strings-grips", "shoes", "accessories", "apparel", "balls", "bags", "junior"];
   const rank = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : 99);
   const sorted = [...categories].sort((a, b) => rank(a.slug) - rank(b.slug));
   // With only a few categories shown (rackets and strings), the tiles share two tall rows.
   const few = sorted.length <= 3;
-  const layout = (slug: string) =>
-    few ? (slug === "rackets" ? "col-span-2 row-span-2 lg:col-span-7" : cn("col-span-2 lg:col-span-5", sorted.length === 2 && "lg:row-span-2")) : (LAYOUT[slug] ?? "lg:col-span-3");
+  // Four (rackets, strings, shoes, accessories): rackets tall on the left, two small tiles and a wide one beside it.
+  const layout = (slug: string, i: number) =>
+    few
+      ? slug === "rackets"
+        ? "col-span-2 row-span-2 lg:col-span-7"
+        : cn("col-span-2 lg:col-span-5", sorted.length === 2 && "lg:row-span-2")
+      : sorted.length === 4
+        ? slug === "rackets"
+          ? "col-span-2 row-span-2 lg:col-span-6"
+          : i === 3
+            ? "col-span-2 lg:col-span-6"
+            : "lg:col-span-3"
+        : (LAYOUT[slug] ?? "lg:col-span-3");
   return (
     <section className="container-x py-16 sm:py-24">
       <SectionHeading
@@ -47,7 +58,7 @@ export function CategoryBento({ categories, d, locale }: { categories: CategoryN
           const big = c.slug === "rackets";
           const img = c.image || categoryPhoto(c.slug, "tile") || (c.artUrl ? c.artUrl.replace("/1.svg", big ? "/2.svg" : "/1.svg") : null);
           return (
-            <Reveal key={c.slug} delay={(i % 4) * 0.06} className={cn(layout(c.slug), "min-h-0")}>
+            <Reveal key={c.slug} delay={(i % 4) * 0.06} className={cn(layout(c.slug, i), "min-h-0")}>
               <Link
                 href={lp(locale, `/shop/${c.slug}`)}
                 className={cn("group relative flex h-full flex-col justify-end overflow-hidden rounded-[8px] p-5 sm:p-6", big ? "bg-court-900 text-chalk" : "bg-sand text-ink")}

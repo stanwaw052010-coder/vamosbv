@@ -15,7 +15,7 @@ import { demoPosts } from "../demo/posts";
 import { buildDescription, buildTagline } from "../demo/copy";
 import { defaultSettings } from "../settings-schema";
 import { hashPassword } from "../auth/password";
-import { storeBrands, storeCategoryChanges, storeHiddenCategories, storeItems } from "../catalog/store-catalog";
+import { storeBrands, storeCategoryChanges, storeCategoryTexts, storeHiddenCategories, storeItems, storeShownCategories } from "../catalog/store-catalog";
 
 type DB = LibSQLDatabase<typeof s>;
 
@@ -32,7 +32,7 @@ const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug"
 const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
 
 /** What a seed already added once (settings key `seed`). */
-type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[]; demoRetired?: boolean };
+type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[]; shownCategories?: string[]; demoRetired?: boolean };
 const SEED_KEY = "seed";
 
 /**
@@ -345,6 +345,25 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   }
   const hiddenCategories = [...hiddenBefore, ...toHide];
 
+  // Categories the store now sells again: each shown once, so one an admin hides afterwards stays hidden.
+  const shownBefore = new Set(state.shownCategories ?? []);
+  const toShow = storeShownCategories.filter((slug) => !shownBefore.has(slug));
+  if (toShow.length) {
+    const rows = await db.update(s.categories).set({ visible: true, updatedAt: new Date() }).where(and(inArray(s.categories.slug, toShow), eq(s.categories.visible, false))).returning({ slug: s.categories.slug }).all();
+    if (rows.length) log(`✓ Categories shown again (the store sells them now): ${rows.map((r) => r.slug).join(", ")}`);
+  }
+  const shownCategories = [...shownBefore, ...toShow];
+
+  // Demo category texts that promise more than the store sells: replaced while still the demo text.
+  for (const [slug, change] of Object.entries(storeCategoryTexts)) {
+    const def = demoCategories.find((c) => c.slug === slug);
+    const row = await db.select({ id: s.categories.id, description: s.categories.description }).from(s.categories).where(eq(s.categories.slug, slug)).get();
+    if (def && row && JSON.stringify(row.description ?? null) === JSON.stringify(def.description ?? null)) {
+      await db.update(s.categories).set({ description: change.description, updatedAt: new Date() }).where(eq(s.categories.id, row.id)).run();
+      log(`✓ Category text updated: ${slug}`);
+    }
+  }
+
   // Once the store has its own products, the demo catalogue gives way: demo products are archived, demo
   // articles go back to draft, and demo category texts that no longer fit are updated. Once only, so
   // anything an admin brings back (Admin → Products / Journal) stays.
@@ -372,8 +391,8 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
     demoRetired = true;
   }
 
-  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories, demoRetired };
-  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [], demoRetired: !!state.demoRetired })) {
+  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories, shownCategories, demoRetired };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [], shownCategories: state.shownCategories ?? [], demoRetired: !!state.demoRetired })) {
     await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
   }
   log("✓ Seed complete");

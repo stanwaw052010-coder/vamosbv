@@ -51,11 +51,42 @@ export const storeBrands: StoreBrand[] = [
 ];
 
 /**
- * Demo categories the store does not sell yet. The seed hides each of them once (see seedDatabase),
- * so the shop shows rackets and strings; an admin can show one again under Admin → Categories and it
- * stays visible.
+ * Demo categories the store does not sell yet. The seed hides each of them once (see seedDatabase);
+ * an admin can show one again under Admin → Categories and it stays visible. (Shoes and accessories
+ * were on this list until the store added its own; see storeShownCategories.)
  */
-export const storeHiddenCategories = ["shoes", "apparel", "balls", "bags", "accessories", "junior"];
+export const storeHiddenCategories = ["apparel", "balls", "bags", "junior"];
+
+/**
+ * Hidden categories the store now sells (shoes, accessories): the seed shows each of them again once,
+ * so a category an admin hides afterwards stays hidden.
+ */
+export const storeShownCategories = ["shoes", "accessories"];
+
+/**
+ * Demo category texts that would promise more than the store sells (caps, socks, shoes "for every
+ * court"). Replaced on every seed, but only while the text is still the demo one, so admin edits stay.
+ */
+export const storeCategoryTexts: Record<string, { description: LocalizedText }> = {
+  shoes: {
+    description: {
+      en: "Tennis shoes. The sizes in stock are shown on each model's page.",
+      nl: "Tennisschoenen. De maten op voorraad staan op de pagina van elk model.",
+      de: "Tennisschuhe. Die vorrätigen Größen stehen auf der Seite des jeweiligen Modells.",
+      fr: "Chaussures de tennis. Les pointures en stock sont indiquées sur la page de chaque modèle.",
+      ru: "Теннисные кроссовки. Размеры в наличии указаны на странице каждой модели.",
+    },
+  },
+  accessories: {
+    description: {
+      en: "Overgrips and vibration dampeners from HEAD, Wilson and Babolat.",
+      nl: "Overgrips en trillingsdempers van HEAD, Wilson en Babolat.",
+      de: "Overgrips und Vibrationsdämpfer von HEAD, Wilson und Babolat.",
+      fr: "Surgrips et antivibrateurs HEAD, Wilson et Babolat.",
+      ru: "Овергрипы и виброгасители HEAD, Wilson и Babolat.",
+    },
+  },
+};
 
 /**
  * The demo category texts and filters that no longer fit a store selling rackets and strings. The seed
@@ -379,6 +410,161 @@ export function racketDescription(r: StoreRacket): LocalizedText {
   };
 }
 
+// ─── Shoes and accessories ──────────────────────────────────────────────────
+
+/**
+ * Shoes and accessories from the store's photos. Names, counts and the words quoted in the texts are
+ * read off the packaging; the shoe's court type and the size in stock come from the store. No prices
+ * were supplied: "price on request". Packs whose count is not printed in the photo say no count.
+ */
+export type StoreGear = {
+  slug: string;
+  name: string;
+  brand: string;
+  category: "shoes" | "accessories";
+  specs: Record<string, SpecValue>;
+  colorName: string | null;
+  colorHex: string | null;
+  /** Colour versions of one product share a group (swatches on the product page). */
+  styleGroup?: string;
+  /** Shoes: EU size → pairs in stock. Without it the product has one plain variant. */
+  sizes?: Record<string, number>;
+  tagline: LocalizedText;
+  description: LocalizedText;
+  images: string[];
+  match: string[];
+};
+
+const acc = (slug: string) => [`/products/accessories/${slug}.webp`];
+const primeTour = (color: "white" | "mint"): StoreGear => {
+  const c = {
+    white: { en: "white", nl: "wit", de: "Weiß", fr: "blanc", ru: "белый" },
+    mint: { en: "mint", nl: "mint", de: "Mint", fr: "menthe", ru: "мятный" },
+  }[color];
+  return {
+    slug: `head-prime-tour-60-${color}`,
+    name: "HEAD Prime Tour × 60",
+    brand: "head",
+    category: "accessories",
+    specs: { productType: "overgrip", feel: "tacky", pieces: "60", colorFamily: color === "white" ? "white" : "green" },
+    colorName: color === "white" ? "White" : "Mint",
+    colorHex: color === "white" ? "#f2f2ee" : "#7fd8c4",
+    styleGroup: "head-prime-tour-60",
+    tagline: { en: "Overgrips · jar of 60 · 0.60 mm", nl: "Overgrips · pot van 60 · 0,60 mm", de: "Overgrips · Dose mit 60 Stück · 0,60 mm", fr: "Surgrips · boîte de 60 · 0,60 mm", ru: "Овергрипы · банка 60 шт. · 0,60 мм" },
+    description: {
+      en: `HEAD Prime Tour overgrips, a jar of 60, colour ${c.en}. On the packaging: 0.60 mm thick, 5.0 g, “Tackiness” and “Comfort”.`,
+      nl: `HEAD Prime Tour overgrips, een pot van 60 stuks, kleur ${c.nl}. Op de verpakking: 0,60 mm dik, 5,0 g, „Tackiness” en „Comfort”.`,
+      de: `HEAD Prime Tour Overgrips, Dose mit 60 Stück, Farbe ${c.de}. Auf der Verpackung: 0,60 mm stark, 5,0 g, „Tackiness“ und „Comfort“.`,
+      fr: `Surgrips HEAD Prime Tour, boîte de 60, coloris ${c.fr}. Sur l’emballage : 0,60 mm d’épaisseur, 5,0 g, « Tackiness » et « Comfort ».`,
+      ru: `Овергрипы HEAD Prime Tour, банка на 60 штук, цвет ${c.ru}. На упаковке: толщина 0,60 мм, вес 5,0 г, «Tackiness» (липкость) и «Comfort» (комфорт).`,
+    },
+    images: acc(`head-prime-tour-60-${color}`),
+    match: [`primetour60${color}`],
+  };
+};
+
+export const storeGear: StoreGear[] = [
+  {
+    // The store: size EU 44 in stock, All Court. Photos: the store's four views of the black/white shoe.
+    slug: "wilson-rush-pro-all-court",
+    name: "Wilson Rush Pro All Court",
+    brand: "wilson",
+    category: "shoes",
+    specs: { productType: "shoes", surface: "all-court", colorFamily: "black" },
+    colorName: "Black / White",
+    colorHex: "#1c201e",
+    sizes: { "44": 1 },
+    tagline: { en: "Tennis shoes · All court", nl: "Tennisschoenen · Alle ondergronden", de: "Tennisschuhe · Allcourt", fr: "Chaussures de tennis · Toutes surfaces", ru: "Теннисные кроссовки · для всех покрытий" },
+    description: {
+      en: "Wilson Rush Pro tennis shoes for all court surfaces, black with white. The EU sizes in stock are shown on this page.",
+      nl: "Wilson Rush Pro tennisschoenen voor alle ondergronden, zwart met wit. De EU-maten op voorraad staan op deze pagina.",
+      de: "Wilson Rush Pro Tennisschuhe für alle Beläge (Allcourt), Schwarz mit Weiß. Die vorrätigen EU-Größen finden Sie auf dieser Seite.",
+      fr: "Chaussures de tennis Wilson Rush Pro toutes surfaces, noir et blanc. Les pointures EU en stock sont indiquées sur cette page.",
+      ru: "Теннисные кроссовки Wilson Rush Pro для всех покрытий (All Court), чёрные с белым. Размеры в наличии (европейская сетка) указаны на этой странице.",
+    },
+    images: [1, 2, 3, 4].map((n) => `/products/shoes/wilson-rush-pro/${n}.webp`),
+    match: ["rushpro"],
+  },
+  primeTour("white"),
+  primeTour("mint"),
+  {
+    slug: "wilson-pro-feel-dampener",
+    name: "Wilson Pro Feel",
+    brand: "wilson",
+    category: "accessories",
+    specs: { productType: "dampener", pieces: "2", colorFamily: "green" },
+    colorName: "Green",
+    colorHex: "#1d4a3a",
+    tagline: { en: "Vibration dampener · pack of 2", nl: "Trillingsdemper · 2 stuks", de: "Vibrationsdämpfer · 2 Stück", fr: "Antivibrateur · lot de 2", ru: "Виброгаситель · 2 шт." },
+    description: {
+      en: "Wilson Pro Feel vibration dampeners, 2 in a pack, dark green with the Wilson W. On the packaging: “Shock absorption”.",
+      nl: "Wilson Pro Feel trillingsdempers, 2 per verpakking, donkergroen met de Wilson-W. Op de verpakking: „Shock absorption”.",
+      de: "Wilson Pro Feel Vibrationsdämpfer, 2 Stück pro Packung, Dunkelgrün mit dem Wilson-W. Auf der Verpackung: „Shock absorption“.",
+      fr: "Antivibrateurs Wilson Pro Feel, 2 par paquet, vert foncé avec le W de Wilson. Sur l’emballage : « Shock absorption ».",
+      ru: "Виброгасители Wilson Pro Feel, 2 штуки в упаковке, тёмно-зелёные с буквой W. На упаковке: «Shock absorption» (гасит вибрацию).",
+    },
+    images: acc("wilson-pro-feel"),
+    match: ["profeel"],
+  },
+  {
+    slug: "wilson-roland-garros-dampeners-50",
+    name: "Wilson Roland-Garros Dampeners × 50",
+    brand: "wilson",
+    category: "accessories",
+    specs: { productType: "dampener", pieces: "50" },
+    colorName: null,
+    colorHex: null,
+    tagline: { en: "Vibration dampeners · box of 50", nl: "Trillingsdempers · doos van 50", de: "Vibrationsdämpfer · Box mit 50 Stück", fr: "Antivibrateurs · boîte de 50", ru: "Виброгасители · коробка 50 шт." },
+    description: {
+      en: "Wilson dampeners with Roland-Garros designs, a box of 50: assorted colours and prints (ball, tournament logo, W, Eiffel Tower). The box says Wilson is an official partner of Roland-Garros.",
+      nl: "Wilson-dempers met Roland-Garros-ontwerpen, doos van 50: verschillende kleuren en prints (bal, toernooilogo, W, Eiffeltoren). Op de doos: Wilson is officiële partner van Roland-Garros.",
+      de: "Wilson-Dämpfer mit Roland-Garros-Motiven, Box mit 50 Stück: verschiedene Farben und Motive (Ball, Turnierlogo, W, Eiffelturm). Laut Box ist Wilson offizieller Partner von Roland-Garros.",
+      fr: "Antivibrateurs Wilson aux couleurs de Roland-Garros, boîte de 50 : couleurs et motifs assortis (balle, logo du tournoi, W, tour Eiffel). La boîte indique que Wilson est partenaire officiel de Roland-Garros.",
+      ru: "Виброгасители Wilson с символикой Roland-Garros, коробка на 50 штук: разные цвета и рисунки (мяч, логотип турнира, буква W, Эйфелева башня). На коробке: Wilson — официальный партнёр Roland-Garros.",
+    },
+    images: acc("wilson-roland-garros-50"),
+    match: ["rolandgarros"],
+  },
+  {
+    slug: "head-pro-damp-jar",
+    name: "HEAD Pro Damp Jar",
+    brand: "head",
+    category: "accessories",
+    specs: { productType: "dampener" },
+    colorName: null,
+    colorHex: null,
+    tagline: { en: "Vibration dampeners · jar, assorted colours", nl: "Trillingsdempers · pot, diverse kleuren", de: "Vibrationsdämpfer · Dose, gemischte Farben", fr: "Antivibrateurs · boîte, couleurs assorties", ru: "Виброгасители · банка, разные цвета" },
+    description: {
+      en: "HEAD Pro Damp vibration dampeners in a jar, assorted colours with the HEAD logo. On the packaging: “Shock absorption” and “Comfort”.",
+      nl: "HEAD Pro Damp trillingsdempers in een pot, diverse kleuren met het HEAD-logo. Op de verpakking: „Shock absorption” en „Comfort”.",
+      de: "HEAD Pro Damp Vibrationsdämpfer in der Dose, gemischte Farben mit HEAD-Logo. Auf der Verpackung: „Shock absorption“ und „Comfort“.",
+      fr: "Antivibrateurs HEAD Pro Damp en boîte, couleurs assorties avec le logo HEAD. Sur l’emballage : « Shock absorption » et « Comfort ».",
+      ru: "Виброгасители HEAD Pro Damp в банке, разные цвета с логотипом HEAD. На упаковке: «Shock absorption» (гасит вибрацию) и «Comfort».",
+    },
+    images: acc("head-pro-damp-jar"),
+    match: ["prodampjar"],
+  },
+  {
+    slug: "babolat-custom-damp-box",
+    name: "Babolat Custom Damp",
+    brand: "babolat",
+    category: "accessories",
+    specs: { productType: "dampener" },
+    colorName: null,
+    colorHex: null,
+    tagline: { en: "Vibration dampeners · box, assorted colours", nl: "Trillingsdempers · doos, diverse kleuren", de: "Vibrationsdämpfer · Box, gemischte Farben", fr: "Antivibrateurs · boîte, couleurs assorties", ru: "Виброгасители · коробка, разные цвета" },
+    description: {
+      en: "Babolat Custom Damp vibration dampeners in a box, assorted colours and designs with the Babolat logo. On the box: “Feel” and “Vibration absorption”.",
+      nl: "Babolat Custom Damp trillingsdempers in een doos, diverse kleuren en ontwerpen met het Babolat-logo. Op de doos: „Feel” en „Vibration absorption”.",
+      de: "Babolat Custom Damp Vibrationsdämpfer in der Box, gemischte Farben und Motive mit Babolat-Logo. Auf der Box: „Feel“ und „Vibration absorption“.",
+      fr: "Antivibrateurs Babolat Custom Damp en boîte, couleurs et motifs assortis avec le logo Babolat. Sur la boîte : « Feel » et « Vibration absorption ».",
+      ru: "Виброгасители Babolat Custom Damp в коробке, разные цвета и рисунки с логотипом Babolat. На коробке: «Feel» и «Vibration absorption» (гасит вибрацию).",
+    },
+    images: acc("babolat-custom-damp"),
+    match: ["customdamp"],
+  },
+];
+
 // ─── What the seed inserts ──────────────────────────────────────────────────
 
 /** One store product in the shape the seed inserts (strings and rackets alike). */
@@ -394,8 +580,9 @@ export type StoreItem = {
   styleGroup: string | null;
   tagline: LocalizedText;
   description: LocalizedText;
-  optionKey: string;
-  variants: { sku: string; value: string; stock: number }[];
+  /** Null for a product without options (one plain variant). */
+  optionKey: string | null;
+  variants: { sku: string; value: string | null; stock: number }[];
   images: string[];
   match: string[];
   ean?: string;
@@ -406,7 +593,7 @@ export type StoreItem = {
    * Anything changed in the admin is left alone.
    */
   previous?: { images: string[]; specs: Record<string, SpecValue>; tagline: LocalizedText; description: LocalizedText };
-  /** Order in listings: strings first, then rackets. */
+  /** Order in listings: strings first, then rackets, then shoes and accessories. */
   position: number;
 };
 
@@ -466,5 +653,30 @@ export function storeItems(): StoreItem[] {
       position: 300 + i,
     };
   });
-  return [...strings, ...rackets];
+  const gear: StoreItem[] = storeGear.map((g, i) => {
+    const sku = g.slug.toUpperCase();
+    return {
+      slug: g.slug,
+      sku,
+      name: g.name,
+      brand: g.brand,
+      category: g.category,
+      specs: g.specs,
+      colorName: g.colorName,
+      colorHex: g.colorHex,
+      styleGroup: g.styleGroup ?? null,
+      tagline: g.tagline,
+      description: g.description,
+      optionKey: g.sizes ? "size" : null,
+      variants: g.sizes
+        ? Object.entries(g.sizes)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([size, stock]) => ({ sku: `${sku}-${size}`, value: size, stock }))
+        : [{ sku, value: null, stock: 0 }],
+      images: g.images,
+      match: g.match,
+      position: 400 + i,
+    };
+  });
+  return [...strings, ...rackets, ...gear];
 }

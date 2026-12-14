@@ -97,7 +97,10 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const posts = (hasReal ? (await getPosts(locale)).filter((p) => !p.isDemo) : await getPosts(locale)).slice(0, 3);
   const categories = await getCategoryTree(locale);
   // Product tabs: one per category the shop shows (rackets, strings…), then current offers.
-  const tabCategories = categories.filter((c) => ["rackets", "strings-grips"].includes(c.slug));
+  // A category with a single product (e.g. one shoe model) gets no tab of its own.
+  const tabCategories = ["rackets", "strings-grips", "accessories", "shoes"]
+    .map((slug) => categories.find((c) => c.slug === slug))
+    .filter((c): c is (typeof categories)[number] => !!c && c.productCount > 1);
 
   return (
     <>

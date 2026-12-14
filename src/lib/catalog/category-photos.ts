@@ -6,6 +6,8 @@
 const PHOTOS: Record<string, { tile: string; header: string }> = {
   rackets: { tile: "/home/rackets-head-extreme.webp", header: "/home/header-rackets.webp" },
   "strings-grips": { tile: "/home/strings-reels.webp", header: "/home/header-strings.webp" },
+  shoes: { tile: "/home/shoes-rush-pro.webp", header: "/home/header-shoes.webp" },
+  accessories: { tile: "/home/accessories.webp", header: "/home/header-accessories.webp" },
 };
 
 export const categoryPhoto = (slug: string, kind: "tile" | "header"): string | null => PHOTOS[slug]?.[kind] ?? null;
