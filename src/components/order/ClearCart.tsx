@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useCart } from "@/lib/store/client";
 
-/** Empties the bag once an order is confirmed as paid (only once per order). */
+/** Empties the bag once an order is paid, or taken to be paid later (only once per order). */
 export function ClearCart({ orderNumber }: { orderNumber: string }) {
   useEffect(() => {
     const key = `vamos.cleared.${orderNumber}`;

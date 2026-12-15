@@ -19,7 +19,7 @@ export const checkoutSchema = z.object({
     .object({ id: z.string().max(60), carrier: z.string().max(20), name: z.string().max(120), address: z.string().max(200) })
     .nullable()
     .optional(),
-  payment: z.enum(["card", "wallet"]),
+  payment: z.enum(["card", "wallet", "later"]),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
   terms: z.literal(true),
   locale: z.string(),

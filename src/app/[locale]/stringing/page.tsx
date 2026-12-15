@@ -77,12 +77,18 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
             </h1>
             <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-chalk/80 sm:text-lg">{t.heroText}</p>
             {cfg.enabled ? (
-              <div className="mt-9 flex flex-wrap gap-3">
-                <QuickBookTrigger>{t.book}</QuickBookTrigger>
-                <ButtonLink href={href("/stringing/string-finder")} variant="outline-light" size="lg">
-                  {t.findString}
-                </ButtonLink>
-              </div>
+              <>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <QuickBookTrigger>{t.book}</QuickBookTrigger>
+                  <ButtonLink href={href("/stringing/book")} variant="outline-light" size="lg">
+                    {t.fullBook}
+                  </ButtonLink>
+                </div>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-chalk/65">{t.choiceHint}</p>
+                <Link href={href("/stringing/string-finder")} className="link-underline mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-optic">
+                  {t.findString} <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </>
             ) : (
               <div className="mt-9 max-w-xl rounded-[10px] bg-chalk/10 p-5">
                 <p className="font-medium">{t.disabledTitle}</p>
@@ -247,8 +253,11 @@ export default async function StringingPage({ params }: PageProps<"/[locale]/str
               </Link>
             </div>
             {cfg.enabled && (
-              <div className="lg:col-span-4 lg:text-right">
+              <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
                 <QuickBookTrigger variant="primary">{t.book}</QuickBookTrigger>
+                <ButtonLink href={href("/stringing/book")} variant="outline" size="lg">
+                  {t.fullBook}
+                </ButtonLink>
               </div>
             )}
           </div>

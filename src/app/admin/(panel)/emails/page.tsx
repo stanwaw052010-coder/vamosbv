@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Журнал писем" };
 const STATUS: Record<string, string> = { sent: "отправлено", logged: "не отправлено (нет SMTP)", failed: "ошибка" };
 const KIND: Record<string, string> = {
   order_confirmation: "Подтверждение заказа",
+  order_received: "Заказ принят (без оплаты)",
   staff_new_order: "Новый заказ (магазину)",
   stringing_booked: "Запись на перетяжку",
   staff_stringing: "Новая запись (магазину)",

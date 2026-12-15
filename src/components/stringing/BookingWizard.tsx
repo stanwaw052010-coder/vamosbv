@@ -72,6 +72,8 @@ export function BookingWizard(p: WizardProps) {
   const [reached, setReached] = useState(step);
   const [errors, setErrors] = useState<Errors>({});
   const [finderOpen, setFinderOpen] = useState(false);
+  // Hybrid: a chosen string folds into one line so the crosses list comes right after; "Change" opens it again.
+  const [reopened, setReopened] = useState<{ mains: boolean; crosses: boolean }>({ mains: false, crosses: false });
   const [material, setMaterial] = useState<string>("all");
   const [express, setExpress] = useState(false);
   const [dropOff, setDropOff] = useState<"store" | "post">(p.pricing.dropOff.inStore ? "store" : "post");
@@ -304,7 +306,10 @@ export function BookingWizard(p: WizardProps) {
           return (
             <li key={s.id}>
               <label className={cn(radio(on), "items-center py-3", !s.available && "opacity-60")}>
-                <input type="radio" name={`str-${which}-${active}`} className="sr-only" checked={on} disabled={!s.available} onChange={() => upd(which === "mains" ? { mainsId: s.id } : { crossesId: s.id })} />
+                <input type="radio" name={`str-${which}-${active}`} className="sr-only" checked={on} disabled={!s.available} onChange={() => {
+                    upd(which === "mains" ? { mainsId: s.id } : { crossesId: s.id });
+                    setReopened((r) => ({ ...r, [which]: false }));
+                  }} />
                 <span className="relative block aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-[4px] bg-sand/60">{s.image && <ProductImage src={s.image} alt="" sizes="48px" />}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block font-medium leading-snug">{s.name}</span>
@@ -463,7 +468,7 @@ export function BookingWizard(p: WizardProps) {
                     const on = it.mode === m;
                     return (
                       <label key={m} className={radio(on)}>
-                        <input type="radio" className="sr-only" name={`mode-${active}`} checked={on} onChange={() => upd({ mode: m })} />
+                        <input type="radio" className="sr-only" name={`mode-${active}`} checked={on} onChange={() => upd(m === "hybrid" && it.mode !== "hybrid" ? { mode: m, sameCrosses: false, tensionCrosses: it.tensionMains } : { mode: m })} />
                         {dot(on)}
                         <span className="text-sm">
                           <span className="block font-medium">{{ catalog: t.modeCatalog, hybrid: t.modeHybrid, own: t.modeOwn }[m]}</span>
@@ -521,16 +526,32 @@ export function BookingWizard(p: WizardProps) {
                       </div>
                     ) : (
                       <div className="mt-6 space-y-8">
-                        <div>
-                          <p className="mb-3 text-sm font-medium">{t.chooseMains}</p>
-                          {errors.mains && <p role="alert" className="mb-3 text-[0.8125rem] text-clay">{errors.mains}</p>}
-                          {stringPicker("mains")}
-                        </div>
-                        <div>
-                          <p className="mb-3 text-sm font-medium">{t.chooseCrosses}</p>
-                          {errors.crosses && <p role="alert" className="mb-3 text-[0.8125rem] text-clay">{errors.crosses}</p>}
-                          {stringPicker("crosses")}
-                        </div>
+                        <p className="text-sm text-ink-mute">{t.hybridHint}</p>
+                        {(["mains", "crosses"] as const).map((which) => {
+                          const id = which === "mains" ? it.mainsId : it.crossesId;
+                          const chosen = id ? byId.get(id) : undefined;
+                          return (
+                            <div key={which}>
+                              <p className="mb-3 text-sm font-medium">{which === "mains" ? t.chooseMains : t.chooseCrosses}</p>
+                              {errors[which] && <p role="alert" className="mb-3 text-[0.8125rem] text-clay">{errors[which]}</p>}
+                              {chosen && !reopened[which] ? (
+                                <div className="flex items-center gap-4 rounded-[10px] border border-court-900 bg-court-100/40 px-4 py-3">
+                                  <span className="relative block aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-[4px] bg-sand/60">{chosen.image && <ProductImage src={chosen.image} alt="" sizes="48px" />}</span>
+                                  <span className="min-w-0 flex-1 text-sm">
+                                    <span className="block text-xs text-court-700">{t.chosen}</span>
+                                    <span className="block font-medium leading-snug">{chosen.name}</span>
+                                    <span className="block truncate text-ink-mute">{[chosen.material && formatAttrValue("material", chosen.material, locale), chosen.gauge && `${chosen.gauge} mm`].filter(Boolean).join(" · ")}</span>
+                                  </span>
+                                  <button type="button" onClick={() => setReopened((r) => ({ ...r, [which]: true }))} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-sm font-medium hover:border-ink">
+                                    <Pencil className="h-3.5 w-3.5" /> {d.common.edit}
+                                  </button>
+                                </div>
+                              ) : (
+                                stringPicker(which)
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -559,8 +580,8 @@ export function BookingWizard(p: WizardProps) {
                   </p>
                 )}
                 <div className="mt-6 grid gap-8 sm:grid-cols-2">
-                  <TensionControl id="sb-tm" label={it.sameCrosses ? t.tension : t.mains} kg={it.tensionMains} unit={it.unit} invalid={!!errors.tension} onChange={(kg) => upd({ tensionMains: kg })} />
-                  {!it.sameCrosses && <TensionControl id="sb-tc" label={t.crosses} kg={it.tensionCrosses} unit={it.unit} invalid={!!errors.tension} onChange={(kg) => upd({ tensionCrosses: kg })} />}
+                  <TensionControl id="sb-tm" label={it.sameCrosses ? t.tension : t.mains} kg={it.tensionMains} unit={it.unit} invalid={!!errors.tension} presets={t.tensionPresets} onChange={(kg) => upd({ tensionMains: kg })} />
+                  {!it.sameCrosses && <TensionControl id="sb-tc" label={t.crosses} kg={it.tensionCrosses} unit={it.unit} invalid={!!errors.tension} presets={t.tensionPresets} onChange={(kg) => upd({ tensionCrosses: kg })} />}
                 </div>
                 {errors.tension && <p role="alert" className="mt-3 text-[0.8125rem] text-clay">{errors.tension}</p>}
                 <label className="mt-6 flex items-center gap-2.5 text-sm">

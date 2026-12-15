@@ -4,6 +4,7 @@ import { resolveLocale, getI18n } from "@/lib/i18n/server";
 import { intlLocale, tr } from "@/lib/i18n/config";
 import { alternates } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { activeProvider } from "@/lib/payments";
 import { PageIntro } from "@/components/lists/PageIntro";
 import { Markdown } from "@/components/content/Markdown";
 
@@ -91,12 +92,18 @@ export default async function DeliveryPage({ params }: PageProps<"/[locale]/deli
         </Block>
 
         <Block icon={CreditCard} title={d.delivery.paymentTitle}>
-          <ul className="flex flex-wrap gap-2">
-            {["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"].map((p) => (
-              <li key={p} className="rounded-full border border-line-strong px-4 py-2 text-sm">{p}</li>
-            ))}
-          </ul>
-          <p className="mt-5 max-w-2xl text-ink-soft">{d.delivery.paymentText}</p>
+          {activeProvider() === "manual" ? (
+            <p className="max-w-2xl text-ink-soft">{d.checkout.manualPayment}</p>
+          ) : (
+            <>
+              <ul className="flex flex-wrap gap-2">
+                {["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"].map((p) => (
+                  <li key={p} className="rounded-full border border-line-strong px-4 py-2 text-sm">{p}</li>
+                ))}
+              </ul>
+              <p className="mt-5 max-w-2xl text-ink-soft">{d.delivery.paymentText}</p>
+            </>
+          )}
         </Block>
 
         <Block icon={PackageCheck} title={d.delivery.processingTitle}>

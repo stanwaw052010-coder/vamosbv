@@ -37,21 +37,25 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   }
 
   const paid = order.paymentStatus === "paid";
-  const failed = order.paymentStatus === "failed" || sp.cancelled === "1";
-  const canRetry = !paid && order.status === "pending_payment" && !!token;
+  // Taken without online payment: the order is placed and the shop arranges payment, so nothing to retry.
+  const received = !paid && order.paymentProvider === "manual" && order.status === "pending_payment";
+  const failed = !received && (order.paymentStatus === "failed" || sp.cancelled === "1");
+  const canRetry = !paid && !received && order.status === "pending_payment" && !!token;
   const first = order.customerName.split(" ")[0];
-  const Icon = paid ? CheckCircle2 : failed ? XCircle : Clock;
+  const Icon = paid || received ? CheckCircle2 : failed ? XCircle : Clock;
+  const title = paid ? fmt(d.order.thanks, { name: first }) : received ? d.order.received : failed ? d.order.failed : d.order.awaiting;
+  const lead = paid ? `${d.order.confirmed} ${fmt(d.order.emailSent, { email: order.email })}` : received ? fmt(d.order.receivedText, { email: order.email }) : failed ? d.order.failedText : d.order.awaiting;
 
   return (
     <div className="pb-24">
-      {paid && <ClearCart orderNumber={order.number} />}
+      {(paid || received) && <ClearCart orderNumber={order.number} />}
       <header className="container-x pb-12 pt-12 sm:pt-16">
-        <span className={`inline-flex h-14 w-14 items-center justify-center rounded-full ${paid ? "bg-court-900 text-optic" : failed ? "bg-clay-soft text-clay" : "bg-optic-soft text-court-800"}`}>
+        <span className={`inline-flex h-14 w-14 items-center justify-center rounded-full ${paid || received ? "bg-court-900 text-optic" : failed ? "bg-clay-soft text-clay" : "bg-optic-soft text-court-800"}`}>
           <Icon className="h-7 w-7" strokeWidth={1.6} />
         </span>
         <p className="t-eyebrow mt-8 text-court-600">{d.order.number} {order.number}</p>
-        <h1 className="t-display mt-3 text-[clamp(2.4rem,6vw,4.75rem)]">{paid ? fmt(d.order.thanks, { name: first }) : failed ? d.order.failed : d.order.awaiting}</h1>
-        <p className="mt-4 max-w-xl text-lg text-ink-soft">{paid ? `${d.order.confirmed} ${fmt(d.order.emailSent, { email: order.email })}` : failed ? d.order.failedText : d.order.awaiting}</p>
+        <h1 className="t-display mt-3 text-[clamp(2.4rem,6vw,4.75rem)]">{title}</h1>
+        {lead !== title && <p className="mt-4 max-w-xl text-lg text-ink-soft">{lead}</p>}
         <div className="mt-8 flex flex-wrap gap-3">
           {canRetry && (
             <form action={retryPayment}>

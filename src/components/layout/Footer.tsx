@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { activeProvider } from "@/lib/payments";
 import type { CategoryNode } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
@@ -105,14 +106,19 @@ export async function Footer({ locale, categories, nav }: { locale: Locale; cate
         </div>
 
         <div className="mt-20 grid gap-8 border-t border-chalk/12 pt-8 md:grid-cols-2">
-          <div>
-            <p className="t-label mb-3 text-chalk/45">{d.footer.payments}</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {PAYMENTS.map((p) => (
-                <li key={p} className="rounded-[4px] border border-chalk/15 px-2.5 py-1 text-xs text-chalk/75">{p}</li>
-              ))}
-            </ul>
-          </div>
+          {/* Card logos only once cards can really be paid online. */}
+          {activeProvider() === "manual" ? (
+            <span className="hidden md:block" />
+          ) : (
+            <div>
+              <p className="t-label mb-3 text-chalk/45">{d.footer.payments}</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {PAYMENTS.map((p) => (
+                  <li key={p} className="rounded-[4px] border border-chalk/15 px-2.5 py-1 text-xs text-chalk/75">{p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="md:text-right">
             <p className="t-label mb-3 text-chalk/45">{d.footer.shipping}</p>
             <ul className="flex flex-wrap gap-1.5 md:justify-end">

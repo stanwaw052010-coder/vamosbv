@@ -10,7 +10,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { CartLineItem } from "./CartLineItem";
 import { FreeShippingMeter } from "./FreeShippingMeter";
 
-export function CartView() {
+/** `onlinePayment`: false while the store takes orders without online payment (no card logos then). */
+export function CartView({ onlinePayment = true }: { onlinePayment?: boolean }) {
   const { d, fmt, money, href, locale, plural } = useI18n();
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
@@ -62,11 +63,13 @@ export function CartView() {
               {d.cart.checkout}
             </ButtonLink>
             <p className="mt-4 flex items-center justify-center gap-2 text-xs text-ink-mute"><Lock className="h-3.5 w-3.5" />{d.checkout.secure}</p>
-            <ul className="mt-4 flex flex-wrap justify-center gap-1.5">
-              {["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"].map((p) => (
-                <li key={p} className="rounded-[4px] border border-line px-2 py-0.5 text-[0.6875rem] text-ink-mute">{p}</li>
-              ))}
-            </ul>
+            {onlinePayment && (
+              <ul className="mt-4 flex flex-wrap justify-center gap-1.5">
+                {["Visa", "Mastercard", "Bancontact", "Apple Pay", "Google Pay"].map((p) => (
+                  <li key={p} className="rounded-[4px] border border-line px-2 py-0.5 text-[0.6875rem] text-ink-mute">{p}</li>
+                ))}
+              </ul>
+            )}
           </div>
           <ButtonLink href={href("/shop")} variant="ghost" className="w-full">{d.cart.continue}</ButtonLink>
         </div>

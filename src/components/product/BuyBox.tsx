@@ -14,7 +14,7 @@ import { WishlistButton } from "./WishlistButton";
 import { CompareButton } from "./CompareButton";
 import { cn } from "@/lib/cn";
 
-export type DeliveryInfo = { freeThreshold: number | null; eta: string | null; confirmed: boolean };
+export type DeliveryInfo = { freeThreshold: number | null; eta: string | null; confirmed: boolean; payLater?: boolean };
 type Colourway = { slug: string; colorHex: string | null; colorName: string | null; current: boolean };
 
 export function BuyBox({ product: p, colourways, delivery }: { product: ProductSummary; colourways: Colourway[]; delivery: DeliveryInfo }) {
@@ -248,7 +248,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
         </li>
         <li className="flex items-start gap-3 px-4 py-3.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-court-600" strokeWidth={1.6} />
-          <span>{d.product.securePayment}</span>
+          <span>{delivery.payLater ? d.product.payLater : d.product.securePayment}</span>
         </li>
         {p.isDemo && (
           <li className="flex items-start gap-3 px-4 py-3.5 text-ink-mute">

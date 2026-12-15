@@ -59,7 +59,7 @@ All secrets are read on the server only. None are exposed to the browser (only `
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store (public or private) for photos uploaded in the admin. Added when the store is connected to the project with *Add a read-write token env var* ticked. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first seed | First admin account, created once while the store has no admin. Set before `npm run setup` or the first Turso deployment. With Turso or demo mode off, the password must be your own, 12+ characters (the default is public). |
 | `ADMIN_RESET` | no | Access recovery. Any new value (`1`, then `2`, …) makes the next seed or deployment give `ADMIN_EMAIL` admin access with `ADMIN_PASSWORD` (12+ characters), creating the account if needed and signing out its old sessions. Applied once per value, so it can stay set. |
-| `PAYMENT_PROVIDER` | yes | `demo` (simulator) or `stripe`. |
+| `PAYMENT_PROVIDER` | no | `stripe` for online card payment. Empty: orders without online payment on the live store (see Payments). `manual` forces that in development too. |
 | `STRIPE_SECRET_KEY` | for Stripe | `sk_test_…` or `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | for Stripe | `whsec_…` of the webhook endpoint (see below) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for email | Without SMTP, emails are not sent; they are only recorded in **Admin → Email log** (account confirmation links included). For the store's Gmail: `smtp.gmail.com`, port `465`, user `vamos.bv@gmail.com`, password = a Google **app password** (see `.env.example`). `MAIL_FROM` defaults to `Vamos <SMTP_USER>`. |
@@ -72,7 +72,8 @@ All secrets are read on the server only. None are exposed to the browser (only `
 
 ## Payments
 
-- **Demo** (`PAYMENT_PROVIDER=demo`): after "Place order" the customer reaches a test page with *Simulate successful payment* / *Simulate failed payment*. Orders are real database records marked as demo; nothing is charged.
+- **Without online payment** (live store, Stripe not set up): checkout shows no card choice, only a note that the shop will get in touch to arrange payment; the button reads "Place order". The order is saved as *Awaiting payment*, the customer sees "Order received" and gets an email saying so, and the shop gets an email "awaiting payment" (to `STORE_NOTIFICATIONS_EMAIL` or the store email in Settings). Stock is not taken yet. When the customer has paid (transfer, cash, …), open the order in the admin and press **Mark as paid** with a note on how it was paid: then stock is taken and the customer gets the usual confirmation.
+- **Demo** (development, and previews without a database, never on the live store): after "Place order" the customer reaches a test page with *Simulate successful payment* / *Simulate failed payment*. Orders are real database records marked as demo; nothing is charged.
 - **Stripe** (`PAYMENT_PROVIDER=stripe`): Stripe Checkout (hosted). Card, Bancontact, Apple Pay and Google Pay are switched on in the Stripe Dashboard → *Settings → Payment methods* (Apple Pay also needs the domain verified there).
 
 How an order is confirmed:
@@ -93,13 +94,13 @@ The store is also a stringing workshop. Customers book a restring online; nothin
 | Page | What it does |
 |---|---|
 | `/stringing` | Service page: how it works, prices from Settings, strings on offer, FAQ |
-| `/stringing/book` | 5-step booking: racket → string (one string, hybrid, or the customer's own) → tension in kg or lbs (mains/crosses) and extras → drop-off and return (shop or post, express, preferred date) → contact details. Several rackets per booking. Live price summary. |
+| `/stringing/book` | Detailed booking in 5 steps: racket → string (one string, hybrid, or the customer's own) → tension in kg or lbs (mains/crosses) and extras → drop-off and return (shop or post, express, preferred date) → contact details. Several rackets per booking. Live price summary. In a hybrid the chosen mains string folds into one line so the crosses list follows, and mains and crosses tension are set separately; the tension step has one-tap common values (20–26 kg, 46–56 lbs). |
 | `/stringing/job/<number>?t=<token>` | Booking status for the customer (link in every email): timeline, rackets and set-up, history, "book again with the same set-up" |
 | `/stringing/string-finder` | 4 questions → strings from the catalogue plus a suggested starting tension |
 | `/racket-finder` | Mini quiz (level, style, priority, arm comfort; junior path by age) → rackets from the catalogue |
 | `/account/stringing` | The customer's bookings. Guest bookings with the same email are linked once the customer confirms that address. |
 
-Booking links appear in the header, mobile menu, footer, homepage, and on racket and string product pages (pre-filled).
+Booking links appear in the header, mobile menu, footer, homepage, and on racket and string product pages (pre-filled). The stringing page offers both ways side by side: **Book a restring** (two clicks, below) and **Detailed booking** (`/stringing/book`); the homepage stringing band links to the detailed form too.
 
 ### Quick booking (two clicks)
 
@@ -156,6 +157,7 @@ The store sells rackets, strings, shoes and accessories (overgrips, dampeners) a
 
 - **Hidden categories.** The seed hides `apparel`, `balls`, `bags` and `junior` once (list in `storeHiddenCategories`, `src/lib/catalog/store-catalog.ts`; remembered in the `seed` setting). **Admin → Categories → "Видна на сайте"** shows one again, and later deployments leave it visible.
 - **Shoes and accessories shown again.** `shoes` and `accessories` were hidden by an earlier seed. Once the store had its own products there, the seed makes them visible once (`storeShownCategories`; remembered as `shownCategories` in the `seed` setting), so hiding one again in the admin sticks. Their descriptions come from `storeCategoryTexts` and replace only the demo default, never a text the admin has written.
+- **Racket prices from the store.** `racketPrices` in `store-catalog.ts` holds the prices the store sent (15 December 2026 list, VAT included) for 16 rackets. The seed writes each one once, and only while the product still has no price or the previous price from this list, so a price changed in the admin is never overwritten (applied prices are remembered in the `seed` setting). "Pure Drive (LE)" without a weight on the list is the 300 g Spectra LE.
 - **Store products seeded as price on request.** `storeItems()` (`src/lib/catalog/store-catalog.ts`) lists the store's real rackets, strings, shoes and accessories; the seed adds any that are missing by slug, with no price, so they show as *Price on request* until a price is entered in the admin. The Wilson Rush Pro All Court has a size option with EU 44 in stock (1 pair); the accessories (HEAD Prime Tour × 60 in white and mint, Wilson Pro Feel, Wilson Roland-Garros × 50, HEAD Pro Damp Jar, Babolat Custom Damp) have no stock set. Texts use only what is printed on the packaging.
 - **Pure Drive LE is the Spectra Edition.** Both LE rackets (300 g and 285 g) are named *Babolat Pure Drive Spectra LE* and show the store's four Spectra photos (`public/products/rackets/babolat-pure-drive-spectra/`; the frame print in them reads 300 g, 645 cm²), with colour *Spectra* and a "Limited edition (Spectra Edition)" line in the description. They first showed photos of the regular blue Pure Drive. The seed switches name, colour, photos and texts once, only while they are still what an earlier deployment wrote (`StoreRacket.before`, `StoreItem.previous`); slugs and SKUs stay the same.
 - **Products of hidden categories** (or of a subcategory under a hidden one) are left out everywhere in the shop: listings, search, home page, related products, the sitemap; their product pages answer 404. They stay in the admin. See `visibleCategoryIds` in `src/lib/catalog/queries.ts`.

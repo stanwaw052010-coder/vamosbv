@@ -20,6 +20,7 @@ import { Brands } from "@/components/home/Brands";
 import { Journal } from "@/components/home/Journal";
 import { Service } from "@/components/home/Service";
 import { StringingBand } from "@/components/home/StringingBand";
+import { activeProvider } from "@/lib/payments";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = await resolveLocale(params);
@@ -154,7 +155,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <PromoBand d={d} locale={locale} products={sale} />
       <Brands d={d} locale={locale} brands={brands} />
       <Journal d={d} locale={locale} posts={posts} index={Object.keys(levelCounts).length > 0 ? "05" : "04"} />
-      <Service d={d} />
+      <Service d={d} payLater={activeProvider() === "manual"} />
     </>
   );
 }

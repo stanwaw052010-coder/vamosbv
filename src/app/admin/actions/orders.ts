@@ -55,7 +55,7 @@ export async function markPaidManually(form: FormData) {
   const ref = String(form.get("ref") ?? "").trim().slice(0, 120);
   const o = await getOrderById(id);
   if (!o || o.paymentStatus === "paid") back(id, "Заказ уже оплачен.", true);
-  if (!ref) back(id, "Введите номер платежа, который вы проверили (например, ID платежа в Stripe).", true);
+  if (!ref) back(id, o?.paymentProvider === "manual" ? "Напишите, как покупатель заплатил (например, «перевод от 16.12» или «наличные»)." : "Введите номер платежа, который вы проверили (например, ID платежа в Stripe).", true);
   await markOrderPaid(id, `manual: ${ref}`, `staff:${user.name}`);
   revalidatePath("/admin", "layout");
   back(id, "Заказ отмечен как оплаченный. Товар списан со склада, письмо-подтверждение отправлено.");

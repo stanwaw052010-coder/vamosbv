@@ -17,19 +17,21 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { Field } from "./Field";
 import { cn } from "@/lib/cn";
 
-type Values = { email: string; phone: string; fullName: string; line1: string; line2: string; postalCode: string; city: string; country: string; method: string; payment: "card" | "wallet"; notes: string; terms: boolean };
+type Values = { email: string; phone: string; fullName: string; line1: string; line2: string; postalCode: string; city: string; country: string; method: string; payment: "card" | "wallet" | "later"; notes: string; terms: boolean };
 type Point = { id: string; carrier: string; name: string; address: string; distance: string; hours: string; demo: boolean };
 type Quote = CartQuote & { shipping: ShippingOption[] | null };
 export type CheckoutPrefill = Partial<Values>;
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-export function CheckoutForm({ prefill, demo, ratesConfirmed, signedIn }: { prefill: CheckoutPrefill; demo: boolean; ratesConfirmed: boolean; signedIn: boolean }) {
+/** `payment`: "online" (card page next), "demo" (test page next) or "later" (no online payment yet: the shop arranges it). */
+export function CheckoutForm({ prefill, payment, ratesConfirmed, signedIn }: { prefill: CheckoutPrefill; payment: "online" | "demo" | "later"; ratesConfirmed: boolean; signedIn: boolean }) {
+  const later = payment === "later";
   const { d, fmt, money, href, locale } = useI18n();
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [v, setV] = useState<Values>({ email: "", phone: "", fullName: "", line1: "", line2: "", postalCode: "", city: "", country: "BE", method: "", payment: "card", notes: "", terms: false, ...prefill });
+  const [v, setV] = useState<Values>({ email: "", phone: "", fullName: "", line1: "", line2: "", postalCode: "", city: "", country: "BE", method: "", payment: later ? "later" : "card", notes: "", terms: false, ...prefill });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [quote, setQuote] = useState<Quote | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -344,6 +346,9 @@ export function CheckoutForm({ prefill, demo, ratesConfirmed, signedIn }: { pref
           <AnimatePresence initial={false}>
             {step === 3 && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease }} className="overflow-hidden">
+                {later ? (
+                  <p className="mt-6 rounded-[8px] bg-optic-soft px-4 py-3.5 text-sm leading-relaxed text-court-900">{d.checkout.manualPayment}</p>
+                ) : (
                 <div className="space-y-2.5 pt-6">
                   {([
                     ["card", CreditCard, d.checkout.paymentCard, d.checkout.paymentCardText],
@@ -360,8 +365,9 @@ export function CheckoutForm({ prefill, demo, ratesConfirmed, signedIn }: { pref
                     );
                   })}
                   <p className="pt-1 text-sm text-ink-mute">{d.checkout.paymentNote}</p>
-                  {demo && <p className="rounded-[6px] border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">{d.checkout.demoPayment}</p>}
+                  {payment === "demo" && <p className="rounded-[6px] border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">{d.checkout.demoPayment}</p>}
                 </div>
+                )}
                 <Field label={d.checkout.notes} optional={d.common.optional} htmlFor="co-notes" className="mt-6">
                   <textarea {...input("notes")} rows={3} maxLength={500} placeholder={d.checkout.notesPlaceholder} />
                 </Field>
@@ -376,7 +382,7 @@ export function CheckoutForm({ prefill, demo, ratesConfirmed, signedIn }: { pref
                 {err("terms") && <p className="mt-1.5 text-sm text-clay" role="alert">{err("terms")}</p>}
                 <Button type="submit" size="lg" disabled={submitting} className="mt-7 w-full sm:w-auto">
                   <Lock className="h-4 w-4" />
-                  {submitting ? d.checkout.placing : `${d.checkout.placeOrder} · ${money(total)}`}
+                  {submitting ? d.checkout.placing : `${later ? d.checkout.placeOrderManual : d.checkout.placeOrder} · ${money(total)}`}
                 </Button>
               </motion.div>
             )}

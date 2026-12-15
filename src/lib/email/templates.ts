@@ -7,6 +7,7 @@ import { fmt, money } from "@/lib/i18n/format";
 import { lp } from "@/lib/i18n/paths";
 import { site } from "@/config/site";
 import { getSettings } from "@/lib/settings";
+import { activeProvider } from "@/lib/payments";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -24,7 +25,7 @@ async function layout(body: string, d: ReturnType<typeof getDictionary>, toStaff
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fbfaf5;border:1px solid #e3e0d4;border-radius:10px;overflow:hidden">
 <tr><td style="background:#1a3125;padding:22px 28px;color:#f6f5ee;font-size:20px;font-weight:700;letter-spacing:4px">VAMOS<span style="display:inline-block;width:9px;height:9px;border-radius:9px;background:#c2d14b;margin-left:8px"></span></td></tr>
 <tr><td style="padding:28px">${body}</td></tr>
-<tr><td style="padding:18px 28px;border-top:1px solid #ebe8dc;font-size:12px;line-height:1.6;color:#6b7d72">${toStaff ? "" : await contactLine(d)}${esc(d.email.footer)}${site.demoMode ? `<br>${esc(d.email.demoNote)}` : ""}</td></tr>
+<tr><td style="padding:18px 28px;border-top:1px solid #ebe8dc;font-size:12px;line-height:1.6;color:#6b7d72">${toStaff ? "" : await contactLine(d)}${esc(d.email.footer)}${site.demoMode && activeProvider() === "demo" ? `<br>${esc(d.email.demoNote)}` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -48,21 +49,27 @@ export function orderUrl(order: Order) {
   return `${site.url}${lp(locale, `/order/${order.number}`)}?t=${order.accessToken}`;
 }
 
-export async function orderConfirmationEmail(order: Order, items: OrderItem[]) {
+/**
+ * The customer's email for the order. `received`: the order was taken without online payment, so it
+ * says the shop will get in touch to arrange payment; otherwise it confirms the payment.
+ */
+export async function orderConfirmationEmail(order: Order, items: OrderItem[], received = false) {
   const locale = (isLocale(order.locale) ? order.locale : "en") as Locale;
   const d = getDictionary(locale);
+  const title = received ? d.email.receivedTitle : d.email.orderTitle;
+  const intro = received ? d.email.receivedIntro : d.email.orderIntro;
   const first = order.customerName.split(" ")[0];
   const a = order.shippingAddress;
   const where = order.pickupPoint ? `${order.pickupPoint.name}<br>${esc(order.pickupPoint.address)}` : `${esc(a.fullName)}<br>${esc(a.line1)}${a.line2 ? `<br>${esc(a.line2)}` : ""}<br>${esc(a.postalCode)} ${esc(a.city)}<br>${esc(a.country)}`;
   const body = `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;color:#35664c;text-transform:uppercase">${esc(d.order.number)} ${esc(order.number)}</p>
-<h1 style="margin:0 0 14px;font-size:24px">${esc(d.email.orderTitle)}</h1>
-<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(d.email.orderIntro, { name: first }))}</p>
+<h1 style="margin:0 0 14px;font-size:24px">${esc(title)}</h1>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#3f5449">${esc(fmt(intro, { name: first }))}</p>
 ${itemsTable(items, order, locale, d)}
 <p style="margin:22px 0 6px;font-size:12px;letter-spacing:2px;color:#6b7d72;text-transform:uppercase">${esc(order.pickupPoint ? d.order.pickupPoint : d.email.shipTo)}</p>
 <p style="margin:0 0 24px;font-size:14px;line-height:1.5">${where}</p>
 ${button(orderUrl(order), d.email.viewOrder)}`;
-  const text = `${d.email.orderTitle}\n${fmt(d.email.orderIntro, { name: first })}\n\n${items.map((i) => `${i.quantity} x ${i.name}${i.optionLabel ? ` (${i.optionLabel})` : ""} — ${money(i.unitPrice * i.quantity, locale)}`).join("\n")}\n${d.cart.total}: ${money(order.total, locale)}\n\n${orderUrl(order)}`;
-  return { subject: fmt(d.email.orderSubject, { number: order.number }), html: await layout(body, d), text };
+  const text = `${title}\n${fmt(intro, { name: first })}\n\n${items.map((i) => `${i.quantity} x ${i.name}${i.optionLabel ? ` (${i.optionLabel})` : ""} — ${money(i.unitPrice * i.quantity, locale)}`).join("\n")}\n${d.cart.total}: ${money(order.total, locale)}\n\n${orderUrl(order)}`;
+  return { subject: fmt(received ? d.email.receivedSubject : d.email.orderSubject, { number: order.number }), html: await layout(body, d), text };
 }
 
 export async function statusEmail(order: Order) {
@@ -78,13 +85,19 @@ export async function statusEmail(order: Order) {
   return { subject: fmt(d.email.statusSubject, { number: order.number }), html: await layout(body, d), text };
 }
 
-export async function staffOrderEmail(order: Order, items: OrderItem[]) {
+/** `awaiting`: the order came in without online payment; staff arrange payment and mark it in the admin. */
+export async function staffOrderEmail(order: Order, items: OrderItem[], awaiting = false) {
   const d = getDictionary("ru");
-  const body = `<h1 style="margin:0 0 12px;font-size:22px">${esc(fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "ru") }))}</h1>
-<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(d.email.staffIntro)}<br>${esc(order.customerName)} · ${esc(order.email)} · ${esc(order.phone)}<br>${esc(order.shippingMethod)}${order.pickupPoint ? ` → ${esc(order.pickupPoint.name)}` : ""}</p>
+  const total = money(order.total, "ru");
+  const subject = awaiting ? `Новый заказ ${order.number} — ${total}, ожидает оплаты` : fmt(d.email.staffSubject, { number: order.number, total });
+  const intro = awaiting
+    ? "Онлайн-оплата не подключена: свяжитесь с покупателем и договоритесь об оплате. Когда деньги придут, нажмите в админке «Отметить оплату» — тогда спишется остаток и покупатель получит подтверждение."
+    : d.email.staffIntro;
+  const body = `<h1 style="margin:0 0 12px;font-size:22px">${esc(subject)}</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#3f5449">${esc(intro)}<br>${esc(order.customerName)} · ${esc(order.email)} · ${esc(order.phone)}<br>${esc(order.shippingMethod)}${order.pickupPoint ? ` → ${esc(order.pickupPoint.name)}` : ""}</p>
 ${itemsTable(items, order, "ru", d)}
 <p style="margin-top:22px">${button(`${site.url}/admin/orders/${order.id}`, "Открыть в админке")}</p>`;
-  return { subject: fmt(d.email.staffSubject, { number: order.number, total: money(order.total, "ru") }), html: await layout(body, d, true), text: `${order.number} — ${money(order.total, "ru")} — ${site.url}/admin/orders/${order.id}` };
+  return { subject, html: await layout(body, d, true), text: `${subject}\n${intro}\n${order.customerName} · ${order.email} · ${order.phone}\n${site.url}/admin/orders/${order.id}` };
 }
 
 export async function passwordResetEmail(locale: Locale, name: string, url: string) {

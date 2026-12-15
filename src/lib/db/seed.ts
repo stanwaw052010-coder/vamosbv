@@ -32,8 +32,36 @@ const brandId = (slug: string) => sql`(select "id" from ${s.brands} where "slug"
 const productId = (slug: string) => sql`(select "id" from ${s.products} where "slug" = ${slug})`;
 
 /** What a seed already added once (settings key `seed`). */
-type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[]; shownCategories?: string[]; demoRetired?: boolean };
+type SeedState = { demo?: boolean; storeProducts?: string[]; adminReset?: string; hiddenCategories?: string[]; shownCategories?: string[]; demoRetired?: boolean; prices?: Record<string, number> };
 const SEED_KEY = "seed";
+
+/**
+ * Prices the store has sent for products already in the shop. Each price is applied once, and only
+ * where the product still has no price (0, "price on request") or still has the price the seed set
+ * before; a price entered in the admin is never overwritten. Returns what has been applied, by slug.
+ */
+async function seedStorePrices(db: DB, applied: Record<string, number>, log: (message: string) => void): Promise<Record<string, number>> {
+  const priced = storeItems().filter((p) => p.price && applied[p.slug] !== p.price);
+  if (!priced.length) return applied;
+  const rows = await db.select({ id: s.products.id, slug: s.products.slug, name: s.products.name, price: s.products.price }).from(s.products).where(inArray(s.products.slug, priced.map((p) => p.slug))).all();
+  const next = { ...applied };
+  const statements: BatchStatement[] = [];
+  const set: string[] = [];
+  for (const p of priced) {
+    const row = rows.find((r) => r.slug === p.slug);
+    if (!row) continue; // not in the shop (yet): it gets its price when it is added
+    if (row.price === 0 || row.price === applied[p.slug]) {
+      if (row.price !== p.price) {
+        statements.push(db.update(s.products).set({ price: p.price!, updatedAt: new Date() }).where(eq(s.products.id, row.id)));
+        set.push(`${row.name} ${(p.price! / 100).toFixed(2)} €`);
+      }
+    }
+    next[p.slug] = p.price!;
+  }
+  await runBatch(db, statements);
+  if (set.length) log(`✓ Prices from the store: ${set.join(", ")}`);
+  return next;
+}
 
 /**
  * The store's real products (strings and rackets, own photos). Added as active products without a
@@ -167,8 +195,8 @@ async function seedStoreCatalog(db: DB, done: Set<string>, log: (message: string
         categoryId: categoryId(p.category),
         tagline: p.tagline,
         description: p.description,
-        // No price was supplied: 0 shows "price on request" until an admin enters one.
-        price: 0,
+        // Without a price from the store: 0 shows "price on request" until an admin enters one.
+        price: p.price ?? 0,
         specs: p.specs,
         optionKey: p.optionKey,
         colorName: p.colorName,
@@ -339,6 +367,7 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
     demo = true;
   }
   const storeProducts = await seedStoreCatalog(db, new Set(state.storeProducts), log);
+  const prices = await seedStorePrices(db, state.prices ?? {}, log);
 
   // Categories the store does not sell yet: each hidden once, so one an admin shows again stays visible.
   const hiddenBefore = new Set(state.hiddenCategories ?? []);
@@ -396,8 +425,8 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
     demoRetired = true;
   }
 
-  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories, shownCategories, demoRetired };
-  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [], shownCategories: state.shownCategories ?? [], demoRetired: !!state.demoRetired })) {
+  const next: SeedState = { demo, storeProducts, adminReset: adminReset ?? state.adminReset, hiddenCategories, shownCategories, demoRetired, prices };
+  if (JSON.stringify(next) !== JSON.stringify({ demo: !!state.demo, storeProducts: state.storeProducts ?? [], adminReset: state.adminReset, hiddenCategories: state.hiddenCategories ?? [], shownCategories: state.shownCategories ?? [], demoRetired: !!state.demoRetired, prices: state.prices ?? {} })) {
     await db.insert(s.settings).values({ key: SEED_KEY, value: next }).onConflictDoUpdate({ target: s.settings.key, set: { value: next } }).run();
   }
   log("✓ Seed complete");

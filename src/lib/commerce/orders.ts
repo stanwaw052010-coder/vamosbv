@@ -70,9 +70,18 @@ export async function createOrder(input: CheckoutInput, userId: number | null, p
       await tx.insert(s.orderItems)
         .values({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, brand: l.brand, optionLabel: l.optionLabel ? `${l.optionName}: ${l.optionLabel}` : null, sku: l.sku, image: l.image, unitPrice: l.price, compareAtPrice: l.compareAtPrice, quantity: l.qty })
         .run();
-    await tx.insert(s.orderEvents).values({ orderId: o.id, status: "pending_payment", note: `Заказ оформлен (${providerId})`, actor: "customer" }).run();
+    const note = providerId === "manual" ? "Заказ оформлен без онлайн-оплаты: свяжитесь с покупателем и договоритесь об оплате" : `Заказ оформлен (${providerId})`;
+    await tx.insert(s.orderEvents).values({ orderId: o.id, status: "pending_payment", note, actor: "customer" }).run();
     return o;
   });
+  // Without online payment the order is complete as it is: tell the customer it was received and the
+  // shop that it awaits payment. Stock is taken only when staff mark it paid (markOrderPaid).
+  if (providerId === "manual") {
+    const items = await getOrderItems(order.id);
+    await sendEmail({ to: order.email, ...await orderConfirmationEmail(order, items, true), kind: "order_received", orderId: order.id });
+    const staff = process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email;
+    if (staff) await sendEmail({ to: staff, ...await staffOrderEmail(order, items, true), kind: "staff_new_order", orderId: order.id, replyTo: order.email });
+  }
   return { ok: true, order };
 }
 
@@ -108,7 +117,8 @@ export async function markOrderPaid(orderId: number, paymentRef: string | null, 
   const { order, items } = result;
   const c = await orderConfirmationEmail(order, items);
   await sendEmail({ to: order.email, ...c, kind: "order_confirmation", orderId: order.id });
-  const staff = process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email;
+  // When staff mark the payment themselves they already know; the shop is told only about payments that arrive online.
+  const staff = actor.startsWith("staff:") ? null : process.env.STORE_NOTIFICATIONS_EMAIL || (await getSettings()).store.email;
   if (staff) await sendEmail({ to: staff, ...await staffOrderEmail(order, items), kind: "staff_new_order", orderId: order.id, replyTo: order.email });
   return true;
 }

@@ -19,6 +19,7 @@ import { SearchOverlay } from "@/components/layout/SearchOverlay";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Toaster } from "@/components/layout/Toaster";
 import { CompareTray } from "@/components/layout/CompareTray";
+import { activeProvider } from "@/lib/payments";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -60,7 +61,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <a href="#main" className="sr-only z-[100] rounded-full bg-court-900 px-4 py-2 text-chalk focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
             {dictionary.common.skip}
           </a>
-          <Header categories={categories} nav={nav} demoBar={site.demoMode ? dictionary.common.demoBanner : null} festive={!!festiveState(settings.festive.newYear)} />
+          <Header categories={categories} nav={nav} demoBar={activeProvider() === "manual" ? dictionary.common.manualBanner : site.demoMode ? dictionary.common.demoBanner : null} festive={!!festiveState(settings.festive.newYear)} />
           <main id="main" className="flex-1">
             {children}
           </main>

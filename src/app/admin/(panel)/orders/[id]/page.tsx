@@ -102,12 +102,17 @@ export default async function OrderAdmin({ params, searchParams }: PageProps<"/a
           </Card>
 
           {o.paymentStatus !== "paid" && o.status === "pending_payment" && (
-            <Card title="Отметить как оплаченный" description="Только если вы сами проверили, что оплата прошла (например, не сработало уведомление от платёжной системы). Товар спишется со склада, покупателю уйдёт письмо-подтверждение.">
+            <Card
+              title="Отметить как оплаченный"
+              description={o.paymentProvider === "manual"
+                ? "Заказ оформлен без онлайн-оплаты. Когда покупатель заплатит (перевод, наличные в магазине и т. п.), отметьте оплату здесь: товар спишется со склада, покупателю уйдёт письмо-подтверждение."
+                : "Только если вы сами проверили, что оплата прошла (например, не сработало уведомление от платёжной системы). Товар спишется со склада, покупателю уйдёт письмо-подтверждение."}
+            >
               <form action={markPaidManually} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="id" value={o.id} />
                 <div className="min-w-[16rem] flex-1">
-                  <Label htmlFor="ref">Номер проверенного платежа</Label>
-                  <input id="ref" name="ref" className="field font-mono" placeholder="pi_… или номер банковского перевода" />
+                  <Label htmlFor="ref">{o.paymentProvider === "manual" ? "Как оплачено" : "Номер проверенного платежа"}</Label>
+                  <input id="ref" name="ref" className="field font-mono" placeholder={o.paymentProvider === "manual" ? "Например: перевод от 16.12 или наличные" : "pi_… или номер банковского перевода"} />
                 </div>
                 <Submit variant="outline" confirm="Отметить заказ как оплаченный?">Отметить оплату</Submit>
               </form>
@@ -157,8 +162,8 @@ export default async function OrderAdmin({ params, searchParams }: PageProps<"/a
           <Card title="Оплата">
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-ink-mute">Статус</dt><dd><Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{PAYMENT_LABEL[o.paymentStatus] ?? o.paymentStatus}</Pill></dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Платёжная система</dt><dd>{o.paymentProvider}{o.paymentProvider === "demo" && " (тест)"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Способ</dt><dd>{o.paymentMethod}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-mute">Платёжная система</dt><dd>{o.paymentProvider === "manual" ? "без онлайн-оплаты" : o.paymentProvider}{o.paymentProvider === "demo" && " (тест)"}</dd></div>
+              {o.paymentMethod !== "later" && <div className="flex justify-between gap-3"><dt className="text-ink-mute">Способ</dt><dd>{o.paymentMethod}</dd></div>}
               {o.paymentRef && <div className="flex justify-between gap-3"><dt className="text-ink-mute">Номер платежа</dt><dd className="max-w-[12rem] truncate font-mono text-xs" title={o.paymentRef}>{o.paymentRef}</dd></div>}
               <div className="flex justify-between gap-3"><dt className="text-ink-mute">Списано со склада</dt><dd>{o.stockCommitted ? "Да" : "Нет"}</dd></div>
             </dl>

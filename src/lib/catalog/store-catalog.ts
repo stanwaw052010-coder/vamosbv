@@ -332,7 +332,8 @@ export function storeDescription(p: StoreProduct): LocalizedText {
 
 /**
  * Rackets in stock, from the store's list (model, weight, grip size, quantity) and its photos.
- * No prices were supplied: they are shown as "price on request", with the grip sizes in stock.
+ * Prices: the store's price list of 15 December 2026 (`racketPrices`); a racket without one is shown as
+ * "price on request". The grip sizes in stock are shown on each racket's page.
  * Head size is given only where the name or the frame print in the photo states it.
  */
 export type StoreRacket = {
@@ -350,6 +351,8 @@ export type StoreRacket = {
   match: string[];
   /** Limited edition, by the name printed on the frame ("Spectra Edition"): a line in the description. */
   edition?: string;
+  /** Price in euro cents, VAT included, as the store sent it. Without it: "price on request". */
+  price?: number;
   /** What an earlier deployment seeded, where the store has since sent more (see StoreItem.previous). */
   before?: Partial<Pick<StoreRacket, "images" | "headSize" | "colorFamily" | "name" | "colorName" | "colorHex" | "edition">>;
 };
@@ -408,6 +411,30 @@ export const storeRackets: StoreRacket[] = [
   { slug: "yonex-ezone-105-275", name: "Yonex EZONE 105 (275 g)", brand: "yonex", weight: 275, headSize: 105, colorFamily: "blue", colorName: "Blast Blue", colorHex: "#2f63c8", grips: { "1": 2 }, images: rk("yonex-ezone-105", [1, 2, 3, 4]), match: ["ezone105"] },
   { slug: "yonex-vcore-300", name: "Yonex VCORE (300 g)", brand: "yonex", weight: 300, colorFamily: "red", colorName: "Red", colorHex: "#d8333a", grips: { "2": 1 }, images: rk("yonex-vcore", ALL5), match: ["vcore300", "vcore100"] },
 ];
+
+/**
+ * The store's racket prices (price list of 15 December 2026), in euro cents, VAT included.
+ * "Pure Drive (LE)" without a weight is the 300 g Spectra LE; "Yonex V Core" and "Yonex Ezone" are the
+ * only VCORE and EZONE in stock.
+ */
+export const racketPrices: Record<string, number> = {
+  "babolat-pure-aero-305": 27000,
+  "babolat-pure-aero-285": 25000,
+  "babolat-pure-aero-270": 25000,
+  "babolat-pure-drive-300": 22000,
+  "babolat-pure-drive-285": 22000,
+  "babolat-pure-drive-le-300": 27000,
+  "babolat-pure-drive-le-285": 27000,
+  "babolat-evo-drive-270": 15000,
+  "babolat-evo-drive-lite-255": 13500,
+  "wilson-ultra-100l-280": 20000,
+  "wilson-blade-305": 27000,
+  "wilson-redline-305": 27000,
+  "wilson-redline-100-300": 25000,
+  "head-extreme-mp-300": 18000,
+  "yonex-vcore-300": 29000,
+  "yonex-ezone-105-275": 24000,
+};
 
 const RACKET: L5 = { en: "Tennis racket", nl: "Tennisracket", de: "Tennisschläger", fr: "Raquette de tennis", ru: "Теннисная ракетка" };
 
@@ -631,6 +658,8 @@ export type StoreItem = {
   images: string[];
   match: string[];
   ean?: string;
+  /** Price in euro cents, VAT included. Without it the product is "price on request" (0). */
+  price?: number;
   /**
    * What an earlier deployment seeded, where the store has since sent more (photos, label details).
    * A product that still shows exactly the old photos gets the new set, and the same for its specs,
@@ -703,6 +732,7 @@ export function storeItems(): StoreItem[] {
         .map(([grip, stock]) => ({ sku: `${sku}-L${grip}`, value: grip, stock })),
       images: r.images,
       match: r.match,
+      price: r.price ?? racketPrices[r.slug],
       previous: old && {
         images: old.images,
         specs: racketSpecs(old),

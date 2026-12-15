@@ -72,7 +72,7 @@ export default async function OrdersAdmin({ searchParams }: PageProps<"/admin/or
                   <td className="max-w-[12rem] truncate text-ink-soft">{o.shippingMethod} · {o.shippingAddress.country}</td>
                   <td>
                     <Pill tone={o.paymentStatus === "paid" ? "green" : o.paymentStatus === "failed" ? "clay" : "neutral"}>{PAYMENT_LABEL[o.paymentStatus] ?? o.paymentStatus}</Pill>
-                    {o.paymentProvider === "demo" && <span className="ml-1.5 text-xs text-ink-mute">демо</span>}
+                    {o.paymentProvider === "demo" && <span className="ml-1.5 text-xs text-ink-mute">демо</span>}{o.paymentProvider === "manual" && o.paymentStatus !== "paid" && <span className="ml-1.5 text-xs text-ink-mute">без онлайн-оплаты</span>}
                   </td>
                   <td><Pill tone={ORDER_TONE[o.status]}>{ORDER_LABEL[o.status]}</Pill></td>
                   <td className="text-right font-medium tabular">{euro(o.total)}</td>

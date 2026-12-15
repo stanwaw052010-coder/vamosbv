@@ -23,7 +23,8 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/chec
     const addr = await db.select().from(s.addresses).where(and(eq(s.addresses.userId, user.id))).orderBy(desc(s.addresses.isDefault), desc(s.addresses.updatedAt)).get();
     if (addr) Object.assign(prefill, { fullName: addr.fullName, line1: addr.line1, line2: addr.line2 ?? "", postalCode: addr.postalCode, city: addr.city, country: addr.country, phone: addr.phone || prefill.phone });
   }
-  const demo = activeProvider() === "demo";
+  const provider = activeProvider();
+  const demo = provider === "demo";
   return (
     <>
       <header className="container-x flex flex-wrap items-end justify-between gap-4 pb-8 pt-10">
@@ -35,7 +36,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/chec
           <p className="rounded-[8px] bg-optic-soft px-4 py-3 text-sm text-court-900">{d.checkout.testMode}</p>
         </div>
       )}
-      <CheckoutForm prefill={prefill} demo={demo} ratesConfirmed={(await getSettings()).shipping.confirmed} signedIn={!!user} />
+      <CheckoutForm prefill={prefill} payment={provider === "manual" ? "later" : demo ? "demo" : "online"} ratesConfirmed={(await getSettings()).shipping.confirmed} signedIn={!!user} />
     </>
   );
 }

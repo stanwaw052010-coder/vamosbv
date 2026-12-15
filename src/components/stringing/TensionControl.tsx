@@ -5,8 +5,11 @@ import { cn } from "@/lib/cn";
 
 const show = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
-/** Tension picker: value is always kg; it is shown and edited in the chosen unit. */
-export function TensionControl({ id, label, kg, unit, onChange, invalid }: { id: string; label: string; kg: number; unit: "kg" | "lbs"; onChange: (kg: number) => void; invalid?: boolean }) {
+/** Tensions most rackets are strung at, offered as one-tap choices (kg, and the lbs players usually ask for). */
+const PRESETS = { kg: [20, 21, 22, 23, 24, 25, 26], lbs: [46, 48, 50, 52, 54, 56] } as const;
+
+/** Tension picker: value is always kg; it is shown and edited in the chosen unit. `presets`: label for the one-tap values (omit to hide them). */
+export function TensionControl({ id, label, kg, unit, onChange, invalid, presets }: { id: string; label: string; kg: number; unit: "kg" | "lbs"; onChange: (kg: number) => void; invalid?: boolean; presets?: string }) {
   const lbs = unit === "lbs";
   const value = lbs ? kgToLbs(kg) : kg;
   const min = lbs ? Math.ceil(kgToLbs(TENSION_MIN)) : TENSION_MIN;
@@ -55,6 +58,27 @@ export function TensionControl({ id, label, kg, unit, onChange, invalid }: { id:
         aria-label={label}
         className="mt-4 w-full max-w-[20rem] accent-court-700"
       />
+      {presets && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs text-ink-mute">{presets}</p>
+          <div className="flex max-w-[22rem] flex-wrap gap-1.5">
+            {PRESETS[unit].map((v) => {
+              const on = Math.abs(value - v) < 0.05;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set(v)}
+                  className={cn("h-9 min-w-[2.75rem] rounded-full px-3 text-sm font-medium tabular transition-colors", on ? "bg-court-900 text-chalk" : "bg-sand/70 text-ink-soft hover:bg-sand hover:text-ink")}
+                >
+                  {v}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

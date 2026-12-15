@@ -33,6 +33,14 @@ export function StringingBand({ d, locale, enabled }: { d: Dictionary; locale: L
                   {h.stringingFinder}
                 </ButtonLink>
               </div>
+              {enabled && (
+                <p className="mt-5 text-sm text-chalk/65">
+                  <Link href={lp(locale, "/stringing/book")} className="link-underline inline-flex items-center gap-1 font-medium text-optic">
+                    {d.stringing.fullBook} <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>{" "}
+                  — {d.quick.fullHint}
+                </p>
+              )}
             </Reveal>
             <figure className="mx-auto w-56 sm:w-60 lg:w-72">
               <MachinePhoto alt={h.stringingMachine} />

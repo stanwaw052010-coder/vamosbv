@@ -2,6 +2,7 @@ import { requireStaff } from "@/lib/auth/session";
 import { sidebarCounts } from "@/lib/admin/guard";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { site } from "@/config/site";
+import { activeProvider } from "@/lib/payments";
 import { blobStoreWithoutToken, ephemeralStorage, ephemeralUploads } from "@/lib/storage";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -23,7 +24,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             </div>
           )
         )}
-        {site.demoMode && (
+        {activeProvider() === "manual" ? (
+          <div className="bg-optic px-5 py-2 text-center text-xs text-court-950 sm:px-8">
+            Онлайн-оплата не подключена: заказы приходят со статусом «Ожидает оплаты», покупатель видит, что магазин свяжется с ним. Когда он заплатит, нажмите в заказе «Отметить оплату».
+            {site.demoMode && <> Сайт пока закрыт от поисковиков (демо-режим): при запуске задайте <span className="font-mono">NEXT_PUBLIC_DEMO_MODE=false</span>.</>}
+          </div>
+        ) : site.demoMode && (
           <div className="bg-optic px-5 py-2 text-center text-xs text-court-950 sm:px-8">
             Включён демо-режим: на сайте видна плашка «демо», оплата тестовая. При запуске магазина задайте <span className="font-mono">NEXT_PUBLIC_DEMO_MODE=false</span>.
           </div>
