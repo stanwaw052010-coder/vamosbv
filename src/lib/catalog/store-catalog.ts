@@ -65,9 +65,10 @@ export const storeShownCategories = ["shoes", "accessories"];
 
 /**
  * Demo category texts that would promise more than the store sells (caps, socks, shoes "for every
- * court"). Replaced on every seed, but only while the text is still the demo one, so admin edits stay.
+ * court"). Replaced on every seed, but only while the text is still the demo one or an earlier text
+ * of ours (`previous`), so admin edits stay.
  */
-export const storeCategoryTexts: Record<string, { description: LocalizedText }> = {
+export const storeCategoryTexts: Record<string, { description: LocalizedText; previous?: LocalizedText[] }> = {
   shoes: {
     description: {
       en: "Tennis shoes. The sizes in stock are shown on each model's page.",
@@ -79,12 +80,21 @@ export const storeCategoryTexts: Record<string, { description: LocalizedText }> 
   },
   accessories: {
     description: {
-      en: "Overgrips and vibration dampeners from HEAD, Wilson and Babolat.",
-      nl: "Overgrips en trillingsdempers van HEAD, Wilson en Babolat.",
-      de: "Overgrips und Vibrationsdämpfer von HEAD, Wilson und Babolat.",
-      fr: "Surgrips et antivibrateurs HEAD, Wilson et Babolat.",
-      ru: "Овергрипы и виброгасители HEAD, Wilson и Babolat.",
+      en: "Overgrips, replacement grips and vibration dampeners from HEAD, Wilson and Babolat.",
+      nl: "Overgrips, basisgrips en trillingsdempers van HEAD, Wilson en Babolat.",
+      de: "Overgrips, Basisbänder und Vibrationsdämpfer von HEAD, Wilson und Babolat.",
+      fr: "Surgrips, grips de base et antivibrateurs HEAD, Wilson et Babolat.",
+      ru: "Овергрипы, базовые намотки и виброгасители HEAD, Wilson и Babolat.",
     },
+    previous: [
+      {
+        en: "Overgrips and vibration dampeners from HEAD, Wilson and Babolat.",
+        nl: "Overgrips en trillingsdempers van HEAD, Wilson en Babolat.",
+        de: "Overgrips und Vibrationsdämpfer von HEAD, Wilson und Babolat.",
+        fr: "Surgrips et antivibrateurs HEAD, Wilson et Babolat.",
+        ru: "Овергрипы и виброгасители HEAD, Wilson и Babolat.",
+      },
+    ],
   },
 };
 
@@ -502,6 +512,26 @@ export const storeGear: StoreGear[] = [
   },
   primeTour("white"),
   primeTour("mint"),
+  {
+    // The store: a replacement for the racket's base grip. Words quoted from the card; no count printed.
+    slug: "wilson-feather-thin-black",
+    name: "Wilson Feather Thin",
+    brand: "wilson",
+    category: "accessories",
+    specs: { productType: "replacement-grip", colorFamily: "black" },
+    colorName: "Black",
+    colorHex: "#1f1f1f",
+    tagline: { en: "Replacement grip · black", nl: "Basisgrip · zwart", de: "Basisband · Schwarz", fr: "Grip de base · noir", ru: "Базовая намотка · чёрная" },
+    description: {
+      en: "Wilson Feather Thin replacement grip, black. It replaces the base grip on the racket handle; an overgrip can go on top. On the packaging: “Feather Thin”, “Feel” and “Replacement grip”.",
+      nl: "Wilson Feather Thin basisgrip, zwart. Vervangt de basisgrip op het handvat van het racket; daarover kan een overgrip. Op de verpakking: „Feather Thin”, „Feel” en „Replacement grip”.",
+      de: "Wilson Feather Thin Basisband, Schwarz. Ersetzt das Basisband am Schlägergriff; darüber kann ein Overgrip gewickelt werden. Auf der Verpackung: „Feather Thin“, „Feel“ und „Replacement grip“.",
+      fr: "Grip de base Wilson Feather Thin, noir. Il remplace le grip de base sur le manche de la raquette ; un surgrip peut se poser par-dessus. Sur l’emballage : « Feather Thin », « Feel » et « Replacement grip ».",
+      ru: "Базовая намотка Wilson Feather Thin, чёрная. Ставится на ручку ракетки вместо старой базовой намотки, сверху можно намотать овергрип. На упаковке: «Feather Thin» (очень тонкая), «Feel» и «Replacement grip» (базовая намотка).",
+    },
+    images: acc("wilson-feather-thin-black"),
+    match: ["featherthin"],
+  },
   {
     slug: "wilson-pro-feel-dampener",
     name: "Wilson Pro Feel",

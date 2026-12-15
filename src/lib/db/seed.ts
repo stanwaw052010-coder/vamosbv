@@ -362,7 +362,8 @@ export async function seedDatabase(db: DB, opts: { demo: boolean; hosted?: boole
   for (const [slug, change] of Object.entries(storeCategoryTexts)) {
     const def = demoCategories.find((c) => c.slug === slug);
     const row = await db.select({ id: s.categories.id, description: s.categories.description }).from(s.categories).where(eq(s.categories.slug, slug)).get();
-    if (def && row && JSON.stringify(row.description ?? null) === JSON.stringify(def.description ?? null)) {
+    const ours = [def?.description, ...(change.previous ?? [])].map((t) => JSON.stringify(t ?? null));
+    if (def && row && ours.includes(JSON.stringify(row.description ?? null))) {
       await db.update(s.categories).set({ description: change.description, updatedAt: new Date() }).where(eq(s.categories.id, row.id)).run();
       log(`✓ Category text updated: ${slug}`);
     }
