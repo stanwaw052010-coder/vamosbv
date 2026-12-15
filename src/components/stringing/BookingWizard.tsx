@@ -768,7 +768,7 @@ export function BookingWizard(p: WizardProps) {
 
       {/* Mobile total bar */}
       {quote && step < 4 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-[var(--gutter)] py-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/[0.97] px-[var(--gutter)] py-3 lg:hidden">
           <div className="flex items-center justify-between gap-4 text-sm">
             <span className="text-ink-soft">
               {t.total} · {plural(totalRackets, t.racketsCount)}

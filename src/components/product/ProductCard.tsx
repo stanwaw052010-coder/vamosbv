@@ -73,12 +73,12 @@ export function ProductCard({ product: p, priority, className, sizes }: { produc
         <WishlistButton
           productId={p.id}
           name={p.name}
-          className="absolute right-3 top-3 z-[2] h-9 w-9 rounded-full bg-paper/85 text-ink backdrop-blur transition hover:bg-paper"
+          className="absolute right-3 top-3 z-[2] h-9 w-9 rounded-full bg-paper/90 text-ink transition hover:bg-paper"
         />
         {!soldOut && !onRequest && (
           <div className="absolute inset-x-3 bottom-3 z-[2] hidden translate-y-3 opacity-0 transition-all duration-500 ease-[var(--ease-out-expo)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 md:block">
             {options.length && picking ? (
-              <div className="rounded-[6px] bg-paper/95 p-2.5 shadow-[0_10px_30px_-12px_rgb(22_41_31/0.35)] backdrop-blur">
+              <div className="rounded-[6px] bg-paper/95 p-2.5 shadow-[0_10px_30px_-12px_rgb(22_41_31/0.35)]">
                 <p className="t-label mb-2 px-0.5 text-ink-mute">{fmt(d.product.selectOption, { name: (p.optionLabel ?? "").toLowerCase() })}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {options.map((v) => (
@@ -98,7 +98,7 @@ export function ProductCard({ product: p, priority, className, sizes }: { produc
               <button
                 type="button"
                 onClick={() => (options.length ? setPicking(true) : addVariant(p.variants[0].id))}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-paper/95 text-sm font-medium text-ink shadow-[0_10px_30px_-12px_rgb(22_41_31/0.35)] backdrop-blur transition hover:bg-court-900 hover:text-chalk"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-paper/95 text-sm font-medium text-ink shadow-[0_10px_30px_-12px_rgb(22_41_31/0.35)] transition hover:bg-court-900 hover:text-chalk"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.8} />
                 {d.product.quickAdd}

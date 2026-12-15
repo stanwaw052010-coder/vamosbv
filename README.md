@@ -138,14 +138,15 @@ A product saved with an empty price is live but shown as **“Price on request�
 
 ## Homepage 3D racket
 
-The hero shows the store's own 3D racket (`public/models/racket.glb`), made from a Tripo export: a 385 MB OBJ with 5 million triangles and per-vertex colours, reduced to 250k triangles (quadric edge collapse with colours kept; below that the strings break up) and meshopt-compressed to **1.3 MB**.
+The hero shows the store's own 3D racket (`public/models/racket-v2.glb`), made from a Tripo export: a 385 MB OBJ with 5 million triangles and per-vertex colours, reduced to 250k triangles (quadric edge collapse with colours kept), then simplified again to **125k triangles** and meshopt-compressed to **650 KB** (the earlier 250k / 1.3 MB file looked the same on screen but cost twice the GPU work every frame; at 87k triangles the frame edges start to smear).
 
 - `src/components/home/RacketModel.tsx` shows a still image first (`public/models/racket-poster.webp`, 86 KB, rendered from the model's first frame), then loads three.js (separate 153 KB gzip chunk) and the model when the page is idle, and cross-fades to the live model.
 - The racket turns slowly on its own; drag (mouse or finger, horizontal) or the arrow keys turn it. Vertical swipes still scroll the page.
 - It renders only while the hero is on screen and the tab is visible. With *reduce motion* it does not turn on its own. With *Save-Data*, a 2G connection or no WebGL, only the still image is shown.
-- The vertex colours in the file are sRGB; `racket-scene.ts` converts them to linear once after loading (glTF expects linear), otherwise the racket looks washed out.
+- The vertex colours in the file are sRGB; `racket-scene.ts` converts them to linear in the vertex shader (glTF expects linear), otherwise the racket looks washed out.
+- Kept light so the page never stutters: at most 30 frames a second while it turns on its own (full rate only while dragged), paused while the page scrolls, off screen or in a hidden tab, pixel density capped at 1.5 and lowered automatically (then auto-turn stops) if the device cannot keep up; shaders compile in the background before the first frame.
 
-**Replacing the model:** reduce it to about 250k triangles keeping vertex colours (MeshLab: *Quadric Edge Collapse Decimation*, or Blender *Decimate*), export GLB, then `npx @gltf-transform/cli optimize in.glb public/models/racket.glb --compress meshopt --simplify false`. Re-render the poster as a 1050 × 1400 transparent WebP of the first frame (`START_ANGLE`, framing from `FRAME_ASPECT` in `racket-scene.ts`), so the swap stays seamless.
+**Replacing the model:** reduce it to about 250k triangles keeping vertex colours (MeshLab: *Quadric Edge Collapse Decimation*, or Blender *Decimate*), export GLB, then `npx @gltf-transform/cli dequantize in.glb deq.glb && npx @gltf-transform/cli simplify deq.glb s.glb --ratio 0.5 --error 0.002 && npx @gltf-transform/cli meshopt s.glb public/models/racket-v3.glb` (a new file name, so browsers do not keep the old one from cache; update `MODEL_URL` in `RacketModel.tsx`). Re-render the poster as a 1050 × 1400 transparent WebP of the first frame (`START_ANGLE`, framing from `FRAME_ASPECT` in `racket-scene.ts`), so the swap stays seamless.
 
 ---
 
@@ -175,10 +176,32 @@ The store sells rackets, strings, shoes and accessories (overgrips, dampeners) a
 
 From 1 December to 10 January (Brussels time) the storefront dresses up; **Admin → Settings → "Новогоднее оформление"** sets it to automatic, always on or off (setting `festive.newYear`: `auto | on | off`; logic in `src/lib/festive.ts`).
 
-- **Hero:** a greeting with a countdown to 1 January ("18 days to 2027"; from 1 January "Happy New Year 2027!") and snow with the odd falling tennis ball (`components/festive/Snowfall.tsx`, canvas). The snowflake button next to the greeting turns the snow off for that visitor (remembered in the browser). No snow with reduced motion; it pauses when off-screen or in a background tab.
-- **Header:** a Santa hat on the logo's ball and a twinkling string of lights under the menu (`components/festive/Garland.tsx`, brand colours only).
+- **Hero:** a greeting with a countdown to 1 January ("18 days to 2027"; from 1 January "Happy New Year 2027!") and snow with the odd falling tennis ball (`components/festive/Snowfall.tsx`, canvas). The snowflake button next to the greeting turns the snow off for that visitor (remembered in the browser). No snow with reduced motion; it pauses when off-screen, in a background tab and while the page scrolls, and thins out (then stops) on a device that cannot keep up.
+- **Header:** a Santa hat on the logo's ball and a twinkling string of lights under the menu (`components/festive/Garland.tsx`, brand colours only). The lights hide together with the header when it slides away on scroll.
 - **Home:** a "Gifts for a tennis player" section after the hero with the store's own photos: rackets, strings (brands taken from the products on sale) and a restring (hidden when online booking is off). No offers, prices or delivery dates are promised.
 - Texts in all five languages under `festive` in the dictionaries.
+
+## Performance
+
+Measured on the production build in Chrome slowed down 4× (about a mid-range phone), before and after the December 2026 tuning:
+
+| | Before | After |
+|---|---|---|
+| Any page at rest, main thread busy (catalogue, product, stringing) | 33–48 % | 13–20 % |
+| Home at rest, main thread busy (once the 3D racket has settled) | 110 % (6–7 fps) | about 15 % |
+| Home while scrolling, phone / desktop | 7 / 6 fps | 44 / 29 fps |
+| Product page, blocking time while loading (desktop) | 1.7 s | 0.13 s |
+| Home page download (phone) | 1.9 MB | 1.5 MB |
+
+The home figures are from headless Chrome, which draws WebGL and canvas on the CPU; a real phone or laptop does that on the GPU and is much faster. What keeps it smooth, and should stay that way:
+
+- **Decorations animate only `opacity` and `transform`** (the compositor runs those without the main thread), never `filter`, `box-shadow` or sizes. Few animated elements, sharing phases: React listens for animation events on the page root, so the end of every cycle of every CSS animation wakes the main thread (the garland used 44 staggered animations, which meant a full-page style recalculation about 25 times a second; now 6).
+- **No endless JavaScript animations.** Scroll reveals (`components/ui/Reveal.tsx`) are CSS transitions started once by an IntersectionObserver.
+- **The 3D racket and the snow** draw at most 30 times a second on one shared beat (`lib/frame-beat.ts`, a timer, so the frames in between stay idle), pause while the page scrolls, off screen and in background tabs, and step down by themselves on a slow device (3D: lower pixel density, then no auto-turn; snow: half the flakes, then a still frame). The 3D model is 125k triangles (650 KB) and its shaders compile in the background.
+- **No `backdrop-filter` blur on things that stay on screen while scrolling** (only the desktop header keeps a light one); solid, slightly translucent backgrounds instead.
+- **Scroll handlers touch React state only when something changes** (the header sets "scrolled" and "hidden" on the frames where they flip, not on every scroll event).
+
+To check a change: `npx next build && npx next start`, then Chrome DevTools → Performance, CPU 4× slowdown, record 5 seconds at rest and 5 seconds of scrolling on `/`, `/shop/rackets` and a product page. At rest the main thread should be nearly idle.
 
 ---
 

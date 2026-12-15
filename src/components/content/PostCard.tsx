@@ -12,7 +12,7 @@ export function PostCard({ post, d, locale, large }: { post: PostSummary; d: Dic
       <div className={cn("relative overflow-hidden rounded-[8px] bg-sand", large ? "aspect-[4/3]" : "aspect-[4/3]")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={post.cover} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-105" />
-        <span className="t-label absolute left-4 top-4 rounded-full bg-paper/90 px-3 py-1 text-ink backdrop-blur">{fmt(d.blog.minutes, { n: post.readingMinutes })}</span>
+        <span className="t-label absolute left-4 top-4 rounded-full bg-paper/90 px-3 py-1 text-ink">{fmt(d.blog.minutes, { n: post.readingMinutes })}</span>
       </div>
       <p className="t-label mt-5 text-ink-mute">
         <time dateTime={post.publishedAt.toISOString()}>{formatDate(post.publishedAt, locale)}</time>

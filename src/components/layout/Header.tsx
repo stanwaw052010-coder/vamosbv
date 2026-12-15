@@ -32,10 +32,14 @@ export function Header({ categories, nav, demoBar, festive = false }: { categori
   const setMenuOpen = useUI((s) => s.setMenuOpen);
   const user = useSession();
 
+  // Scroll events come every frame: touch React state only when "scrolled" or "hidden" actually flips.
+  const flags = useRef({ scrolled: false, hidden: false });
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
-    setScrolled(y > 24);
-    setHidden(y > 320 && y > prev && !megaOpen);
+    const nextScrolled = y > 24;
+    const nextHidden = y > 320 && y > prev && !megaOpen;
+    if (nextScrolled !== flags.current.scrolled) setScrolled((flags.current.scrolled = nextScrolled));
+    if (nextHidden !== flags.current.hidden) setHidden((flags.current.hidden = nextHidden));
   });
   useEffect(() => setMegaOpen(false), [pathname]);
   useEffect(() => {
@@ -71,14 +75,15 @@ export function Header({ categories, nav, demoBar, festive = false }: { categori
       )}
       <motion.header
         className={cn("sticky top-0 z-40", overlayRoute && "-mb-[calc(var(--header-h)+1px)]")}
-        animate={{ y: hidden ? "-100%" : "0%" }}
+        // -150%, not -100%: the New Year garland hangs below the header and must leave the screen too.
+        animate={{ y: hidden ? "-150%" : "0%" }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         onMouseLeave={scheduleClose}
       >
         <div
           className={cn(
             "relative transition-[background-color,border-color,box-shadow] duration-500",
-            transparent ? "border-b border-transparent bg-transparent text-chalk on-dark" : "border-b border-line bg-chalk/88 text-ink backdrop-blur-xl backdrop-saturate-150",
+            transparent ? "border-b border-transparent bg-transparent text-chalk on-dark" : "border-b border-line bg-chalk/[0.94] text-ink lg:bg-chalk/88 lg:backdrop-blur-md",
           )}
         >
           <div className="container-x flex h-[var(--header-h)] items-center gap-4">

@@ -1,20 +1,45 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-/** Scroll-triggered reveal with a soft rise. Honors prefers-reduced-motion. */
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+/**
+ * Scroll-triggered reveal with a soft rise. Honors prefers-reduced-motion.
+ *
+ * A CSS transition of opacity and transform, started once when the block scrolls into view: the
+ * browser runs it on the compositor, so a fast scroll past many of them costs the main thread nothing
+ * (a JavaScript animation would update styles on every frame while each one plays).
+ */
 export function Reveal({ children, delay = 0, y = 24, className, as = "div" }: { children: React.ReactNode; delay?: number; y?: number; className?: string; as?: "div" | "section" | "li" | "article" }) {
   const reduce = useReducedMotion();
-  const Comp = motion[as];
+  const ref = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || shown || reduce) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "-10% 0px -5% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, reduce]);
+  const style: React.CSSProperties | undefined = reduce
+    ? undefined
+    : shown
+      ? { opacity: 1, transform: "none", transition: `opacity 0.9s ${EASE} ${delay}s, transform 0.9s ${EASE} ${delay}s` }
+      : { opacity: 0, transform: `translateY(${y}px)` };
+  const Tag = as as "div";
   return (
-    <Comp
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-10% 0px -5% 0px" }}
-      transition={{ duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <Tag ref={ref as React.Ref<HTMLDivElement>} className={className} style={style}>
       {children}
-    </Comp>
+    </Tag>
   );
 }
 

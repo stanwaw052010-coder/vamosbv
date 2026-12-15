@@ -92,7 +92,7 @@ export function CompareView() {
                   </Link>
                   <div className="mt-1"><Price price={p.price} compareAt={p.compareAtPrice} from={p.priceVaries} /></div>
                   <AddButton p={p} />
-                  <button type="button" onClick={() => remove(p.id)} aria-label={`${d.product.removeFromCompare}: ${p.name}`} className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 backdrop-blur hover:bg-paper">
+                  <button type="button" onClick={() => remove(p.id)} aria-label={`${d.product.removeFromCompare}: ${p.name}`} className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 hover:bg-paper">
                     <X className="h-4 w-4" />
                   </button>
                 </motion.div>

@@ -2,12 +2,20 @@
  * Interactive 3D racket for the homepage hero (three.js). Loaded with a dynamic import only in the
  * browser, after the page is interactive, so it never delays the first paint.
  *
- * The model (public/models/racket.glb) was made from the store's Tripo export: 5M triangles reduced
- * to 250k and meshopt-compressed (385 MB OBJ -> 1.3 MB). Its vertex colours are stored as sRGB.
+ * The model (public/models/racket-v2.glb) was made from the store's Tripo export: 5M triangles
+ * reduced to 125k and meshopt-compressed (385 MB OBJ -> 650 KB). Its vertex colours are stored as
+ * sRGB and converted to linear in the vertex shader (no per-vertex loop in JavaScript).
+ *
+ * Kept light so the page never stutters:
+ * - while it turns on its own it renders at most 30 frames a second, on the beat it shares with the
+ *   snow (lib/frame-beat.ts), and leaves the frames in between alone; full rate only while dragged;
+ * - it pauses while the page scrolls, and whenever the hero is off screen or the tab is hidden;
+ * - if the device still cannot keep up, it lowers the pixel density, then stops turning on its own
+ *   (it still turns when dragged);
+ * - shaders compile in the background (KHR_parallel_shader_compile) before the first frame.
  */
 import {
   Box3,
-  BufferAttribute,
   Color,
   DirectionalLight,
   Group,
@@ -26,6 +34,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { onNextBeat } from "@/lib/frame-beat";
 
 export type RacketSceneOptions = {
   url: string;
@@ -47,7 +56,16 @@ export const FRAME_ASPECT = 0.75;
 const FRAME_HALF_HEIGHT = 0.58; // in model units (the racket is 1 tall): leaves room for the tilt and float
 const TILT = -0.2; // lean of the racket in the frame (radians, around the view axis)
 const AUTO_SPEED = 0.32; // radians per second
-const MAX_DPR = 1.75;
+const MAX_DPR = 1.5;
+const IDLE_FPS = 30; // while turning on its own
+const SCROLL_PAUSE_MS = 220; // after the last scroll event
+/** Quality steps, tried in order when frames come too slowly: pixel density, and whether it turns on its own. */
+const TIERS = [
+  { dpr: MAX_DPR, auto: true },
+  { dpr: 1, auto: true },
+  { dpr: 1, auto: false },
+];
+const SLOW_FRAME_MS = 50; // median time between rendered frames above this (< 20 fps): step down
 
 export function webglAvailable() {
   try {
@@ -60,8 +78,14 @@ export function webglAvailable() {
 
 /** Mounts the scene into `host`; returns a function that removes it and frees the GPU memory. */
 export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => void {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+  // "default", not "high-performance": a decoration should not wake a laptop's discrete GPU.
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+  let tier = 0;
+  const applyTier = () => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[tier].dpr));
+    host.dataset.quality = String(tier); // visible in devtools: 0 full, 1 lower density, 2 no auto-turn
+  };
+  applyTier();
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping; // keeps the racket's own colours (ACES would shift them)
   renderer.toneMappingExposure = 1.2;
@@ -97,11 +121,25 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
 
   let geometry: BufferGeometry | null = null;
   const material = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.28 });
+  // The model's vertex colours are sRGB; glTF (and three.js) expect linear. Convert per vertex on the GPU.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <color_vertex>",
+      `#include <color_vertex>
+#ifdef USE_COLOR
+  vColor.rgb = mix(vColor.rgb / 12.92, pow((vColor.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), vColor.rgb));
+#endif`,
+    );
+  };
+  material.customProgramCacheKey = () => "racket-srgb-vertex-colours";
 
   let disposed = false;
   let visible = true;
-  let raf = 0;
+  let cancelNext: (() => void) | null = null; // the pending frame, if any
   let last = performance.now();
+  let lastRender = 0;
+  let scrollPauseUntil = 0;
+  let renderTimes: number[] = []; // gaps between rendered frames while turning on its own (ms)
   let t = 0;
   // Turn state: angle, velocity added by dragging (decays back to the auto speed), and a small forward tilt.
   let angle = START_ANGLE;
@@ -143,29 +181,78 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
     renderer.render(scene, camera);
   }
 
+  const autoTurn = () => !opts.reduceMotion && TIERS[tier].auto;
+  // Moving because of the visitor (a drag, or the inertia and tilt settling after one): full frame rate.
+  const handMoving = () => dragging || Math.abs(dragVel) > 0.01 || Math.abs(pitch - pitchTarget) > 0.001;
+
+  /** Step down a quality tier when rendered frames keep coming too slowly. */
+  function checkSpeed(gap: number) {
+    if (tier >= TIERS.length - 1) return;
+    renderTimes.push(gap);
+    if (renderTimes.length < 24) return;
+    const sorted = [...renderTimes].sort((a, b) => a - b);
+    renderTimes = [];
+    if (sorted[sorted.length >> 1] > SLOW_FRAME_MS) {
+      tier++;
+      applyTier();
+      fit();
+    }
+  }
+
+  /** Next frame: every screen refresh while the visitor moves it, otherwise on the shared beat. */
+  function schedule() {
+    if (handMoving()) {
+      const id = requestAnimationFrame(frame);
+      cancelNext = () => cancelAnimationFrame(id);
+    } else {
+      cancelNext = onNextBeat(IDLE_FPS, frame);
+    }
+  }
+
   function frame(now: number) {
-    raf = 0;
+    cancelNext = null;
     if (disposed) return;
+    const hand = handMoving();
+    // While the page scrolls, leave the GPU and main thread to the scroll (unless the racket is being
+    // dragged); look again once it has stopped.
+    if (!hand && now < scrollPauseUntil) {
+      lastRender = 0;
+      const timer = window.setTimeout(() => {
+        cancelNext = null;
+        if (!disposed && visible) schedule();
+      }, scrollPauseUntil - now + 1);
+      cancelNext = () => window.clearTimeout(timer);
+      return;
+    }
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     t += dt;
-    const auto = opts.reduceMotion || dragging ? 0 : AUTO_SPEED;
+    const auto = autoTurn() && !dragging ? AUTO_SPEED : 0;
     angle += (auto + dragVel) * dt;
     dragVel *= Math.pow(0.04, dt); // inertia after a flick
     if (!dragging) pitchTarget *= Math.pow(0.1, dt);
     pitch += (pitchTarget - pitch) * Math.min(1, dt * 8);
-    float.position.y = opts.reduceMotion ? 0 : Math.sin(t * 0.9) * 0.012;
+    float.position.y = autoTurn() ? Math.sin(t * 0.9) * 0.012 : 0;
     render();
-    // With reduced motion, only animate while the racket is still moving after a drag.
-    const moving = !opts.reduceMotion || dragging || Math.abs(dragVel) > 0.01 || Math.abs(pitch - pitchTarget) > 0.001;
-    if (visible && moving) raf = requestAnimationFrame(frame);
+    if (!hand && lastRender) checkSpeed(now - lastRender);
+    lastRender = now;
+    // Without auto-turn (reduced motion, or a slow device), only animate while it still moves after a drag.
+    if (visible && (autoTurn() || handMoving())) schedule();
   }
 
   function play() {
-    if (!raf && !disposed && geometry && visible && document.visibilityState === "visible") {
+    if (!cancelNext && !disposed && geometry && visible && document.visibilityState === "visible") {
       last = performance.now();
-      raf = requestAnimationFrame(frame);
+      lastRender = 0;
+      schedule();
     }
+  }
+
+  /** The visitor took over: drop a frame still waiting for the beat and follow them at full rate. */
+  function restart() {
+    cancelNext?.();
+    cancelNext = null;
+    play();
   }
 
   // ─── Input: horizontal drag turns, vertical drag tilts a little; vertical page scroll stays native on touch.
@@ -176,7 +263,7 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
     dragVel = 0;
     canvas.setPointerCapture(e.pointerId);
     interact();
-    play();
+    restart();
   };
   const onMove = (e: PointerEvent) => {
     if (!dragging) return;
@@ -199,7 +286,7 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
     e.preventDefault();
     dragVel += e.key === "ArrowLeft" ? -2.5 : 2.5;
     interact();
-    play();
+    restart();
   };
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
@@ -217,6 +304,10 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
   document.addEventListener("visibilitychange", onVisibility);
   const ro = new ResizeObserver(() => fit());
   ro.observe(host);
+  const onScroll = () => {
+    scrollPauseUntil = performance.now() + SCROLL_PAUSE_MS;
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.load(
@@ -227,19 +318,6 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
         if (!(o as Mesh).isMesh) return;
         const mesh = o as Mesh;
         geometry = mesh.geometry;
-        // glTF expects linear vertex colours; the export holds sRGB values, so convert once here.
-        const src = geometry.getAttribute("color");
-        if (src) {
-          const lin = new Float32Array(src.count * 3);
-          const c = new Color();
-          for (let i = 0; i < src.count; i++) {
-            c.setRGB(src.getX(i), src.getY(i), src.getZ(i), SRGBColorSpace);
-            lin[i * 3] = c.r;
-            lin[i * 3 + 1] = c.g;
-            lin[i * 3 + 2] = c.b;
-          }
-          geometry.setAttribute("color", new BufferAttribute(lin, 3));
-        }
         mesh.material = material;
       });
       // Centre the racket on its own axis and scale it to 1 unit tall.
@@ -248,11 +326,16 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
       gltf.scene.scale.setScalar(1 / size.y);
       gltf.scene.position.copy(box.getCenter(new Vector3()).multiplyScalar(-1 / size.y));
       spin.add(gltf.scene);
-      fit();
-      render();
-      canvas.classList.replace("opacity-0", "opacity-100");
-      opts.onReady();
-      play();
+      const show = () => {
+        if (disposed) return;
+        fit();
+        render();
+        canvas.classList.replace("opacity-0", "opacity-100");
+        opts.onReady();
+        play();
+      };
+      // Compile the shaders without blocking the page (the still image stays until then).
+      renderer.compileAsync(scene, camera).then(show, show);
     },
     undefined,
     (e) => !disposed && opts.onError(e),
@@ -260,10 +343,11 @@ export function mountRacket(host: HTMLElement, opts: RacketSceneOptions): () => 
 
   return () => {
     disposed = true;
-    if (raf) cancelAnimationFrame(raf);
+    cancelNext?.();
     io.disconnect();
     ro.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("scroll", onScroll);
     host.removeEventListener("keydown", onKey);
     geometry?.dispose();
     material.dispose();

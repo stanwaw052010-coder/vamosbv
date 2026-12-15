@@ -341,17 +341,44 @@
   }
 }
 
-/* New Year garland under the header (components/festive/Garland.tsx). */
+/* New Year garland under the header (components/festive/Garland.tsx). Opacity-only keyframes on a
+   few group layers run on the compositor; the glow is painted once and only fades in and out. */
 @keyframes bulb-twinkle {
-  0%, 100% { opacity: 0.55; filter: none; }
-  50% { opacity: 1; filter: drop-shadow(0 0 3px var(--bulb)) drop-shadow(0 0 6px var(--bulb)); }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
-.garland-bulb {
+@keyframes bulb-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.9; }
+}
+.garland-bulbs {
   animation: bulb-twinkle 2.4s ease-in-out infinite;
+}
+.garland-glows {
+  opacity: 0;
+  animation: bulb-glow 2.4s ease-in-out infinite;
+}
+.garland-glow {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bulb) 0%, color-mix(in srgb, var(--bulb) 35%, transparent) 35%, transparent 70%);
+}
+/* Hero "scroll" cue: transform and opacity only, also on the compositor. */
+@keyframes scroll-cue {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(12px); opacity: 0.2; }
+}
+.scroll-cue {
+  animation: scroll-cue 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .garland-bulb { opacity: 1; }
+  .garland-bulbs { opacity: 1; }
+  .garland-glows { display: none; }
   *,
   *::before,
   *::after {

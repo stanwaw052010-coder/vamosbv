@@ -266,7 +266,7 @@ export function BuyBox({ product: p, colourways, delivery }: { product: ProductS
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-chalk/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-chalk/[0.97] pb-[env(safe-area-inset-bottom)]"
           >
             <div className="container-x flex items-center gap-3 py-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}

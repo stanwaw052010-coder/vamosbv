@@ -4,7 +4,7 @@ import { motion, useReducedMotion, type MotionValue } from "motion/react";
 import { Rotate3d } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
-const MODEL_URL = "/models/racket.glb";
+const MODEL_URL = "/models/racket-v2.glb";
 /** Rendered from the scene's first frame, so the swap to the live model is seamless. */
 export const RACKET_POSTER = "/models/racket-poster.webp";
 

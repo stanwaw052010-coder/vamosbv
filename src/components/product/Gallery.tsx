@@ -61,7 +61,7 @@ export function Gallery({ images, name, badges }: { images: { url: string; alt: 
           </motion.div>
         </AnimatePresence>
         {badges && <div className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start gap-1.5">{badges}</div>}
-        <span className="t-label absolute bottom-4 right-4 rounded-full bg-paper/80 px-2.5 py-1 text-ink-mute backdrop-blur tabular">
+        <span className="t-label absolute bottom-4 right-4 rounded-full bg-paper/90 px-2.5 py-1 text-ink-mute tabular">
           {index + 1} / {images.length}
         </span>
       </div>

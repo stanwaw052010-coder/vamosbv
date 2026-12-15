@@ -188,7 +188,7 @@ export function Hero({ festive = null, stringing = false }: { festive?: Festive;
 
       <motion.div style={{ opacity: fade }} className="container-x absolute inset-x-0 bottom-7 hidden items-center gap-3 text-chalk/50 lg:flex">
         <span className="relative inline-flex h-9 w-5 justify-center rounded-full border border-chalk/30">
-          <motion.span className="mt-1.5 h-1.5 w-1 rounded-full bg-optic" animate={reduce ? undefined : { y: [0, 12, 0], opacity: [1, 0.2, 1] }} transition={{ duration: 2, repeat: Infinity }} />
+          <span className={cn("mt-1.5 h-1.5 w-1 rounded-full bg-optic", !reduce && "scroll-cue")} />
         </span>
         <span className="t-label">{d.home.scroll}</span>
         <ArrowDown className="h-3.5 w-3.5" />
